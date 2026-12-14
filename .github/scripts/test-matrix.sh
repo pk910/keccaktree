@@ -29,6 +29,15 @@ build() { # arch cc
 	fi
 }
 
+# amd64 without cgo: the pure-Go code, or the Go assembly copy of x86_x1
+build_nocgo() {
+	echo ">> building amd64 test binary without cgo"
+	if ! CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go test -c -o "$BIN_DIR/amd64-nocgo.test" .; then
+		echo "BUILD FAIL amd64-nocgo"
+		fail=1
+	fi
+}
+
 run() { # arch qemu cpu expect
 	local arch="$1" qemu="$2" cpu="$3" expect="$4"
 	local log="$BIN_DIR/$arch.log"
@@ -37,16 +46,23 @@ run() { # arch qemu cpu expect
 		>"$log" 2>&1
 	local rc=$?
 	if [ $rc -eq 0 ]; then
-		printf '  PASS  %-8s %-32s -> %s\n' "$arch" "$cpu" "$expect"
+		printf '  PASS  %-11s %-32s -> %s\n' "$arch" "$cpu" "$expect"
 	else
-		printf '  FAIL  %-8s %-32s -> %s\n' "$arch" "$cpu" "$expect"
+		printf '  FAIL  %-11s %-32s -> %s\n' "$arch" "$cpu" "$expect"
 		grep -E '^(---|    |FAIL|panic|SIGILL|SIGSEGV)' "$log" | head -10 | sed 's/^/        /'
 		fail=1
 	fi
 }
 
 go version
+# keccak256_x1_amd64.s is generated from src/keccak256_x86_x1.S
+if ! python3 .github/scripts/gen_x86_x1_goasm.py --check; then
+	echo "GENERATED FILE OUT OF DATE"
+	fail=1
+fi
+
 build amd64 gcc
+build_nocgo
 build arm64 aarch64-linux-gnu-gcc
 build riscv64 riscv64-linux-gnu-gcc
 
@@ -62,6 +78,9 @@ run amd64 qemu-x86_64  'Haswell'    avx2_x8
 run amd64 qemu-x86_64  'EPYC'       avx2_x10
 run amd64 qemu-x86_64  'Haswell,avx2=off' x86_x1
 run amd64 qemu-x86_64  'Haswell,bmi1=off,bmi2=off' generic
+run amd64-nocgo qemu-x86_64 'qemu64'  generic
+run amd64-nocgo qemu-x86_64 'Haswell' x86_x1
+run amd64-nocgo qemu-x86_64 'Haswell,bmi2=off' generic
 run arm64 qemu-aarch64 'cortex-a57' neon_x2
 run arm64 qemu-aarch64 'max'        sha3_x2
 run arm64 qemu-aarch64 'neoverse-n1' neon_x3

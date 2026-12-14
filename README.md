@@ -127,10 +127,14 @@ runners and attests their provenance. All bindings link these libraries.
 
 - **Go** (`github.com/pk910/keccaktree`): `Hash(digests, chunks)` and
   `HashByteSlice`, with the same signatures and errors as hashtree-bindings,
-  so switching is an import change. Other platforms and `CGO_ENABLED=0` use
-  a pure-Go fallback (the unrolled generic round in Go). `bench/` compares it with hashtree-bindings.
+  so switching is an import change. Without cgo (`CGO_ENABLED=0`, or a
+  platform without a prebuilt library) the library is not linked: amd64 then
+  runs `x86_x1` as Go assembly (generated from the kernel's source by
+  `.github/scripts/gen_x86_x1_goasm.py`; 140 ns per chunk on Raptor Cove, where
+  the batch kernels reach 68), everything else a pure-Go fallback (the
+  unrolled generic round in Go, 207 ns). `bench/` compares it with hashtree-bindings.
   keccak320: `Hash320(digests, chunks)` on `[40]byte` chunks and
-  `HashByteSlice320`, with the same kernels and fallback.
+  `HashByteSlice320`, with the twins of the same kernels and fallbacks.
 - **Rust** (`Cargo.toml`, `src/lib.rs`): `keccaktree::hash(&mut out, &chunks, count)`
   with the hashtree-rs signature, `hash_in_place`, `hash_chunks`, `Backend`.
   `--features build-from-source` compiles `src/` instead of linking `lib/`.
