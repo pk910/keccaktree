@@ -1,7 +1,9 @@
 /*
  * Function frame shared by the x86-64 batch kernels. The including file
  * defines NODES (nodes per batch), VBYTES (vector register size), a local
- * label .Lbatch that hashes NODES nodes from [BIN] to [BOUT], and
+ * label .Lbatch that hashes NODES nodes from [BIN] to [BOUT] (nodes of
+ * KT_NODE_IN bytes, digests of KT_NODE_OUT: 64 and 32, or 80 and 40 when
+ * the kernel is assembled as its keccak320 twin, see keccak_variant.h), and
  * optionally SLOTS (bytes of kernel scratch, default two rows of lanes)
  * and the tail policy below.
  *
@@ -62,6 +64,8 @@
  * function pointers; one object without the note switches both off for
  * the whole program. The code needs nothing else: calls and returns are
  * balanced and every other branch is direct. */
+#include "keccak_variant.h"
+
 #if defined(__CET__) && defined(__ELF__)
 #include <cet.h>
 #else
@@ -83,9 +87,9 @@
 #ifndef SLOTS
 #define SLOTS		(10*VBYTES)		/* two rows of 5 lanes */
 #endif
-#define TAIL_IN		SLOTS			/* NODES x 64 bytes */
-#define TAIL_OUT	(TAIL_IN + NODES*64)	/* NODES x 32 bytes */
-#define SAVE		(TAIL_OUT + NODES*32)	/* Windows: xmm6..15, rsi, rdi */
+#define TAIL_IN		SLOTS				/* NODES nodes */
+#define TAIL_OUT	(TAIL_IN + NODES*KT_NODE_IN)	/* NODES digests */
+#define SAVE		(TAIL_OUT + NODES*KT_NODE_OUT)	/* Windows: xmm6..15, rsi, rdi */
 #define FRAME		(SAVE + 10*16 + 16)
 
 .macro FUNCTION name
@@ -199,8 +203,8 @@
 10:
 #endif
 	call		.Lbatch
-	add		BIN, NODES*64
-	add		BOUT, NODES*32
+	add		BIN, NODES*KT_NODE_IN
+	add		BOUT, NODES*KT_NODE_OUT
 	sub		rdx, NODES
 	cmp		rdx, NODES
 	jae		9b
@@ -259,8 +263,12 @@
 	vmovdqu		ymm1, ymmword ptr [rsi + 32]
 	vmovdqu		ymmword ptr [rdi], ymm0
 	vmovdqu		ymmword ptr [rdi + 32], ymm1
-	add		rsi, 64
-	add		rdi, 64
+#ifdef KT320
+	vmovdqu		xmm0, xmmword ptr [rsi + 64]
+	vmovdqu		xmmword ptr [rdi + 64], xmm0
+#endif
+	add		rsi, KT_NODE_IN
+	add		rdi, KT_NODE_IN
 	dec		rcx
 	jnz		7b
 	mov		rdi, BOUT
@@ -271,8 +279,12 @@
 	mov		rcx, rax
 8:	vmovdqu		ymm0, ymmword ptr [rsi]
 	vmovdqu		ymmword ptr [rdi], ymm0
-	add		rsi, 32
-	add		rdi, 32
+#ifdef KT320
+	vmovq		xmm0, qword ptr [rsi + 32]
+	vmovq		qword ptr [rdi + 32], xmm0
+#endif
+	add		rsi, KT_NODE_OUT
+	add		rdi, KT_NODE_OUT
 	dec		rcx
 	jnz		8b
 4:	/* done */

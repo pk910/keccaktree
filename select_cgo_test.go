@@ -16,3 +16,11 @@ func TestSelectionMatchesC(t *testing.T) {
 		t.Fatalf("Go selects %q, keccaktree_detect %q", got, want)
 	}
 }
+
+// The pure-Go keccak320 and the linked C library are built for a rate each:
+// they must be the same one.
+func TestKeccak320RateMatchesC(t *testing.T) {
+	if got := ktcgo.Keccak320Rate(); got != Keccak320Rate {
+		t.Fatalf("the C library was built with keccak320 rate %d, the Go code with %d", got, Keccak320Rate)
+	}
+}

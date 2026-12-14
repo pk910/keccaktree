@@ -16,7 +16,7 @@
 #define NODES		2
 #define VBYTES		32
 #define SLOTS		(30*32)			/* the two state buffers */
-#define SMALL_TAIL	keccaktree_keccak256_x86_x1
+#define SMALL_TAIL	KT_FN(x86_x1)
 #define SMALL_TAIL_MAX	1
 #include "keccak256_x86_frame.inc"
 
@@ -46,7 +46,7 @@
 	OUTPUT		BOUT
 	ret
 
-	FUNCTION keccaktree_keccak256_avx2_x2
+	FUNCTION KT_FN(avx2_x2)
 	PAIR_RODATA
 
 #if defined(__ELF__)

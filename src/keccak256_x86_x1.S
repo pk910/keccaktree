@@ -75,7 +75,7 @@
 	mov		qword ptr [rsp + INP], ARG_IN
 	mov		qword ptr [rsp + CNT], ARG_COUNT
 	mov		T, ARG_IN
-1:	/* one node: the 8 words at [T] */
+1:	/* one node: the 8 (keccak320: 10) words at [T] */
 	mov		B0, qword ptr [T + 0]
 	mov		B1, qword ptr [T + 8]
 	mov		B2, qword ptr [T + 16]
@@ -84,10 +84,14 @@
 	mov		C0, qword ptr [T + 40]
 	mov		C1, qword ptr [T + 48]
 	mov		C2, qword ptr [T + 56]
+#ifdef KT320
+	mov		D0, qword ptr [T + 64]		/* keccak320: 10 words */
+	mov		D1, qword ptr [T + 72]
+#endif
 	\body
-	add		qword ptr [rsp + OUTP], 32
+	add		qword ptr [rsp + OUTP], KT_NODE_OUT
 	mov		T, qword ptr [rsp + INP]
-	add		T, 64
+	add		T, KT_NODE_IN
 	mov		qword ptr [rsp + INP], T
 	dec		qword ptr [rsp + CNT]
 	jnz		1b
@@ -109,7 +113,7 @@
 #endif
 .endm
 
-	X1_FUNCTION keccaktree_keccak256_x86_x1, KECCAK_X1
+	X1_FUNCTION KT_FN(x86_x1), KECCAK_X1
 
 	KECCAK_RODATA
 

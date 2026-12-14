@@ -114,6 +114,24 @@
 	ROUND_ROW4	PASS
 .endm
 
+#ifdef KT320
+/* keccak320 round 0: the full round on the whole state, lane i in v(i)
+ * (ten input words, the two padding lanes and thirteen zero lanes, set up
+ * by LOAD_X2), which is where ROUND leaves the lanes for the ROUND 1 line
+ * of the kernels. FIRST_ROUND_PRE stops before the chi of row 4 like the
+ * sparse round of keccak256 below, which saves about a tenth of one round
+ * in 24. */
+.macro LOAD_X2 in0, in1
+	LOAD_X2_320	\in0, \in1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
+.endm
+.macro FIRST_ROUND_PRE
+	THETA		0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 30, 31
+	ROUND_ROWS01	0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 30, 31
+	ROUND_ROW2	0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 30, 31
+	ROUND_ROW3	0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 30, 31
+	RHO_ROW		2, 8, 14, 15, 21, D2, D3, D4, D0, D1, 62, 55, 39, 41, 2, 23
+.endm
+#else
 /* round 0 on the state lane i = v(i): input words in v0..v7, 0x01 in v8,
  * 0x80..0 in v16, the rest zero (not initialised; RHO_ZERO sets them).
  * FIRST_ROUND_PRE stops before the chi of row 4, which the pipelined
@@ -161,6 +179,7 @@
 	RHO_ZERO	15, D0, 41, 23
 	RHO_ZERO	21, D1, 2, 23
 .endm
+#endif
 .macro FIRST_ROUND
 	FIRST_ROUND_PRE
 	CHI_ROW		2, 8, 14, 15, 21, 17, 23
@@ -176,6 +195,9 @@
 	zip1		v26.2d, v\a12\().2d, v\a0\().2d
 	zip2		v27.2d, v\p\().2d, v\q\().2d
 	zip2		v28.2d, v\a12\().2d, v\a0\().2d
+#ifdef KT320
+	mov		v24.16b, v\a6\().16b		/* keccak320: output 4 */
+#endif
 .endm
 
 /* rounds 0..23: lanes of the input in v0..v7 (LOAD_X2), the digests in
@@ -282,10 +304,16 @@
 	CHI		\p, \a0, \a12, \a6, 1, \p
 	eor		v\p\().16b, v\p\().16b, v\q\().16b
 	CHI		\q, \a6, \a18, \a12, 2, \q
+#ifdef KT320
+	CHI		\a6, \a24, \a6, \a0, 3, \a6	/* keccak320: output 4 */
+#endif
 	CHI		\a0, \a18, \a0, \a24, 4, \a0
 	CHI		\a12, \a12, \a24, \a18, 5, \a18
 	zip1		v25.2d, v\p\().2d, v\q\().2d
 	zip1		v26.2d, v\a12\().2d, v\a0\().2d
 	zip2		v27.2d, v\p\().2d, v\q\().2d
 	zip2		v28.2d, v\a12\().2d, v\a0\().2d
+#ifdef KT320
+	mov		v24.16b, v\a6\().16b
+#endif
 .endm

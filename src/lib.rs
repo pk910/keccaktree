@@ -1,4 +1,4 @@
-//! Rust bindings for keccaktree: batched keccak256 for Merkle trees.
+//! Rust bindings for keccaktree: batched keccak256 (and keccak320) for Merkle trees.
 //!
 //! keccaktree hashes many 64-byte nodes (two 32-byte children) at once with
 //! hand-written SIMD kernels (AVX-512, AVX2, NEON, Armv8 SHA3). It has the
@@ -17,56 +17,97 @@
 //! The kernel for the CPU is picked on the first call (or by [`init`]) from
 //! what the CPU reports about itself; nothing is run or timed.
 //! [`Backend`] calls one kernel directly, for tests and benchmarks.
+//!
+//! [`hash320`] and its siblings are the same for keccak320, the same sponge
+//! squeezed for 40 bytes: 80-byte nodes (two 40-byte children), 40-byte
+//! digests, with a twin of every kernel. See [`keccak320_rate`].
+//!
+//! ```
+//! let chunks = [0u8; 80 * 4];
+//! let mut digests = [0u8; 40 * 4];
+//! keccaktree::hash320(&mut digests, &chunks, 4);
+//! ```
 
 use std::fmt;
 
 /// Raw C API (`src/keccaktree.h`).
 pub mod ffi {
     /// `digest[i] = keccak256(input[64*i .. 64*i+64])` for `i < count`;
-    /// `output` may alias `input`.
+    /// `output` may alias `input`. The keccak320 functions have the same
+    /// type with 80-byte nodes and 40-byte digests.
     pub type HashFn = unsafe extern "C" fn(output: *mut u8, input: *const u8, count: u64);
 
     extern "C" {
         /// Select the implementation, or detect it from the CPU when `None`.
         pub fn keccaktree_init(override_: Option<HashFn>);
         pub fn keccaktree_hash(output: *mut u8, input: *const u8, count: u64);
+        /// The same for keccak320: 80-byte nodes, 40-byte digests.
+        pub fn keccaktree_init320(override_: Option<HashFn>);
+        pub fn keccaktree_hash320(output: *mut u8, input: *const u8, count: u64);
+        /// The rate in bytes of the keccak320 sponge the library was built with.
+        pub fn keccaktree_keccak320_rate() -> u32;
         pub fn keccaktree_keccak256_generic(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_generic(output: *mut u8, input: *const u8, count: u64);
     }
 
     #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
     extern "C" {
         pub fn keccaktree_keccak256_avx2_x4(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx2_x4(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_avx2_x8(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx2_x8(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_avx2_x5(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx2_x5(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_avx2_x6(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx2_x6(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_avx2_x9(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx2_x9(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_avx2_x10(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx2_x10(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_avx2_x2(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx2_x2(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_x86_x1(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_x86_x1(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_avx512vl_x4(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx512vl_x4(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_avx512_x8(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx512_x8(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_avx512_x9(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx512_x9(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_avx512vl_x4d(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx512vl_x4d(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_avx512_x8d(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx512_x8d(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_avx512_x9d(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_avx512_x9d(output: *mut u8, input: *const u8, count: u64);
     }
 
     #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
     extern "C" {
         pub fn keccaktree_keccak256_neon_x2(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_neon_x2(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_sha3_x2(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_sha3_x2(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_scalar_x1(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_scalar_x1(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_sha3_x3(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_sha3_x3(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_sha3_x3r(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_sha3_x3r(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_neon_x3(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_neon_x3(output: *mut u8, input: *const u8, count: u64);
     }
 
     #[cfg(all(keccaktree_asm, target_arch = "riscv64"))]
     extern "C" {
         pub fn keccaktree_keccak256_rv64_x1(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_rv64_x1(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_zbb_x1(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_zbb_x1(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_rvv(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_rvv(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_rvv_zvkb(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_rvv_zvkb(output: *mut u8, input: *const u8, count: u64);
     }
 }
 
@@ -117,8 +158,63 @@ pub fn hash_chunks(digests: &mut [[u8; 32]], chunks: &[[u8; 32]]) {
     unsafe { ffi::keccaktree_hash(digests.as_mut_ptr().cast(), chunks.as_ptr().cast(), count as u64) }
 }
 
+/// Selects the keccak320 kernel for this CPU now instead of on the first
+/// [`hash320`] call. Optional, and safe to call more than once.
+pub fn init320() {
+    unsafe { ffi::keccaktree_init320(None) }
+}
+
+/// The rate in bytes of the keccak320 sponge the library was built with:
+/// 136, the sponge of keccak256 (the first 32 bytes of a keccak320 digest
+/// are then the keccak256 digest of the same input), or 120 (capacity 640).
+/// The specification this was written for had not fixed it; it is a
+/// build-time constant of the C library (`KT320_RATE`).
+pub fn keccak320_rate() -> usize {
+    unsafe { ffi::keccaktree_keccak320_rate() as usize }
+}
+
+#[inline]
+fn check320(out_len: usize, in_len: usize, count: usize) {
+    let need_in = count.checked_mul(80).expect("count overflows");
+    assert!(in_len >= need_in, "chunks holds {} bytes, {} nodes need {}", in_len, count, need_in);
+    assert!(out_len >= count * 40, "out holds {} bytes, {} digests need {}", out_len, count, count * 40);
+}
+
+/// Hashes `count` 80-byte nodes from `chunks` into `count` consecutive
+/// 40-byte keccak320 digests in `out`.
+///
+/// # Panics
+/// If `chunks` is shorter than `80 * count` or `out` shorter than `40 * count`.
+pub fn hash320(out: &mut [u8], chunks: &[u8], count: usize) {
+    check320(out.len(), chunks.len(), count);
+    unsafe { ffi::keccaktree_hash320(out.as_mut_ptr(), chunks.as_ptr(), count as u64) }
+}
+
+/// Hashes `count` 80-byte nodes of `buf` in place: digest `i` overwrites
+/// bytes `40*i .. 40*i+40`.
+///
+/// # Panics
+/// If `buf` is shorter than `80 * count`.
+pub fn hash320_in_place(buf: &mut [u8], count: usize) {
+    check320(buf.len(), buf.len(), count);
+    let p = buf.as_mut_ptr();
+    unsafe { ffi::keccaktree_hash320(p, p, count as u64) }
+}
+
+/// Hashes pairs of 40-byte children: `digests[i] = keccak320(chunks[2i] || chunks[2i+1])`,
+/// like `Hash320` in the Go bindings.
+///
+/// # Panics
+/// If `chunks` has an odd length or `digests` holds fewer than `chunks.len() / 2` entries.
+pub fn hash320_chunks(digests: &mut [[u8; 40]], chunks: &[[u8; 40]]) {
+    assert!(chunks.len() & 1 == 0, "odd number of chunks: {}", chunks.len());
+    let count = chunks.len() / 2;
+    assert!(digests.len() >= count, "{} digests do not fit {} results", digests.len(), count);
+    unsafe { ffi::keccaktree_hash320(digests.as_mut_ptr().cast(), chunks.as_ptr().cast(), count as u64) }
+}
+
 /// One keccaktree kernel. [`Backend::hash`] calls it directly, bypassing the
-/// automatic selection.
+/// automatic selection; [`Backend::hash320`] calls its keccak320 twin.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum Backend {
@@ -214,7 +310,8 @@ impl Backend {
         Backend::RvvZvkb,
     ];
 
-    /// The kernel's name in the C library (`keccaktree_keccak256_<name>`).
+    /// The kernel's name in the C library (`keccaktree_keccak256_<name>`,
+    /// and `keccaktree_keccak320_<name>` for its keccak320 twin).
     pub fn name(self) -> &'static str {
         match self {
             Backend::Generic => "generic",
@@ -304,6 +401,65 @@ impl Backend {
         }
     }
 
+    /// The kernel's keccak320 twin (80-byte nodes, 40-byte digests), under
+    /// the same conditions as [`Backend::function`].
+    pub fn function320(self) -> Option<ffi::HashFn> {
+        match self {
+            Backend::Generic => Some(ffi::keccaktree_keccak320_generic),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx2X4 if x86::avx2() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx2_x4),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx2X8 if x86::avx2() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx2_x8),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx2X5 if x86::avx2() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx2_x5),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx2X6 if x86::avx2() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx2_x6),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx2X9 if x86::avx2() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx2_x9),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx2X10 if x86::avx2() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx2_x10),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx2X2 if x86::avx2() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx2_x2),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::X86X1 if x86::bmi() => Some(ffi::keccaktree_keccak320_x86_x1),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx512VlX4 if x86::avx512() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx512vl_x4),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx512X8 if x86::avx512() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx512_x8),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx512X9 if x86::avx512() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx512_x9),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx512VlX4d if x86::avx512() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx512vl_x4d),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx512X8d if x86::avx512() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx512_x8d),
+            #[cfg(all(keccaktree_asm, target_arch = "x86_64"))]
+            Backend::Avx512X9d if x86::avx512() && x86::bmi() => Some(ffi::keccaktree_keccak320_avx512_x9d),
+            #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
+            Backend::NeonX2 => Some(ffi::keccaktree_keccak320_neon_x2),
+            #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
+            Backend::ScalarX1 => Some(ffi::keccaktree_keccak320_scalar_x1),
+            #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
+            Backend::Sha3X2 if arm::sha3() => Some(ffi::keccaktree_keccak320_sha3_x2),
+            #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
+            Backend::Sha3X3 if arm::sha3() => Some(ffi::keccaktree_keccak320_sha3_x3),
+            #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
+            Backend::Sha3X3r if arm::sha3() => Some(ffi::keccaktree_keccak320_sha3_x3r),
+            #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
+            Backend::NeonX3 => Some(ffi::keccaktree_keccak320_neon_x3),
+            #[cfg(all(keccaktree_asm, target_arch = "riscv64"))]
+            Backend::Rv64X1 => Some(ffi::keccaktree_keccak320_rv64_x1),
+            #[cfg(all(keccaktree_asm, target_arch = "riscv64"))]
+            Backend::ZbbX1 if riscv::ext() & riscv::ZBB != 0 => Some(ffi::keccaktree_keccak320_zbb_x1),
+            #[cfg(all(keccaktree_asm, target_arch = "riscv64"))]
+            Backend::Rvv if riscv::ext() & riscv::V != 0 => Some(ffi::keccaktree_keccak320_rvv),
+            #[cfg(all(keccaktree_asm, target_arch = "riscv64"))]
+            Backend::RvvZvkb if riscv::ext() & (riscv::V | riscv::ZVKB) == riscv::V | riscv::ZVKB => {
+                Some(ffi::keccaktree_keccak320_rvv_zvkb)
+            }
+            _ => None,
+        }
+    }
+
     /// Whether [`Backend::hash`] can run this kernel here.
     pub fn is_supported(self) -> bool {
         self.function().is_some()
@@ -325,6 +481,26 @@ impl Backend {
     pub fn select(self) -> Result<(), Unsupported> {
         let f = self.function().ok_or(Unsupported(self))?;
         unsafe { ffi::keccaktree_init(Some(f)) };
+        Ok(())
+    }
+
+    /// Like [`hash320`], with this kernel's keccak320 twin.
+    ///
+    /// # Panics
+    /// If `chunks` is shorter than `80 * count` or `out` shorter than `40 * count`.
+    pub fn hash320(self, out: &mut [u8], chunks: &[u8], count: usize) -> Result<(), Unsupported> {
+        let f = self.function320().ok_or(Unsupported(self))?;
+        check320(out.len(), chunks.len(), count);
+        unsafe { f(out.as_mut_ptr(), chunks.as_ptr(), count as u64) };
+        Ok(())
+    }
+
+    /// Makes [`hash320`] and the C `keccaktree_hash320` use this kernel's
+    /// twin from now on (process-wide). [`init320`] goes back to automatic
+    /// selection. keccak256 and keccak320 are selected independently.
+    pub fn select320(self) -> Result<(), Unsupported> {
+        let f = self.function320().ok_or(Unsupported(self))?;
+        unsafe { ffi::keccaktree_init320(Some(f)) };
         Ok(())
     }
 }

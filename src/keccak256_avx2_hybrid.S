@@ -29,6 +29,7 @@
  * No stack frame beyond three pushes on the first call per CPU; the
  * kernels are tail-called with the arguments untouched.
  */
+#include "keccak_variant.h"
 #ifdef __x86_64__
 .intel_syntax noprefix
 
@@ -44,19 +45,19 @@
 
 .text
 .p2align 6
-.globl keccaktree_keccak256_avx2_hybrid
+.globl KT_FN(avx2_hybrid)
 #ifndef _WIN64
-.type keccaktree_keccak256_avx2_hybrid,%function
+.type KT_FN(avx2_hybrid),%function
 #endif
-keccaktree_keccak256_avx2_hybrid:
+KT_FN(avx2_hybrid):
 	_CET_ENDBR
 	RDPID_RAX
 	movzx		eax, al
 	lea		r9, [rip + .Lcore]
 	movzx		r10d, byte ptr [r9 + rax]
 	cmp		r10d, 1
-	je		keccaktree_keccak256_avx2_x8
-	ja		keccaktree_keccak256_avx2_x6
+	je		KT_FN(avx2_x8)
+	ja		KT_FN(avx2_x6)
 	/* first call on this logical CPU: cpuid clobbers rax, rbx, rcx, rdx
 	 * (rbx is callee-saved, rcx and rdx carry arguments) */
 	push		rbx
@@ -80,10 +81,10 @@ keccaktree_keccak256_avx2_hybrid:
 	pop		rcx
 	pop		rbx
 	cmp		r10d, 1
-	je		keccaktree_keccak256_avx2_x8
-	jmp		keccaktree_keccak256_avx2_x6
+	je		KT_FN(avx2_x8)
+	jmp		KT_FN(avx2_x6)
 #ifndef _WIN64
-.size keccaktree_keccak256_avx2_hybrid, .-keccaktree_keccak256_avx2_hybrid
+.size KT_FN(avx2_hybrid), .-KT_FN(avx2_hybrid)
 #endif
 
 .bss

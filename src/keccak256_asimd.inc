@@ -234,6 +234,29 @@
 	V_CHI4		\r, VPASS
 .endm
 
+#ifdef KT320
+/* keccak320 round 0: the full round on the whole state (ten input words,
+ * the two padding lanes and thirteen zero lanes, set up by LOAD_X2). The
+ * lanes start in the registers from which ROUND leaves them where the
+ * ROUND 1 line of the kernels expects them. In two halves like the sparse
+ * round of keccak256 below, which saves about a tenth of one round in
+ * 24. */
+#define V320_R0	31, 10, 24, 12, 13, 4, 0, 1, 25, 3, 19, 15, 16, 17, 26, 27, 20, 21, 22, 23, 7, 28, 9, 29, 6, 8, 14, 5, 11, 2, 30, 18
+.macro LOAD_X2 in0, in1
+	LOAD_X2_320	\in0, \in1, 31, 10, 24, 12, 13, 4, 0, 1, 25, 3, 19, 15, 16, 17, 26, 27, 20, 21, 22, 23, 7, 28, 9, 29, 6
+.endm
+.macro FIRST_ROUND_A
+	V_THETA		V320_R0
+	V_RHO0		V320_R0
+	V_PAIR01	V320_R0
+.endm
+.macro FIRST_ROUND_B
+	V_PAIR12	V320_R0
+	V_PAIR23	V320_R0
+	V_PAIR34	V320_R0
+	V_CHI4		0, V320_R0
+.endm
+#else
 /* round 0 on the state lane i = v(i): input words in v0..v7, 0x01 in v8,
  * 0x80..0 in v16, the rest zero (not initialised; RHO_ZERO ignores them);
  * D0..D4 in v25..v29, free pair v30, v31; rho into the free pair and the
@@ -285,6 +308,7 @@
 	CHI_ROW		5, 11, 2, 8, 14, 15, 21
 	eor		v18.16b, v18.16b, v25.16b
 .endm
+#endif
 .macro FIRST_ROUND
 	FIRST_ROUND_A
 	FIRST_ROUND_B
@@ -318,10 +342,18 @@
 	bic		v\o3\().16b, v\p\().16b, v\a18\().16b
 	eor		v\o3\().16b, v\a12\().16b, v\o3\().16b
 	eor		v\o0\().16b, v\o0\().16b, v\a2\().16b
+#ifdef KT320
+	/* keccak320: output 4 through the free q into v24 */
+	bic		v\q\().16b, v\a0\().16b, v\p\().16b
+	eor		v\q\().16b, v\a18\().16b, v\q\().16b
+#endif
 	zip1		v25.2d, v\o0\().2d, v\o1\().2d
 	zip1		v26.2d, v\o2\().2d, v\o3\().2d
 	zip2		v27.2d, v\o0\().2d, v\o1\().2d
 	zip2		v28.2d, v\o2\().2d, v\o3\().2d
+#ifdef KT320
+	mov		v24.16b, v\q\().16b
+#endif
 .endm
 .macro LAST_ROUND o0, o1, o2, o3, VARGS
 	V_THETA_LAST	VPASS

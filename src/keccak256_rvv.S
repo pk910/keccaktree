@@ -12,7 +12,7 @@
 
 	.option		push
 	.option		arch, +v
-	KECCAK_RVV	keccaktree_keccak256_rvv
+	KECCAK_RVV	KT_FN(rvv)
 	.option		pop
 
 	KECCAK_RC

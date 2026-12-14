@@ -67,8 +67,11 @@ fn main() {
     if !kernels.is_empty() {
         println!("cargo:rustc-cfg=keccaktree_asm");
     }
+    // every kernel is assembled twice, as in src/Makefile: keccak256_<k>.S,
+    // and keccak320_<k>.S, which includes it as its keccak320 twin
     for k in kernels {
         build.file(src.join(format!("keccak256_{}.S", k)));
+        build.file(src.join(format!("keccak320_{}.S", k)));
     }
     if os == "windows" && build.get_compiler().is_like_gnu() {
         // same as src/Makefile: gcc on Windows does not realign the stack for

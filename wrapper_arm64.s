@@ -57,3 +57,48 @@ scalar:
 epilog:
 	SUB $2048, RSP
 	RET
+
+// KeccaktreeHash320: the same dispatch to the keccak320 twins of the
+// kernels (80-byte nodes, 40-byte digests), on the same frame.
+TEXT ·KeccaktreeHash320(SB), 0, $2048-24
+	MOVD output+0(FP), R0
+	MOVD input+8(FP), R1
+	MOVD count+16(FP), R2
+	ADD  $2048, RSP
+
+	MOVBU ·kernel(SB), R19
+	CMPW  $KERNEL_SHA3_X3, R19
+	BEQ   sha3x3
+	CMPW  $KERNEL_SHA3_X3R, R19
+	BEQ   sha3x3r
+	CMPW  $KERNEL_SHA3_X2, R19
+	BEQ   sha3x2
+	CMPW  $KERNEL_NEON_X3, R19
+	BEQ   neonx3
+	CMPW  $KERNEL_SCALAR_X1, R19
+	BEQ   scalar
+	BL    keccaktree_keccak320_neon_x2(SB)
+	B     epilog
+
+sha3x3:
+	BL keccaktree_keccak320_sha3_x3(SB)
+	B  epilog
+
+sha3x3r:
+	BL keccaktree_keccak320_sha3_x3r(SB)
+	B  epilog
+
+sha3x2:
+	BL keccaktree_keccak320_sha3_x2(SB)
+	B  epilog
+
+neonx3:
+	BL keccaktree_keccak320_neon_x3(SB)
+	B  epilog
+
+scalar:
+	BL keccaktree_keccak320_scalar_x1(SB)
+
+epilog:
+	SUB $2048, RSP
+	RET

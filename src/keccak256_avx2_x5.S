@@ -18,8 +18,8 @@
 #define NODES		5
 #define VBYTES		32
 #define SLOTS		(50*32 + 448 + 64 + 48 + 80)
-#define SMALL_TAIL_X1	keccaktree_keccak256_x86_x1	/* a single node: scalar directly */
-#define SMALL_TAIL	keccaktree_keccak256_avx2_x4	/* 2..4 nodes */
+#define SMALL_TAIL_X1	KT_FN(x86_x1)	/* a single node: scalar directly */
+#define SMALL_TAIL	KT_FN(avx2_x4)	/* 2..4 nodes */
 #define SMALL_TAIL_MAX	4
 #define SAVE_GPRS
 #include "keccak256_x86_frame.inc"
@@ -68,10 +68,14 @@
 	mov		qword ptr [r9 + SAVE_RDI], rdi
 	mov		qword ptr [r9 + SAVE_RBP], rbp
 	lea		RCP, [rip + .LRC4]
-	vmovdqu		ymm0, ymmword ptr [BIN + 4*64]
-	vmovdqu		ymm1, ymmword ptr [BIN + 4*64 + 32]
+	vmovdqu		ymm0, ymmword ptr [BIN + 4*KT_NODE_IN]
+	vmovdqu		ymm1, ymmword ptr [BIN + 4*KT_NODE_IN + 32]
 	vmovdqa		ymmword ptr [r9 + SS0], ymm0
 	vmovdqa		ymmword ptr [r9 + SS0 + 32], ymm1
+#ifdef KT320
+	vmovdqu		xmm0, xmmword ptr [BIN + 4*80 + 64]
+	vmovdqa		xmmword ptr [r9 + SS0 + 64], xmm0
+#endif
 
 	SROUND_BEGIN	0, SS0, SS1, 0, 0
 	LOAD		BIN
@@ -96,14 +100,18 @@
 	OUTPUT		BOUT
 	SFLUSH
 	vmovdqu		ymm0, ymmword ptr [r9 + SOUT]
-	vmovdqu		ymmword ptr [BOUT + 4*32], ymm0
+	vmovdqu		ymmword ptr [BOUT + 4*KT_NODE_OUT], ymm0
+#ifdef KT320
+	mov		rax, qword ptr [r9 + SOUT + 32]
+	mov		qword ptr [BOUT + 4*40 + 32], rax
+#endif
 	mov		rax, qword ptr [r9 + SAVE_RAX]
 	mov		rdx, qword ptr [r9 + SAVE_RDX]
 	mov		rdi, qword ptr [r9 + SAVE_RDI]
 	mov		rbp, qword ptr [r9 + SAVE_RBP]
 	ret
 
-	FUNCTION keccaktree_keccak256_avx2_x5
+	FUNCTION KT_FN(avx2_x5)
 	AVX2_RODATA
 
 #if defined(__ELF__)

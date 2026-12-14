@@ -183,6 +183,13 @@
 	SCHI_ROW4	SPASS
 .endm
 
+#ifdef KT320
+/* keccak320 round 0: the full round on the whole state as SLOAD set it up,
+ * lane i in x(i) (x19.. for lanes 18..24) */
+.macro SFIRST_ROUND
+	SROUND		0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+.endm
+#else
 /* round 0 on lane i in x(i) (x19.. for lanes 18..24): input words in
  * x0..x7, 0x01 in x8, 0x80..0 in x16, the rest zero (not initialised: a
  * zero lane after theta and rho is just D rotated, so they get that). */
@@ -231,6 +238,7 @@
 	SCHI_ROW3	0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 	SCHI_ROW4	0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 .endm
+#endif
 
 /* round 23: row 0, x = 0..3 only, stored at [[sp + OUT_SLOT] + OUT_OFF] */
 .macro SLAST_ROUND SARGS
@@ -244,6 +252,10 @@
 	eor		x\c3, x\s0, x\c4
 	bic		x\c4, x\s18, x\s12
 	eor		x\c4, x\s6, x\c4
+#ifdef KT320
+	bic		x\s6, x\s6, x\s0		/* keccak320: output 4 */
+	eor		x\s6, x\s24, x\s6
+#endif
 	bic		x\s0, x\s0, x\s24
 	eor		x\s0, x\s18, x\s0
 	bic		x\s18, x\s24, x\s18
@@ -252,8 +264,34 @@
 	ldr		x\c0, [sp, #OUT_SLOT]
 	stp		x\c3, x\c4, [x\c0, #OUT_OFF]
 	stp		x\s12, x\s0, [x\c0, #OUT_OFF + 16]
+#ifdef KT320
+	str		x\s6, [x\c0, #OUT_OFF + 32]
+#endif
 .endm
 
+#ifdef KT320
+/* keccak320: the node at [in] into x0..x9 (x0, x1 last, as in may be one of
+ * them), the padding lanes and the zero lanes (lane i in x(i), x19.. for
+ * lanes 18..24) */
+.macro SLOAD in
+	ldp		x2, x3, [\in, #16]
+	ldp		x4, x5, [\in, #32]
+	ldp		x6, x7, [\in, #48]
+	ldp		x8, x9, [\in, #64]
+	ldp		x0, x1, [\in]
+	mov		x10, #1
+	.irp r, 11, 12, 13, 15, 17, 19, 20, 21, 22, 23, 24, 25
+	mov		x\r, #0
+	.endr
+#if KT_PAD_LANE == 16
+	mov		x14, #0
+	mov		x16, #0x8000000000000000
+#else
+	mov		x14, #0x8000000000000000
+	mov		x16, #0
+#endif
+.endm
+#else
 /* the node at [in] into x0..x7 (last, as in may be one of them) and the
  * padding lanes */
 .macro SLOAD in
@@ -264,3 +302,4 @@
 	mov		x8, #1
 	mov		x16, #0x8000000000000000
 .endm
+#endif

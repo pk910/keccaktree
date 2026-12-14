@@ -1,4 +1,4 @@
-# keccaktree - batched keccak256 for Merkle trees (hashtree-compatible API)
+# keccaktree - batched keccak256 and keccak320 for Merkle trees (hashtree-compatible API)
 OUT_DIR ?= $(CURDIR)/../build
 OBJ_DIR := $(OUT_DIR)/obj
 LIB_DIR := $(OUT_DIR)/lib
@@ -27,7 +27,18 @@ else ifneq ($(findstring riscv64,$(ARCH)),)
 RISCV_KERNELS = rv64_x1 zbb_x1 rvv rvv_zvkb
 OBJ_LIST = $(patsubst %,$(OBJ_DIR)/keccak256_%.o,$(RISCV_KERNELS))
 endif
-OBJ_LIST += $(OBJ_DIR)/keccak256_generic.o $(OBJ_DIR)/keccaktree.o
+# every kernel is assembled twice: keccak256_<k>.S, and through
+# keccak320_<k>.S (which defines KT320 and includes it) as its twin for
+# 80-byte nodes (keccak_variant.h). KT320_RATE=120 selects the other rate
+# of keccak320 for the whole library.
+KERNELS = $(X86_KERNELS)$(ARM_KERNELS)$(RISCV_KERNELS)
+KERNELS320 ?= $(KERNELS)
+OBJ_LIST += $(patsubst %,$(OBJ_DIR)/keccak320_%.o,$(KERNELS320))
+OBJ_LIST += $(OBJ_DIR)/keccak256_generic.o $(OBJ_DIR)/keccaktree.o $(EXTRA_OBJ)
+ifdef KT320_RATE
+override CFLAGS += -DKT320_RATE=$(KT320_RATE)
+override ASFLAGS += -DKT320_RATE=$(KT320_RATE)
+endif
 
 all: $(libname) test bench
 
@@ -36,17 +47,17 @@ lib: $(libname)
 # one .S per kernel, built on the shared round and frame macros (.inc)
 X86_INC = keccak256_x86_frame.inc keccak256_avx512.inc keccak256_avx512d.inc keccak256_avx2.inc keccak256_avx2_pair.inc keccak256_x86_x1.inc keccak256_x86_scalar.inc
 ARM_INC = keccak256_arm_frame.inc keccak256_neon.inc keccak256_asimd.inc keccak256_sha3.inc keccak256_scalar.inc keccak256_scalar_ror.inc
-$(patsubst %,$(OBJ_DIR)/keccak256_%.o,$(X86_KERNELS)): $(OBJ_DIR)/keccak256_%.o: keccak256_%.S $(X86_INC)
-	$(CC) $(ASFLAGS) -c $< -o $@
-$(OBJ_DIR)/keccak256_avx2_x10.o: keccak256_avx2_x9.S
-$(OBJ_DIR)/keccak256_avx512_x9.o $(OBJ_DIR)/keccak256_avx512_x8d.o $(OBJ_DIR)/keccak256_avx512_x9d.o: keccak256_avx512_x8.S
-$(OBJ_DIR)/keccak256_avx512vl_x4d.o: keccak256_avx512vl_x4.S
-$(patsubst %,$(OBJ_DIR)/keccak256_%.o,$(ARM_KERNELS)): $(OBJ_DIR)/keccak256_%.o: keccak256_%.S $(ARM_INC)
-	$(CC) $(ASFLAGS) -c $< -o $@
 RISCV_INC = keccak256_riscv_frame.inc keccak256_rv64.inc keccak256_rvv.inc
-$(patsubst %,$(OBJ_DIR)/keccak256_%.o,$(RISCV_KERNELS)): $(OBJ_DIR)/keccak256_%.o: keccak256_%.S $(RISCV_INC)
+ARCH_INC = keccak_variant.h $(if $(X86_KERNELS),$(X86_INC))$(if $(ARM_KERNELS),$(ARM_INC))$(if $(RISCV_KERNELS),$(RISCV_INC))
+$(patsubst %,$(OBJ_DIR)/keccak256_%.o,$(KERNELS)): $(OBJ_DIR)/keccak256_%.o: keccak256_%.S $(ARCH_INC)
 	$(CC) $(ASFLAGS) -c $< -o $@
-$(OBJ_DIR)/%.o: %.c keccaktree.h
+$(patsubst %,$(OBJ_DIR)/keccak320_%.o,$(KERNELS)): $(OBJ_DIR)/keccak320_%.o: keccak320_%.S keccak256_%.S $(ARCH_INC)
+	$(CC) $(ASFLAGS) -c $< -o $@
+# kernels that are another kernel's source with other settings
+$(foreach v,256 320,$(OBJ_DIR)/keccak$(v)_avx2_x10.o): keccak256_avx2_x9.S
+$(foreach v,256 320,$(foreach k,avx512_x9 avx512_x8d avx512_x9d,$(OBJ_DIR)/keccak$(v)_$(k).o)): keccak256_avx512_x8.S
+$(foreach v,256 320,$(OBJ_DIR)/keccak$(v)_avx512vl_x4d.o): keccak256_avx512vl_x4.S
+$(OBJ_DIR)/%.o: %.c keccaktree.h keccak_variant.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(libname): $(OBJ_LIST)

@@ -268,6 +268,19 @@
 	SNEXT
 .endm
 
+#ifdef KT320
+/* keccak320 round 0: theta and the column EORs of a full round on the
+ * whole state as SLOAD set it up, lane i in x(i) (x19.. for lanes 18..24),
+ * every offset 0 */
+.macro SFIRST_ROUND_THETA
+	.irp i, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
+	.set O\i, 0
+	.endr
+	STHETA		0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+	SRHO		0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+	SRHO_LANE2	0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
+.endm
+#else
 /* round 0 on lane i in x(i) (x19.. for lanes 18..24): input words in
  * x0..x7, 0x01 in x8, 0x80..0 in x16, the rest zero (not initialised: a
  * zero lane after theta is just D, so they get a copy). Every offset is 0.
@@ -313,6 +326,7 @@
 	mov		x23, x27
 	mov		x24, x28
 .endm
+#endif
 .macro SFIRST_ROUND_CHI
 	SCHI_ROW0	0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
 	SCHI_ROW1	0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30
@@ -350,6 +364,10 @@
 	SXOR		\c3, \s0, \c4, L0, L2
 	SBIC		\c4, \s18, \s12, L3, L2
 	SXOR		\c4, \s6, \c4, L1, L3
+#ifdef KT320
+	SBIC		\s6, \s6, \s0, L1, L0		/* keccak320: output 4 */
+	SXOR		\s6, \s24, \s6, L4, L1
+#endif
 	SBIC		\s0, \s0, \s24, L0, L4
 	SXOR		\s0, \s18, \s0, L3, L0
 	SBIC		\s18, \s24, \s18, L4, L3
@@ -361,8 +379,35 @@
 	ror		x\s0, x\s0, #((64 - L3) & 63)
 	stp		x\c3, x\c4, [x\c0, #OUT_OFF]
 	stp		x\s12, x\s0, [x\c0, #OUT_OFF + 16]
+#ifdef KT320
+	ror		x\s6, x\s6, #((64 - L4) & 63)
+	str		x\s6, [x\c0, #OUT_OFF + 32]
+#endif
 .endm
 
+#ifdef KT320
+/* keccak320: the node at [in] into x0..x9 (x0, x1 last, as in may be one of
+ * them), the padding lanes and the zero lanes (lane i in x(i), x19.. for
+ * lanes 18..24) */
+.macro SLOAD in
+	ldp		x2, x3, [\in, #16]
+	ldp		x4, x5, [\in, #32]
+	ldp		x6, x7, [\in, #48]
+	ldp		x8, x9, [\in, #64]
+	ldp		x0, x1, [\in]
+	mov		x10, #1
+	.irp r, 11, 12, 13, 15, 17, 19, 20, 21, 22, 23, 24, 25
+	mov		x\r, #0
+	.endr
+#if KT_PAD_LANE == 16
+	mov		x14, #0
+	mov		x16, #0x8000000000000000
+#else
+	mov		x14, #0x8000000000000000
+	mov		x16, #0
+#endif
+.endm
+#else
 /* the node at [in] into x0..x7 (last, as in may be one of them) and the
  * padding lanes */
 .macro SLOAD in
@@ -373,3 +418,4 @@
 	mov		x8, #1
 	mov		x16, #0x8000000000000000
 .endm
+#endif

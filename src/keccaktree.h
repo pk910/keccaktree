@@ -1,7 +1,8 @@
 /*
 MIT License
 
-Keccaktree: batched keccak256 for Merkle trees, API-compatible with hashtree.
+Keccaktree: batched keccak256 for Merkle trees, API-compatible with hashtree,
+and keccak320, the same hash with 40-byte digests.
 */
 #ifndef KECCAKTREE_H
 #define KECCAKTREE_H
@@ -92,6 +93,61 @@ void keccaktree_keccak256_zbb_x1(unsigned char* output, const unsigned char* inp
 /* VLEN/64 nodes at a time with RVV 1.0, and with RVV 1.0 + Zvkb */
 void keccaktree_keccak256_rvv(unsigned char* output, const unsigned char* input, uint64_t count);
 void keccaktree_keccak256_rvv_zvkb(unsigned char* output, const unsigned char* input, uint64_t count);
+#endif
+
+/*
+ * keccak320: the same construction with 40-byte digests. Hashes `count`
+ * 80-byte chunks (two 40-byte children) from `input` into `count`
+ * consecutive 40-byte digests in `output`:
+ * digest[i] = keccak320(input[80*i .. 80*i+79])
+ * keccak320(x) is the first 40 bytes the Keccak sponge with the padding of
+ * keccak256 (0x01 ... 0x80) squeezes for x. Its rate is fixed when the
+ * library is built (KT320_RATE in keccak_variant.h): 136 bytes, the sponge
+ * of keccak256, so that the first 32 bytes are keccak256(x), or 120 bytes
+ * (capacity 640). keccaktree_keccak320_rate() returns the one built in.
+ * `output` may alias `input`, as for keccak256.
+ *
+ * Every keccak256 kernel has a keccak320 twin, assembled from the same
+ * source and selected by the same rules; the functions below mirror the
+ * keccak256 ones. The two hashes are selected independently.
+ */
+void keccaktree_init320(keccaktree_hash_fcn override);
+keccaktree_hash_fcn keccaktree_detect320(void);
+void keccaktree_hash320(unsigned char* output, const unsigned char* input, uint64_t count);
+unsigned keccaktree_keccak320_rate(void);
+
+void keccaktree_keccak320_generic(unsigned char* output, const unsigned char* input, uint64_t count);
+#ifdef __x86_64__
+/* Undefined behavior if called without appropriate hardware support */
+void keccaktree_keccak320_avx2_x4(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx2_x8(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx2_x2(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx2_x9(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx2_x10(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx2_x5(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx2_x6(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx512vl_x4(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx512_x8(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx512_x9(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx512vl_x4d(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx512_x8d(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx512_x9d(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_avx2_hybrid(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_x86_x1(unsigned char* output, const unsigned char* input, uint64_t count);
+#endif
+#ifdef __aarch64__
+void keccaktree_keccak320_neon_x2(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_sha3_x2(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_scalar_x1(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_sha3_x3(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_neon_x3(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_sha3_x3r(unsigned char* output, const unsigned char* input, uint64_t count);
+#endif
+#if defined(__riscv) && __riscv_xlen == 64
+void keccaktree_keccak320_rv64_x1(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_zbb_x1(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_rvv(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_rvv_zvkb(unsigned char* output, const unsigned char* input, uint64_t count);
 #endif
 
 #ifdef KECCAKTREE_HASHTREE_COMPAT

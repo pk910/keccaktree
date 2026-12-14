@@ -9,5 +9,5 @@
  * AVX-512F + VL, BMI1 + BMI2 for the single-node tail.
  */
 #define KT_DFORM 1
-#define KERNEL_NAME	keccaktree_keccak256_avx512vl_x4d
+#define KERNEL_NAME	KT_FN(avx512vl_x4d)
 #include "keccak256_avx512vl_x4.S"

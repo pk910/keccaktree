@@ -15,6 +15,8 @@
  * direct. The ELF objects say so in .note.gnu.property: one object
  * without the note switches BTI off for the whole program.
  */
+#include "keccak_variant.h"
+
 .macro FUNCTION name
 .text
 .p2align 4

@@ -32,7 +32,8 @@
  * evenly through the vector round; SFLUSH emits what is left when the
  * vector round ends. Round 0 (sround = 0) takes the parities of the 8
  * data words in the in buffer and writes the padding and zero lanes after
- * theta; round 23 (sround = 23) stops after the 4 digest words of row 0.
+ * theta; round 23 (sround = 23) stops after the 4 digest words of row 0
+ * (keccak320: 10 data words, 5 digest words).
  *
  * The including file defines the registers SC0..SC4, SD0..SD4, ST, and
  * RCP (the broadcast round constants, whose first qword serves here).
@@ -58,15 +59,17 @@
 .endm
 
 /* parity of column x of the data words at in (lanes 0..7, lane 8 = 1,
- * lane 16 = 1 << 63, the rest 0), for round 0 */
+ * lane 16 = 1 << 63, the rest 0; keccak320: lanes 0..9, lane 10 = 1, lane
+ * KT_PAD_LANE = 1 << 63), for round 0 */
 .macro SPAR c, x, in
 	mov		\c, qword ptr [\in + 8*\x]
-.if \x < 3
+.if \x + 5 < KT_IN_LANES
 	xor		\c, qword ptr [\in + 8*(\x + 5)]
 .endif
-.if \x == 1
+.if \x == KT_PAD_LANE % 5
 	xor		\c, qword ptr [rip + .LK63]
-.elseif \x == 3
+.endif
+.if \x == KT_IN_LANES % 5
 	xor		\c, 1
 .endif
 .endm
@@ -74,12 +77,12 @@
 /* theta on lane i at in: A[i] ^= d (round 0: the lanes past the data
  * are written as D, with the padding bits) */
 .macro STHETA1 i, d, in
-.if sround == 0 && (\i) >= 8
-.if (\i) == 8
+.if sround == 0 && (\i) >= KT_IN_LANES
+.if (\i) == KT_IN_LANES
 	mov		ST, \d
 	xor		ST, 1
 	mov		qword ptr [\in + 8*(\i)], ST
-.elseif (\i) == 16
+.elseif (\i) == KT_PAD_LANE
 	mov		ST, \d
 	xor		ST, qword ptr [rip + .LK63]
 	mov		qword ptr [\in + 8*(\i)], ST
@@ -197,10 +200,17 @@
 	SCHI		\c2, \c3, \c4, 2, \out, \rc, \d2
 .elseif \n == 23
 	SCHI		\c3, \c4, \c0, 3, \out, \rc, \d3
+#ifdef KT320
+.elseif \n == 24
+	SCHI		\c4, \c0, \c1, 4, \out, \rc, \d4
+.elseif sround == 23
+	/* the digest is complete */
+#else
 .elseif sround == 23
 	/* the digest is complete */
 .elseif \n == 24
 	SCHI		\c4, \c0, \c1, 4, \out, \rc, \d4
+#endif
 .elseif \n == 25
 	SRHO		\c0, 3, 28, \in
 .elseif \n == 26

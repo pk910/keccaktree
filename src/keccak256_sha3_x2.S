@@ -12,6 +12,6 @@
 #include "keccak256_neon.inc"
 #include "keccak256_sha3.inc"
 
-	X2_FUNCTION keccaktree_keccak256_sha3_x2
+	X2_FUNCTION KT_FN(sha3_x2)
 	GNU_STACK_NOTE
 #endif

@@ -17,7 +17,7 @@
  */
 #define KT_DFORM 1
 #define NS 1
-#define KERNEL_NAME	keccaktree_keccak256_avx512_x9d
-#define SMALL_TAIL	keccaktree_keccak256_avx512vl_x4d
-#define ENTRY_ALT	keccaktree_keccak256_avx512_x8d
+#define KERNEL_NAME	KT_FN(avx512_x9d)
+#define SMALL_TAIL	KT_FN(avx512vl_x4d)
+#define ENTRY_ALT	KT_FN(avx512_x8d)
 #include "keccak256_avx512_x8.S"

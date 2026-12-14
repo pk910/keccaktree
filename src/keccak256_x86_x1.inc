@@ -189,6 +189,48 @@
 	rorx		\b, \b, 64 - \rot
 .endm
 
+#ifdef KT320
+/* keccak320 round 0: the node's 10 words in B0..B4, C0..C2, D0, D1 (lanes
+ * 0..9), lane 10 = 0x01, lane KT_PAD_LANE = 0x80..00, the rest zero. The
+ * whole state is written to in and the full round runs on it: the sparse
+ * round saves about a tenth of one round in 24, not worth a second copy of
+ * it for a hash whose rate was not fixed yet. */
+.macro ROUND0 in, out
+	mov		LANE(\in, 0), B0
+	mov		LANE(\in, 1), B1
+	mov		LANE(\in, 2), B2
+	mov		LANE(\in, 3), B3
+	mov		LANE(\in, 4), B4
+	mov		LANE(\in, 5), C0
+	mov		LANE(\in, 6), C1
+	mov		LANE(\in, 7), C2
+	mov		LANE(\in, 8), D0
+	mov		LANE(\in, 9), D1
+	xor		T, T
+	mov		LANE(\in, 10), 1
+.irp i, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
+.if \i != KT_PAD_LANE
+	mov		LANE(\in, \i), T
+.endif
+.endr
+	mov		T, 0x8000000000000000
+	mov		LANE(\in, KT_PAD_LANE), T
+	xor		C0, B0
+	xor		C0, 1
+	xor		C1, B1
+	xor		C2, B2
+	mov		C3, B3
+	xor		C3, D0
+	mov		C4, B4
+	xor		C4, D1
+.if KT_PAD_LANE == 16
+	btc		C1, 63
+.else
+	btc		C4, 63
+.endif
+	ROUND		\in, \out, 0
+.endm
+#else
 /* round 0: the node's 8 words in B0..B4, C0..C2 (lanes 0..7; also stored
  * to lanes 0..7 of the state at in for the row loads), lane 8 = 0x01,
  * lane 16 = 0x80..00, the rest zero. Writes the state at out with the
@@ -241,6 +283,7 @@
 	RHO_ZERO	B4, D1, R21
 	CHI_ROW		\out, 4, 0
 .endm
+#endif
 
 /* round 23 from the state at in: theta, then row 0, x = 0..3 only, stored
  * as the digest at the output pointer in [rsp + OUTP] */
@@ -265,6 +308,11 @@
 	mov		qword ptr [C0 + 8], C2
 	mov		qword ptr [C0 + 16], C3
 	mov		qword ptr [C0 + 24], C4
+#ifdef KT320
+	andn		D0, B0, B1		/* keccak320: all of row 0 */
+	xor		D0, B4
+	mov		qword ptr [C0 + 32], D0
+#endif
 .endm
 
 /* rounds 0..23 of one node: the 8 input words in B0..B4, C0..C2, the
