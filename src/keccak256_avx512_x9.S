@@ -18,5 +18,5 @@
  * of 8, 16, ... 56 nodes go to avx512_x8.
  */
 #define NS 1
-#define KERNEL_NAME	keccaktree_keccak256_avx512_x9
+#define KERNEL_NAME	KT_FN(avx512_x9)
 #include "keccak256_avx512_x8.S"

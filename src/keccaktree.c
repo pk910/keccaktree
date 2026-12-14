@@ -1,5 +1,6 @@
 /* Runtime dispatch, same contract as hashtree.c */
 #include "keccaktree.h"
+#include "keccak_variant.h"
 
 #ifdef __x86_64__
 #include <cpuid.h>
@@ -244,4 +245,66 @@ void keccaktree_hash(unsigned char* output, const unsigned char* input, uint64_t
 static void init_and_hash(unsigned char* output, const unsigned char* input, uint64_t count) {
     hash_ptr = keccaktree_detect();
     keccaktree_hash(output, input, count);
+}
+
+/* keccak320: every kernel has a twin built from the same source, and the
+ * twin of the kernel keccaktree_detect picks is selected. The rules were
+ * measured with keccak256; the two differ in the load, the store and
+ * round 0, not in the 23 rounds that take the time. */
+static void init_and_hash320(unsigned char* output, const unsigned char* input, uint64_t count);
+static keccaktree_hash_fcn hash320_ptr = init_and_hash320;
+
+keccaktree_hash_fcn keccaktree_detect320(void) {
+    keccaktree_hash_fcn f = keccaktree_detect();
+#define KT_TWIN(k) \
+    if (f == &keccaktree_keccak256_##k) return &keccaktree_keccak320_##k;
+#ifdef __x86_64__
+    KT_TWIN(avx2_x4)
+    KT_TWIN(avx2_x8)
+    KT_TWIN(avx2_x2)
+    KT_TWIN(avx2_x9)
+    KT_TWIN(avx2_x10)
+    KT_TWIN(avx2_x5)
+    KT_TWIN(avx2_x6)
+    KT_TWIN(avx512vl_x4)
+    KT_TWIN(avx512_x8)
+    KT_TWIN(avx512_x9)
+    KT_TWIN(avx512vl_x4d)
+    KT_TWIN(avx512_x8d)
+    KT_TWIN(avx512_x9d)
+    KT_TWIN(avx2_hybrid)
+    KT_TWIN(x86_x1)
+#elif defined(__aarch64__)
+    KT_TWIN(neon_x2)
+    KT_TWIN(sha3_x2)
+    KT_TWIN(scalar_x1)
+    KT_TWIN(sha3_x3)
+    KT_TWIN(neon_x3)
+    KT_TWIN(sha3_x3r)
+#elif defined(__riscv) && __riscv_xlen == 64
+    KT_TWIN(rv64_x1)
+    KT_TWIN(zbb_x1)
+    KT_TWIN(rvv)
+    KT_TWIN(rvv_zvkb)
+#endif
+#undef KT_TWIN
+    (void)f;
+    return &keccaktree_keccak320_generic;
+}
+
+void keccaktree_init320(keccaktree_hash_fcn override) {
+    hash320_ptr = override ? override : keccaktree_detect320();
+}
+
+void keccaktree_hash320(unsigned char* output, const unsigned char* input, uint64_t count) {
+    (*hash320_ptr)(output, input, count);
+}
+
+static void init_and_hash320(unsigned char* output, const unsigned char* input, uint64_t count) {
+    hash320_ptr = keccaktree_detect320();
+    keccaktree_hash320(output, input, count);
+}
+
+unsigned keccaktree_keccak320_rate(void) {
+    return KT320_RATE;
 }

@@ -14,7 +14,7 @@
 #define OUT_OFF		0
 #include "keccak256_scalar.inc"
 
-	FUNCTION keccaktree_keccak256_scalar_x1
+	FUNCTION KT_FN(scalar_x1)
 	stp		x29, x30, [sp, #-128]!
 	stp		x19, x20, [sp, #16]
 	stp		x21, x22, [sp, #32]
@@ -52,8 +52,8 @@
 	SLAST_ROUND	29, 22, 13, 0, 6, 19, 25, 14, 3, 9, 7, 17, 1, 30, 23, 20, 10, 21, 4, 5, 16, 2, 11, 12, 8, 26, 27, 28, 15, 24
 	ldp		x0, x1, [sp, #96]
 	ldr		x2, [sp, #112]
-	add		x0, x0, #32
-	add		x1, x1, #64
+	add		x0, x0, #KT_NODE_OUT
+	add		x1, x1, #KT_NODE_IN
 	subs		x2, x2, #1
 	b.ne		1b
 2:
@@ -64,7 +64,7 @@
 	ldp		x27, x28, [sp, #80]
 	ldp		x29, x30, [sp], #128
 	ret
-	END_FUNCTION keccaktree_keccak256_scalar_x1
+	END_FUNCTION KT_FN(scalar_x1)
 
 	KECCAK_RC
 	GNU_STACK_NOTE

@@ -283,12 +283,13 @@
 	VHOOK		r
 .endm
 
-/* two 4x4 qword transposes: ymm0..7 = word 0..7 of the 4 nodes at in */
+/* two 4x4 qword transposes: ymm0..7 = word 0..7 of the 4 nodes at in;
+ * keccak320: also words 8 and 9 in ymm8 and ymm9 */
 .macro LOAD in
-	vmovdqu		ymm8,  ymmword ptr [\in + 0*64]
-	vmovdqu		ymm9,  ymmword ptr [\in + 1*64]
-	vmovdqu		ymm10, ymmword ptr [\in + 2*64]
-	vmovdqu		ymm11, ymmword ptr [\in + 3*64]
+	vmovdqu		ymm8,  ymmword ptr [\in + 0*KT_NODE_IN]
+	vmovdqu		ymm9,  ymmword ptr [\in + 1*KT_NODE_IN]
+	vmovdqu		ymm10, ymmword ptr [\in + 2*KT_NODE_IN]
+	vmovdqu		ymm11, ymmword ptr [\in + 3*KT_NODE_IN]
 	vpunpcklqdq	ymm12, ymm8, ymm9
 	vpunpckhqdq	ymm13, ymm8, ymm9
 	vpunpcklqdq	ymm14, ymm10, ymm11
@@ -297,10 +298,10 @@
 	vperm2i128	ymm2, ymm12, ymm14, 0x31
 	vperm2i128	ymm1, ymm13, ymm15, 0x20
 	vperm2i128	ymm3, ymm13, ymm15, 0x31
-	vmovdqu		ymm8,  ymmword ptr [\in + 0*64 + 32]
-	vmovdqu		ymm9,  ymmword ptr [\in + 1*64 + 32]
-	vmovdqu		ymm10, ymmword ptr [\in + 2*64 + 32]
-	vmovdqu		ymm11, ymmword ptr [\in + 3*64 + 32]
+	vmovdqu		ymm8,  ymmword ptr [\in + 0*KT_NODE_IN + 32]
+	vmovdqu		ymm9,  ymmword ptr [\in + 1*KT_NODE_IN + 32]
+	vmovdqu		ymm10, ymmword ptr [\in + 2*KT_NODE_IN + 32]
+	vmovdqu		ymm11, ymmword ptr [\in + 3*KT_NODE_IN + 32]
 	vpunpcklqdq	ymm12, ymm8, ymm9
 	vpunpckhqdq	ymm13, ymm8, ymm9
 	vpunpcklqdq	ymm14, ymm10, ymm11
@@ -309,8 +310,50 @@
 	vperm2i128	ymm6, ymm12, ymm14, 0x31
 	vperm2i128	ymm5, ymm13, ymm15, 0x20
 	vperm2i128	ymm7, ymm13, ymm15, 0x31
+#ifdef KT320
+	vmovdqu		xmm10, xmmword ptr [\in + 0*80 + 64]
+	vmovdqu		xmm11, xmmword ptr [\in + 1*80 + 64]
+	vinserti128	ymm10, ymm10, xmmword ptr [\in + 2*80 + 64], 1
+	vinserti128	ymm11, ymm11, xmmword ptr [\in + 3*80 + 64], 1
+	vpunpcklqdq	ymm8, ymm10, ymm11
+	vpunpckhqdq	ymm9, ymm10, ymm11
+#endif
 .endm
 
+#ifdef KT320
+/* keccak320 round 0 from the data words in ymm0..9 (LOAD) to the state at
+ * out: lanes 0..9 data, 10 = 0x01, KT_PAD_LANE = 0x80..00, rest zero. The
+ * whole state is written to data and the full round runs on it (the same
+ * number of hooks as any round); the sparse round of keccak256 below saves
+ * about a tenth of one round in 24. Parities in C0..C4 on exit. */
+.macro ROUND0 data, out
+.irp i, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+	vmovdqa		LANE(\data, \i), ymm\i
+.endr
+	vmovdqa		T, ymmword ptr [rip + .LK1]
+	vmovdqa		LANE(\data, 10), T
+	vpxor		C0, ymm0, ymm5
+	vpxor		C0, C0, T
+	vpxor		C1, ymm1, ymm6
+	vpxor		C2, ymm2, ymm7
+	vpxor		C3, ymm3, ymm8
+	vpxor		C4, ymm4, ymm9
+	vmovdqa		T, ymmword ptr [rip + .LK63]
+	vmovdqa		LANE(\data, KT_PAD_LANE), T
+.if KT_PAD_LANE == 16
+	vpxor		C1, C1, T
+.else
+	vpxor		C4, C4, T
+.endif
+	vpxor		T, T, T
+.irp i, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
+.if \i != KT_PAD_LANE
+	vmovdqa		LANE(\data, \i), T
+.endif
+.endr
+	ROUND		\data, \out, 0
+.endm
+#else
 /* round 0 from the data words in ymm0..7 to the state at out: lanes 0..7
  * data, 8 = 0x01, 16 = 0x80..00, rest zero. The data lanes go to the state
  * at data for the row loads. Parities in C0..C4 on exit. */
@@ -361,10 +404,11 @@
 	RHO_ZERO	B4, D1, R21
 	CHI_ROW		\out, 4
 .endm
+#endif
 
 /* round 23 from the state at in, iota constant at [RCP + rc]: theta
  * (parities in C0..C4, at c in memory, or already in D0..D4 if c is "D"),
- * then row 0, x = 0..3 only, into C0..C3 */
+ * then row 0, x = 0..3 only, into C0..C3 (keccak320: x = 0..4, C0..C4) */
 .macro ROUND23 in, rc, c
 .ifb \c
 	THETA
@@ -387,9 +431,14 @@
 	vpxor		C2, C2, B2
 	vpandn		C3, B4, B0
 	vpxor		C3, C3, B3
+#ifdef KT320
+	vpandn		C4, B0, B1		/* keccak320: all of row 0 */
+	vpxor		C4, C4, B4
+#endif
 .endm
 
-/* digest words in C0..C3 -> 4 x 32 bytes at out */
+/* digest words in C0..C3 -> 4 x 32 bytes at out (keccak320: C0..C4, 4 x
+ * 40 bytes) */
 .macro OUTPUT out
 	vpunpcklqdq	B0, C0, C1		/* n0, n2: w0 w1 */
 	vpunpckhqdq	B1, C0, C1		/* n1, n3: w0 w1 */
@@ -399,10 +448,18 @@
 	vperm2i128	C1, B1, B3, 0x20
 	vperm2i128	C2, B0, B2, 0x31
 	vperm2i128	C3, B1, B3, 0x31
-	vmovdqu		ymmword ptr [\out + 0*32], C0
-	vmovdqu		ymmword ptr [\out + 1*32], C1
-	vmovdqu		ymmword ptr [\out + 2*32], C2
-	vmovdqu		ymmword ptr [\out + 3*32], C3
+	vmovdqu		ymmword ptr [\out + 0*KT_NODE_OUT], C0
+	vmovdqu		ymmword ptr [\out + 1*KT_NODE_OUT], C1
+	vmovdqu		ymmword ptr [\out + 2*KT_NODE_OUT], C2
+	vmovdqu		ymmword ptr [\out + 3*KT_NODE_OUT], C3
+#ifdef KT320
+	/* word 4 of the four digests, in C4 (ymm14) */
+	vextracti128	xmm5, ymm14, 1
+	vmovq		qword ptr [\out + 0*40 + 32], xmm14
+	vpextrq		qword ptr [\out + 1*40 + 32], xmm14, 1
+	vmovq		qword ptr [\out + 2*40 + 32], xmm5
+	vpextrq		qword ptr [\out + 3*40 + 32], xmm5, 1
+#endif
 .endm
 
 /* constants: round constants broadcast to 4 lanes, padding words, and the

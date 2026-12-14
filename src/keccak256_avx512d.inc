@@ -279,13 +279,49 @@
 	vmovdqa64	VR\f2, VR\l0
 	vpternlogq	VR\f2, VR\l6, VR\l12, 0xD2
 	vpxorq		VR\f2, VR\f2, RC(23)
+#ifdef KT320
+	/* keccak320: output 4 into f1 */
+	vmovdqa64	VR\f1, VR\l24
+	vpternlogq	VR\f1, VR\l0, VR\l6, 0xD2
+#endif
 	vpternlogq	VR\l6, VR\l12, VR\l18, 0xD2
 	vpternlogq	VR\l12, VR\l18, VR\l24, 0xD2
 	vpternlogq	VR\l18, VR\l24, VR\l0, 0xD2
+#ifdef KT320
+	OUTPUT		\f2, \l6, \l12, \l18, \f1, \f0, \l3, \f3, \f4, \f5, \f6, \l1, \l2
+#else
 	OUTPUT		\f2, \l6, \l12, \l18, \f0, \f1, \f3, \f4, \f5, \f6, \l1, \l2
+#endif
 	RHOOK_END
 .endm
 
+#ifdef KT320
+/*
+ * keccak320 round 0: the full round on the whole state (ten input words,
+ * the two padding lanes and thirteen zero lanes), with the lanes starting
+ * where ROUND_D leaves them in the placement the ROUND_D 1 line expects.
+ * The kernel transposes its nodes into KT320_DATA (words 0..9) and
+ * KT320_INIT sets the other lanes. The sparse round of keccak256 below
+ * saves about a tenth of one round in 24.
+ *   lanes: 17, 0, 2, 22, 4, 5, 18, 6, 3, 23, 14, 24, 8, 19, 13, 1, 15, 25,
+ *          9, 20, 21, 7, 16, 26, 10     free: 31, 11, 12, 29, 30, 27, 28
+ */
+#define KT320_DATA	17, 0, 2, 22, 4, 5, 18, 6, 3, 23
+.macro KT320_INIT
+.irp r, 24, 8, 19, 13, 1, 15, 25, 9, 20, 21, 7, 16, 26, 10
+	vpxorq		VR\r, VR\r, VR\r
+.endr
+	vpxorq		VREG(14), VREG(24), K1		/* lane 10 */
+.if KT_PAD_LANE == 16
+	vpxorq		VREG(15), VREG(24), K63
+.else
+	vpxorq		VREG(13), VREG(24), K63
+.endif
+.endm
+.macro KECCAK_ROUND0_D
+	ROUND_D	0, 17, 0, 2, 22, 4, 5, 18, 6, 3, 23, 14, 24, 8, 19, 13, 1, 15, 25, 9, 20, 21, 7, 16, 26, 10, 31, 11, 12, 29, 30, 27, 28
+.endm
+#else
 /*
  * Round 0. Expects word j of every node in register j (j = 0..7);
  * registers 8..31 are free. Only lanes 0..7, 8 (= 0x01) and 16
@@ -388,6 +424,7 @@
 	CHI_ROW_D	2, 3, 13, 1, 7, 4, 5
 	RHOOK_END
 .endm
+#endif
 
 /* The whole permutation, unrolled: each ROUND_D line is the placement the
  * previous round left behind (see ROUND_D); the constants are

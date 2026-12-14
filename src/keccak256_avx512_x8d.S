@@ -12,6 +12,6 @@
  * nodes go to keccaktree_keccak256_avx512vl_x4d.
  */
 #define KT_DFORM 1
-#define KERNEL_NAME	keccaktree_keccak256_avx512_x8d
-#define SMALL_TAIL	keccaktree_keccak256_avx512vl_x4d
+#define KERNEL_NAME	KT_FN(avx512_x8d)
+#define SMALL_TAIL	KT_FN(avx512vl_x4d)
 #include "keccak256_avx512_x8.S"

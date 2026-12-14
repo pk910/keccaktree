@@ -50,15 +50,15 @@
 
 #define NODES		6
 #define VBYTES		32
-#define SLOTS		2688
-#define SMALL_TAIL_X1	keccaktree_keccak256_x86_x1	/* 1..3 nodes: scalar, one by one */
+#define SLOTS		(2496 + 2*KT_NODE_OUT + 128)	/* 2688 */
+#define SMALL_TAIL_X1	KT_FN(x86_x1)	/* 1..3 nodes: scalar, one by one */
 #define SMALL_TAIL_X1_MAX	3
-#define SMALL_TAIL	keccaktree_keccak256_avx2_x4	/* 4 nodes */
+#define SMALL_TAIL	KT_FN(avx2_x4)	/* 4 nodes */
 #define SMALL_TAIL_MAX	4
-#define SMALL_TAIL_MID	keccaktree_keccak256_avx2_x5	/* 5 nodes */
+#define SMALL_TAIL_MID	KT_FN(avx2_x5)	/* 5 nodes */
 #define SMALL_TAIL_MID_MASK	(1 << 5)
 #define BATCH_ALT_MASK	((1 << 9) | (1 << 10) | (1 << 14) | (1 << 15) | (1 << 20))
-#define ENTRY_ALT	keccaktree_keccak256_avx2_x5
+#define ENTRY_ALT	KT_FN(avx2_x5)
 #define ENTRY_ALT_MASK	((1 << 5) | (1 << 9) | (1 << 10) | (1 << 14) | (1 << 15) | (1 << 20))
 #define SAVE_GPRS
 #include "keccak256_x86_frame.inc"
@@ -95,13 +95,13 @@
 #define TS0		2048
 #define TS1		2272
 #define SOUT		2496
-#define SAVE_RAX	2560
-#define SAVE_RDX	2568
-#define SAVE_RDI	2576
-#define SAVE_RBP	2584
-#define SCNT		2592
-#define SPARS		2600
-#define SPART		2640
+#define SAVE_RAX	(SOUT + 2*KT_NODE_OUT)	/* 2560 */
+#define SAVE_RDX	(SAVE_RAX + 8)
+#define SAVE_RDI	(SAVE_RAX + 16)
+#define SAVE_RBP	(SAVE_RAX + 24)
+#define SCNT		(SAVE_RAX + 32)
+#define SPARS		(SAVE_RAX + 40)
+#define SPART		(SAVE_RAX + 80)
 
 .text
 .p2align 6
@@ -112,14 +112,20 @@
 	mov		qword ptr [r9 + SAVE_RDI], rdi
 	mov		qword ptr [r9 + SAVE_RBP], rbp
 	lea		RCP, [rip + .LRC4]
-	vmovdqu		ymm0, ymmword ptr [BIN + 4*64]
-	vmovdqu		ymm1, ymmword ptr [BIN + 4*64 + 32]
-	vmovdqu		ymm2, ymmword ptr [BIN + 5*64]
-	vmovdqu		ymm3, ymmword ptr [BIN + 5*64 + 32]
+	vmovdqu		ymm0, ymmword ptr [BIN + 4*KT_NODE_IN]
+	vmovdqu		ymm1, ymmword ptr [BIN + 4*KT_NODE_IN + 32]
+	vmovdqu		ymm2, ymmword ptr [BIN + 5*KT_NODE_IN]
+	vmovdqu		ymm3, ymmword ptr [BIN + 5*KT_NODE_IN + 32]
 	vmovdqa		ymmword ptr [r9 + SS0], ymm0
 	vmovdqa		ymmword ptr [r9 + SS0 + 32], ymm1
 	vmovdqa		ymmword ptr [r9 + TS0], ymm2
 	vmovdqa		ymmword ptr [r9 + TS0 + 32], ymm3
+#ifdef KT320
+	vmovdqu		xmm0, xmmword ptr [BIN + 4*80 + 64]
+	vmovdqu		xmm2, xmmword ptr [BIN + 5*80 + 64]
+	vmovdqa		xmmword ptr [r9 + SS0 + 64], xmm0
+	vmovdqa		xmmword ptr [r9 + TS0 + 64], xmm2
+#endif
 
 	SROUND_BEGIN	0, SS0, SS1, 0, 0, SPARS
 	SROUND_QUEUE	0, TS0, TS1, 0, 0, SPART
@@ -143,21 +149,27 @@
 	jnz		1b
 
 	SROUND_BEGIN	23, SS1, SOUT, 32, 0, SPARS
-	SROUND_QUEUE	23, TS1, SOUT + 32, 32, 0, SPART
+	SROUND_QUEUE	23, TS1, SOUT + KT_NODE_OUT, 32, 0, SPART
 	ROUND23		BUF0, 32
 	OUTPUT		BOUT
 	SFLUSH
 	vmovdqu		ymm0, ymmword ptr [r9 + SOUT]
-	vmovdqu		ymm1, ymmword ptr [r9 + SOUT + 32]
-	vmovdqu		ymmword ptr [BOUT + 4*32], ymm0
-	vmovdqu		ymmword ptr [BOUT + 5*32], ymm1
+	vmovdqu		ymm1, ymmword ptr [r9 + SOUT + KT_NODE_OUT]
+	vmovdqu		ymmword ptr [BOUT + 4*KT_NODE_OUT], ymm0
+	vmovdqu		ymmword ptr [BOUT + 5*KT_NODE_OUT], ymm1
+#ifdef KT320
+	mov		rax, qword ptr [r9 + SOUT + 32]
+	mov		rdx, qword ptr [r9 + SOUT + 40 + 32]
+	mov		qword ptr [BOUT + 4*40 + 32], rax
+	mov		qword ptr [BOUT + 5*40 + 32], rdx
+#endif
 	mov		rax, qword ptr [r9 + SAVE_RAX]
 	mov		rdx, qword ptr [r9 + SAVE_RDX]
 	mov		rdi, qword ptr [r9 + SAVE_RDI]
 	mov		rbp, qword ptr [r9 + SAVE_RBP]
 	ret
 
-	FUNCTION keccaktree_keccak256_avx2_x6
+	FUNCTION KT_FN(avx2_x6)
 	AVX2_RODATA
 
 #if defined(__ELF__)

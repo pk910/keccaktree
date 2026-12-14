@@ -49,9 +49,14 @@
  * control, indexed loads/stores of the state in memory and variable-count
  * rotates; this one is ~2.8x faster on Zen 3 (gcc 14 / clang 19) and
  * ~2.7x on Neoverse N1.
+ *
+ * keccak320 (80-byte nodes, 40-byte digests) is the same code with ten data
+ * lanes, the 0x01 in lane 10, the final bit in lane KT320_RATE/8 - 1 (see
+ * keccak_variant.h) and all of row 0 squeezed.
  */
 #include <stdint.h>
 #include "keccaktree.h"
+#include "keccak_variant.h"
 
 static const uint64_t RC[24] = {
     0x0000000000000001ULL, 0x0000000000008082ULL, 0x800000000000808aULL, 0x8000000080008000ULL,
@@ -219,4 +224,64 @@ static void keccak256_node(unsigned char *output, const unsigned char *input) {
 
 void keccaktree_keccak256_generic(unsigned char *output, const unsigned char *input, uint64_t count) {
     for (uint64_t k = 0; k < count; k++) keccak256_node(output + 32 * k, input + 64 * k);
+}
+
+/* keccak320: lanes 0..9 hold the node, lane 10 the 0x01, lane 16 (rate 136)
+ * or 14 (rate 120) the final bit; the digest is lanes 0..4. */
+#if defined(__GNUC__) && !defined(__clang__)
+__attribute__((noinline, optimize("no-schedule-insns2")))
+#elif defined(__GNUC__)
+__attribute__((noinline))
+#elif defined(_MSC_VER)
+__declspec(noinline)
+#endif
+static void keccak320_node(unsigned char *output, const unsigned char *input) {
+    {
+        uint64_t A0, A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, A17, A18, A19,
+            A20, A21, A22, A23, A24;
+        uint64_t E0, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11, E12, E13, E14, E15, E16, E17, E18, E19,
+            E20, E21, E22, E23, E24;
+        uint64_t B0, B1, B2, B3, B4, C0, C1, C2, C3, C4, D0, D1, D2, D3, D4, N1, N2, N3, N4;
+
+        A0 = ld64(input);
+        A1 = ~ld64(input + 8);
+        A2 = ~ld64(input + 16);
+        A3 = ld64(input + 24);
+        A4 = ld64(input + 32);
+        A5 = ld64(input + 40);
+        A6 = ld64(input + 48);
+        A7 = ld64(input + 56);
+        A8 = ~ld64(input + 64);
+        A9 = ld64(input + 72);
+        A10 = 0x0000000000000001ULL;
+        A11 = A13 = A15 = 0;
+        A12 = ~0ULL;
+#if KT320_RATE == 136
+        A14 = 0;
+        A16 = 0x8000000000000000ULL;
+#else
+        A14 = 0x8000000000000000ULL;
+        A16 = 0;
+#endif
+        A17 = A20 = ~0ULL;
+        A18 = A19 = A21 = A22 = A23 = A24 = 0;
+
+        KECCAK_ROUND(A, E, 0x0000000000000001ULL);
+        for (int r = 1; r < 23; r += 2) {
+            KECCAK_ROUND(E, A, RC[r]);
+            KECCAK_ROUND(A, E, RC[r + 1]);
+        }
+        /* round 23: only row 0 is squeezed, the rest is dead code */
+        KECCAK_ROUND(E, A, 0x8000000080008008ULL);
+
+        st64(output, A0);
+        st64(output + 8, ~A1);
+        st64(output + 16, ~A2);
+        st64(output + 24, A3);
+        st64(output + 32, A4);
+    }
+}
+
+void keccaktree_keccak320_generic(unsigned char *output, const unsigned char *input, uint64_t count) {
+    for (uint64_t k = 0; k < count; k++) keccak320_node(output + 40 * k, input + 80 * k);
 }

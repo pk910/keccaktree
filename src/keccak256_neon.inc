@@ -53,6 +53,52 @@
 	eor		v\a0\().16b, v\a0\().16b, v\t\().16b
 .endm
 
+#ifdef KT320
+/* keccak320: the ten input words of two nodes zipped into the registers of
+ * lanes 0..9, 0x01 into lane 10's, 0x80..0 into lane KT_PAD_LANE's and
+ * zero into the rest, for a full first round. l0..l24 are the registers
+ * the first round of the including rounds file takes the lanes in (its
+ * LOAD_X2 passes them); the nodes are loaded through those of lanes
+ * 10..19. */
+.macro LOAD_X2_320 in0, in1, l0, l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17, l18, l19, l20, l21, l22, l23, l24
+	ldp		q\l10, q\l11, [\in0]
+	ldp		q\l12, q\l13, [\in0, #32]
+	ldr		q\l14, [\in0, #64]
+	ldp		q\l15, q\l16, [\in1]
+	ldp		q\l17, q\l18, [\in1, #32]
+	ldr		q\l19, [\in1, #64]
+	zip1		v\l0\().2d, v\l10\().2d, v\l15\().2d
+	zip2		v\l1\().2d, v\l10\().2d, v\l15\().2d
+	zip1		v\l2\().2d, v\l11\().2d, v\l16\().2d
+	zip2		v\l3\().2d, v\l11\().2d, v\l16\().2d
+	zip1		v\l4\().2d, v\l12\().2d, v\l17\().2d
+	zip2		v\l5\().2d, v\l12\().2d, v\l17\().2d
+	zip1		v\l6\().2d, v\l13\().2d, v\l18\().2d
+	zip2		v\l7\().2d, v\l13\().2d, v\l18\().2d
+	zip1		v\l8\().2d, v\l14\().2d, v\l19\().2d
+	zip2		v\l9\().2d, v\l14\().2d, v\l19\().2d
+	ldr		q\l10, .LK1
+	movi		v\l11\().2d, #0
+	movi		v\l12\().2d, #0
+	movi		v\l13\().2d, #0
+	movi		v\l15\().2d, #0
+	movi		v\l17\().2d, #0
+	movi		v\l18\().2d, #0
+	movi		v\l19\().2d, #0
+	movi		v\l20\().2d, #0
+	movi		v\l21\().2d, #0
+	movi		v\l22\().2d, #0
+	movi		v\l23\().2d, #0
+	movi		v\l24\().2d, #0
+#if KT_PAD_LANE == 16
+	movi		v\l14\().2d, #0
+	ldr		q\l16, .LK63
+#else
+	ldr		q\l14, .LK63
+	movi		v\l16\().2d, #0
+#endif
+.endm
+#else
 /* The input words of two nodes, loaded as q8..q15, zipped into v0..v7. */
 .macro LOAD_X2 in0, in1
 	ldp		q8, q9, [\in0]
@@ -70,23 +116,31 @@
 	ldr		q8, .LK1
 	ldr		q16, .LK63
 .endm
+#endif
 
 /* void name(unsigned char *output, const unsigned char *input,
  *           uint64_t count)
  * Full pairs in a loop; a single remaining node is hashed alongside a copy
  * of itself, with the copy's digest going to the stack (sp + 64; sp + 96
  * is a 16-byte scratch slot for the kernel). PERMUTATION is round 0 .. 23
- * on v0..v7 (+ the padding lanes), leaving the digests in v25..v28. */
+ * on v0..v7 (+ the padding lanes), leaving the digests in v25..v28.
+ * keccak320: the fifth digest word of both nodes is in v24, the scratch
+ * digest takes 40 bytes and the kernel's slot is at sp + 112. */
+#ifdef KT320
+#define X2_FRAME	128
+#else
+#define X2_FRAME	112
+#endif
 .macro X2_FUNCTION name
 	FUNCTION \name
-	stp		d8, d9, [sp, #-112]!
+	stp		d8, d9, [sp, #-X2_FRAME]!
 	stp		d10, d11, [sp, #16]
 	stp		d12, d13, [sp, #32]
 	stp		d14, d15, [sp, #48]
 	cbz		x2, 2f
 1:
-	add		x3, x1, #64			/* second node, or the first again */
-	add		x4, x0, #32			/* its digest, or the scratch slot */
+	add		x3, x1, #KT_NODE_IN		/* second node, or the first again */
+	add		x4, x0, #KT_NODE_OUT		/* its digest, or the scratch slot */
 	add		x5, sp, #64
 	cmp		x2, #2
 	csel		x3, x3, x1, hs
@@ -95,15 +149,20 @@
 	PERMUTATION
 	stp		q25, q26, [x0]
 	stp		q27, q28, [x4]
-	add		x0, x0, #64
-	add		x1, x1, #128
+#ifdef KT320
+	str		d24, [x0, #32]
+	add		x4, x4, #32
+	st1		{v24.d}[1], [x4]
+#endif
+	add		x0, x0, #2*KT_NODE_OUT
+	add		x1, x1, #2*KT_NODE_IN
 	subs		x2, x2, #2
 	b.gt		1b
 2:
 	ldp		d10, d11, [sp, #16]
 	ldp		d12, d13, [sp, #32]
 	ldp		d14, d15, [sp, #48]
-	ldp		d8, d9, [sp], #112
+	ldp		d8, d9, [sp], #X2_FRAME
 	ret
 	END_FUNCTION \name
 

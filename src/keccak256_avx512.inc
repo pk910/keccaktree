@@ -269,12 +269,55 @@
 	vmovdqa64	VR\t1, VR\t0
 	vpternlogq	VR\t1, VR\a6, VR\a12, 0xD2
 	vpxorq		VR\t1, VR\t1, RC(23)
+#ifdef KT320
+	/* keccak320: output 4 into a5 (dead since theta) */
+	vmovdqa64	VR\a5, VR\a24
+	vpternlogq	VR\a5, VR\t0, VR\a6, 0xD2
+#endif
 	vpternlogq	VR\a6, VR\a12, VR\a18, 0xD2
 	vpternlogq	VR\a12, VR\a18, VR\a24, 0xD2
 	vpternlogq	VR\a18, VR\a24, VR\t0, 0xD2
+#ifdef KT320
+	OUTPUT		\t1, \a6, \a12, \a18, \a5
+#else
 	OUTPUT		\t1, \a6, \a12, \a18
+#endif
 .endm
 
+#ifdef KT320
+/*
+ * keccak320 round 0: the full round on the whole state (ten input words,
+ * the two padding lanes and thirteen zero lanes). The lanes start where
+ * ROUND leaves them in the placement the ROUND 1 line expects: lanes 0..4
+ * in the memory row VMEM(0..4), the others in the registers below. The
+ * kernel transposes its nodes into KT320_DATA (words 0..9; words 0..4
+ * through registers 24..28) and KT320_INIT stores the memory row and sets
+ * the other lanes. The sparse round of keccak256 below saves about a tenth
+ * of one round in 24.
+ *   lanes 5..24: 5, 4, 2, 18, 1, 6, 15, 7, 12, 19, 20, 8, 16, 3, 13, 14,
+ *                21, 9, 17, 0      free: 10, 11
+ */
+#define KT320_DATA	24, 25, 26, 27, 28, 5, 4, 2, 18, 1
+.macro KT320_INIT
+	vmovdqa64	VMEM(0), VREG(24)
+	vmovdqa64	VMEM(1), VREG(25)
+	vmovdqa64	VMEM(2), VREG(26)
+	vmovdqa64	VMEM(3), VREG(27)
+	vmovdqa64	VMEM(4), VREG(28)
+.irp r, 15, 7, 12, 19, 20, 8, 16, 3, 13, 14, 21, 9, 17, 0
+	vpxorq		VR\r, VR\r, VR\r
+.endr
+	vpxorq		VREG(6), VREG(15), K1		/* lane 10 */
+.if KT_PAD_LANE == 16
+	vpxorq		VREG(8), VREG(15), K63
+.else
+	vpxorq		VREG(19), VREG(15), K63
+.endif
+.endm
+.macro KECCAK_ROUND0
+	ROUND	0, 5, 4, 2, 18, 1, 6, 15, 7, 12, 19, 20, 8, 16, 3, 13, 14, 21, 9, 17, 0, 10, 11
+.endm
+#else
 /* round 0 helpers: B = rotl(A ^ D, rot) in place, and B = rotl(D, rot)
  * into a free register for a lane that is still zero */
 .macro THETA_RHO0 a, d, rot
@@ -354,6 +397,7 @@
 	RHO0		21, E1, R21
 	CHI_ROW		2, 18, 19, 20, 21, 4, 5
 .endm
+#endif
 
 /* The whole permutation, unrolled: each ROUND line is the previous
  * round's placement of lanes 5..24, then the two free registers (see

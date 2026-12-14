@@ -223,6 +223,12 @@
 	RHO		R2_23, 5, T2
 	RHO		R3_23, 7, T0
 	RHO		Q4, 12, T1
+#ifdef KT320
+	/* keccak320: d4 = B4 ^ (~B0 & B1), in qword 0 of ymm8 */
+	PAIR		ymm8, R1_01, 1, R1_01, 1
+	vpandn		ymm8, R0_01, ymm8
+	vpxor		ymm8, ymm8, Q4
+#endif
 	PAIR		T0, R1_01, 1, R2_23, 0		/* P12 */
 	PAIR		T1, R2_23, 0, R3_23, 1		/* P23 */
 	vpandn		T2, T0, T1
@@ -235,6 +241,70 @@
 	vpxor		C01, T2, ymmword ptr [RCP + \rc]	/* (d0, d1) */
 .endm
 
+#ifdef KT320
+/* keccak320: the two 80-byte nodes at in into the state slots at s: lanes
+ * 0..9 data, 10 = 0x01, KT_PAD_LANE = 0x80..00, rest zero */
+.macro LOAD in, s
+	vmovdqu		xmm0, xmmword ptr [\in + 0]
+	vmovdqu		xmm1, xmmword ptr [\in + 16]
+	vmovdqu		xmm2, xmmword ptr [\in + 32]
+	vmovdqu		xmm3, xmmword ptr [\in + 48]
+	vmovdqu		xmm4, xmmword ptr [\in + 64]
+	vinserti128	ymm0, ymm0, xmmword ptr [\in + 80], 1	/* (w0, w1) */
+	vinserti128	ymm1, ymm1, xmmword ptr [\in + 96], 1	/* (w2, w3) */
+	vinserti128	ymm2, ymm2, xmmword ptr [\in + 112], 1	/* (w4, w5) */
+	vinserti128	ymm3, ymm3, xmmword ptr [\in + 128], 1	/* (w6, w7) */
+	vinserti128	ymm4, ymm4, xmmword ptr [\in + 144], 1	/* (w8, w9) */
+	vpxor		ymm6, ymm6, ymm6
+	vmovdqa		ymm7, ymmword ptr [rip + .LK1]
+	vmovdqa		ymm8, ymmword ptr [rip + .LK63]		/* (0, 1<<63) */
+	PAIR		ymm9, ymm2, 1, ymm3, 0			/* (w5, w6) */
+	PAIR		ymm10, ymm3, 1, ymm4, 0			/* (w7, w8) */
+	PAIR		ymm11, ymm4, 1, ymm4, 1			/* (w9, -) */
+	PAIR		ymm12, ymm7, 0, ymm6, 0			/* (1, 0) */
+	vmovdqa		SLOT(\s, 0), ymm0
+	vmovdqa		SLOT(\s, 1), ymm1
+	vmovdqa		SLOT(\s, 10), ymm2			/* (w4, -) */
+	vmovdqa		SLOT(\s, 2), ymm9
+	vmovdqa		SLOT(\s, 3), ymm10
+	vmovdqa		SLOT(\s, 11), ymm11
+	vmovdqa		SLOT(\s, 4), ymm12
+	vmovdqa		SLOT(\s, 5), ymm6
+.if KT_PAD_LANE == 16
+	vmovdqa		SLOT(\s, 12), ymm6
+	vmovdqa		SLOT(\s, 6), ymm8			/* (0, 1<<63) */
+.else
+	PAIR		ymm13, ymm8, 1, ymm8, 1			/* (1<<63, -) */
+	vmovdqa		SLOT(\s, 12), ymm13
+	vmovdqa		SLOT(\s, 6), ymm6
+.endif
+	vmovdqa		SLOT(\s, 7), ymm6
+	vmovdqa		SLOT(\s, 13), ymm6
+	vmovdqa		SLOT(\s, 8), ymm6
+	vmovdqa		SLOT(\s, 9), ymm6
+	vmovdqa		SLOT(\s, 14), ymm6
+	vpxor		C23, ymm1, ymm10		/* parities of this state */
+	vpxor		C01, ymm0, ymm9
+	vpxor		C01, C01, ymm12
+	vpxor		C4, ymm2, ymm11
+.if KT_PAD_LANE == 16
+	vpxor		C01, C01, ymm8
+.else
+	vpxor		C4, C4, ymm13
+.endif
+.endm
+
+/* digests (d0, d1) in C01, (d2, d3) in C23, d4 in qword 0 of ymm8 to out */
+.macro OUTPUT out
+	vextracti128	xmm9, ymm8, 1
+	vmovdqu		xmmword ptr [\out + 0], xmm0
+	vmovdqu		xmmword ptr [\out + 16], xmm5
+	vmovq		qword ptr [\out + 32], xmm8
+	vextracti128	xmmword ptr [\out + 40], C01, 1
+	vextracti128	xmmword ptr [\out + 56], C23, 1
+	vmovq		qword ptr [\out + 72], xmm9
+.endm
+#else
 /* the two nodes at in into the state slots at s: lanes 0..7 data, 8 = 0x01,
  * 16 = 0x80..00, rest zero */
 .macro LOAD in, s
@@ -279,6 +349,7 @@
 	vextracti128	xmmword ptr [\out + 32], C01, 1
 	vextracti128	xmmword ptr [\out + 48], C23, 1
 .endm
+#endif
 
 /* constants: round constants in lane 0 of each half, padding words, and
  * the rotation offsets of each slot's lane pair (left, and 64 - left) */

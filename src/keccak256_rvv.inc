@@ -7,7 +7,8 @@
  * one lane of VLEN/64 nodes (2 at VLEN = 128, 4 at 256, ...) and vsetvli
  * on the remaining count takes care of the tail. A segment load (vlseg8)
  * transposes 8-word nodes into lanes 0..7, a segment store (vsseg4) writes
- * lanes 0..3 back out as 32-byte digests.
+ * lanes 0..3 back out as 32-byte digests (keccak320: strided segment loads
+ * of 8 + 2 words per 80-byte node and a strided store of 5).
  *
  * Registers: lane i in v<i> for the whole permutation (no renaming, the
  * round loop runs the same code 23 times), the column parities C0..C4 in
@@ -196,6 +197,10 @@
 	VANDNOT		v26, v3, v2
 	VANDNOT		v27, v4, v3
 	VANDNOT		v28, v0, v4
+#ifdef KT320
+	VANDNOT		v29, v1, v0			/* keccak320: lane 4 too */
+	vxor.vv		v4, v4, v29
+#endif
 	vxor.vv		v0, v0, v25
 	vxor.vv		v1, v1, v26
 	vxor.vv		v2, v2, v27
@@ -214,7 +219,7 @@
  * byte loads and stores (RVV may fault on misaligned 64-bit elements),
  * 8 nodes at a time so the buffer does not grow with VLEN.
  */
-#define BOUNCE		512
+#define BOUNCE		(8*KT_NODE_IN)
 #define BOUNCE_NODES	8
 
 .macro KECCAK_RVV name
@@ -234,6 +239,45 @@
 	mv		t3, t4
 2:
 	vsetvli		t0, t3, e64, m1, ta, ma
+#ifdef KT320
+	/* keccak320: 80-byte nodes, so strided segment loads: words 0..7,
+	 * then words 8 and 9 (a segment has at most 8 fields) */
+	li		a6, 80
+	mv		a3, a1
+	beqz		a7, 4f
+	/* t0 * 80 bytes can exceed one e8/m8 vector: copy in a loop */
+	slli		t3, t0, 6
+	slli		t4, t0, 4
+	add		t3, t3, t4
+	mv		a4, sp
+3:
+	vsetvli		a5, t3, e8, m8, ta, ma
+	vle8.v		v24, (a3)
+	vse8.v		v24, (a4)
+	add		a3, a3, a5
+	add		a4, a4, a5
+	sub		t3, t3, a5
+	bnez		t3, 3b
+	vsetvli		zero, t0, e64, m1, ta, ma
+	mv		a3, sp
+4:
+	vlsseg8e64.v	v0, (a3), a6
+	addi		a3, a3, 64
+	vlsseg2e64.v	v8, (a3), a6
+	/* the padding lanes and the zero lanes */
+	vmv.v.i		v10, 1
+	vmv.v.i		v11, 0
+	vmv.v.i		v12, 0
+	vmv.v.i		v13, 0
+	vmv.v.i		v15, 0
+.if KT_PAD_LANE == 16
+	vmv.v.i		v14, 0
+	vmv.v.x		v16, t5
+.else
+	vmv.v.x		v14, t5
+	vmv.v.i		v16, 0
+.endif
+#else
 	bnez		a7, 3f
 	vlseg8e64.v	v0, (a1)
 	j		4f
@@ -255,6 +299,7 @@
 	vmv.v.i		v14, 0
 	vmv.v.i		v15, 0
 	vmv.v.x		v16, t5
+#endif
 	vmv.v.i		v17, 0
 	vmv.v.i		v18, 0
 	vmv.v.i		v19, 0
@@ -274,6 +319,27 @@
 	ld		t3, 0(t1)
 	VLAST_ROUND
 
+#ifdef KT320
+	/* keccak320: five words per digest, 40 bytes apart */
+	li		a6, 40
+	slli		t3, t0, 5
+	slli		t4, t0, 3
+	add		a5, t3, t4			/* bytes of digests */
+	bnez		a7, 6f
+	vssseg5e64.v	v0, (a0), a6
+	j		7f
+6:
+	vssseg5e64.v	v0, (sp), a6
+	vsetvli		zero, a5, e8, m8, ta, ma	/* fits: 40 of 64 bytes per node */
+	vle8.v		v24, (sp)
+	vse8.v		v24, (a0)
+7:
+	add		a0, a0, a5
+	slli		t3, t0, 6
+	slli		t4, t0, 4
+	add		t3, t3, t4
+	add		a1, a1, t3
+#else
 	bnez		a7, 6f
 	vsseg4e64.v	v0, (a0)
 	j		7f
@@ -288,6 +354,7 @@
 	add		a1, a1, t3
 	slli		t3, t0, 5
 	add		a0, a0, t3
+#endif
 	sub		a2, a2, t0
 	bnez		a2, 1b
 	addi		sp, sp, BOUNCE

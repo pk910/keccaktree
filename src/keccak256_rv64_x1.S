@@ -10,7 +10,7 @@
 #include "keccak256_riscv_frame.inc"
 #include "keccak256_rv64.inc"
 
-	KECCAK_X1	keccaktree_keccak256_rv64_x1
+	KECCAK_X1	KT_FN(rv64_x1)
 
 	KECCAK_RC
 	GNU_STACK_NOTE

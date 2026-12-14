@@ -59,21 +59,22 @@
 
 /*
  * Stack frame of the kernel (FRAME bytes):
- *	0..63		bounce buffer for misaligned input/output
+ *	0..63		bounce buffer for misaligned input/output (one
+ *			node: 80 bytes for keccak320, the rest moves up)
  *	OUT, IN, CNT	output and input pointers, nodes left
  *	C0..C3		column parities
  *	SAVE..		ra, s0..s11
  */
 #define BUF	0
-#define OUT	64
-#define IN	72
-#define CNT	80
-#define C0	88
-#define C1	96
-#define C2	104
-#define C3	112
-#define SAVE	120
-#define FRAME	224
+#define OUT	KT_NODE_IN
+#define IN	(OUT + 8)
+#define CNT	(OUT + 16)
+#define C0	(OUT + 24)
+#define C1	(OUT + 32)
+#define C2	(OUT + 40)
+#define C3	(OUT + 48)
+#define SAVE	(OUT + 56)
+#define FRAME	(OUT + 160)
 
 /* dst = rotl(src, n), 0 < n < 64; tmp is scratch (base RV64I only) */
 .macro ROTL dst, src, n, tmp
@@ -234,7 +235,7 @@
 /* round 23: only lanes 0..3 of the result are needed, i.e. row 0 of chi,
  * whose inputs are lanes 0, 6, 12, 18, 24 after theta and rho. Each D is
  * applied to its one lane, rotated into lanes 0..4, and the digest is left
- * in A0..A3. */
+ * in A0..A3 (keccak320: A0..A4). */
 .macro LAST_ROUND
 	THETA_C
 	ld		t0, C1(sp)
@@ -265,6 +266,10 @@
 	xor		A2, A2, t2
 	ANDNOT		t2, A0, A4
 	xor		A3, A3, t2
+#ifdef KT320
+	ANDNOT		t2, A1, A0			/* keccak320: lane 4 too */
+	xor		A4, A4, t2
+#endif
 	xor		A1, A1, t1
 	ld		t1, .LRC + 8*23
 	xor		A0, A0, t0
@@ -282,6 +287,26 @@
 	ld		A5, 40(\base)
 	ld		A6, 48(\base)
 	ld		A7, 56(\base)
+#ifdef KT320
+	/* keccak320: ten words, 0x01 in lane 10, 0x80 in lane KT_PAD_LANE */
+	ld		A8, 64(\base)
+	ld		A9, 72(\base)
+	ld		A0, 0(\base)
+	li		A10, 1
+	li		A14, 0
+	li		A16, 0
+	li		A11, 1
+	slli		A11, A11, 63
+.if KT_PAD_LANE == 16
+	mv		A16, A11
+.else
+	mv		A14, A11
+.endif
+	li		A11, 0
+	li		A12, 0
+	li		A13, 0
+	li		A15, 0
+#else
 	ld		A0, 0(\base)
 	li		A8, 1
 	li		A16, 1
@@ -293,6 +318,7 @@
 	li		A13, 0
 	li		A14, 0
 	li		A15, 0
+#endif
 	li		A17, 0
 	li		A18, 0
 	li		A19, 0
@@ -341,12 +367,12 @@
 1:
 	/* load the next node, through the bounce buffer if misaligned */
 	ld		t0, IN(sp)
-	addi		t1, t0, 64
+	addi		t1, t0, KT_NODE_IN
 	sd		t1, IN(sp)
 	andi		t1, t0, 7
 	beqz		t1, 2f
 	addi		t1, sp, BUF
-	COPY_BYTES	t1, t0, 64, t2, a7
+	COPY_BYTES	t1, t0, KT_NODE_IN, t2, a7
 	addi		t0, sp, BUF
 2:
 	LOAD_STATE	t0
@@ -356,7 +382,7 @@
 	LAST_ROUND
 	/* store the digest, through the bounce buffer if misaligned */
 	ld		t0, OUT(sp)
-	addi		t1, t0, 32
+	addi		t1, t0, KT_NODE_OUT
 	sd		t1, OUT(sp)
 	andi		t1, t0, 7
 	bnez		t1, 4f
@@ -364,14 +390,20 @@
 	sd		A1, 8(t0)
 	sd		A2, 16(t0)
 	sd		A3, 24(t0)
+#ifdef KT320
+	sd		A4, 32(t0)
+#endif
 	j		5f
 4:
 	sd		A0, BUF + 0(sp)
 	sd		A1, BUF + 8(sp)
 	sd		A2, BUF + 16(sp)
 	sd		A3, BUF + 24(sp)
+#ifdef KT320
+	sd		A4, BUF + 32(sp)
+#endif
 	addi		t1, sp, BUF
-	COPY_BYTES	t0, t1, 32, t2, a7
+	COPY_BYTES	t0, t1, KT_NODE_OUT, t2, a7
 5:
 	ld		t0, CNT(sp)
 	addi		t0, t0, -1

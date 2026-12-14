@@ -22,7 +22,7 @@
 #define NODES		4
 #define VBYTES		32
 #define SLOTS		(50*32)			/* the two state buffers */
-#define SMALL_TAIL_X1	keccaktree_keccak256_x86_x1	/* a single node: scalar is faster */
+#define SMALL_TAIL_X1	KT_FN(x86_x1)	/* a single node: scalar is faster */
 #include "keccak256_x86_frame.inc"
 
 #define RCP		rsi			/* round constants (broadcast) */
@@ -53,7 +53,7 @@
 	OUTPUT		BOUT
 	ret
 
-	FUNCTION keccaktree_keccak256_avx2_x4
+	FUNCTION KT_FN(avx2_x4)
 	AVX2_RODATA
 
 #if defined(__ELF__)

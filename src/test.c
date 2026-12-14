@@ -1,5 +1,6 @@
 /* Tests: reference sponge validated against published vectors, then every
- * backend vs the reference for all counts 0..300, in-place, and tails. */
+ * backend of both hashes vs the reference for all counts 0..300, in-place,
+ * and tails. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,50 +40,43 @@ static void keccakf(uint64_t s[25]) {
     }
 }
 
-/* Generic sponge, rate 136, any length; pad = 0x01 keccak256, 0x06 SHA3-256 */
-static void sponge256(unsigned char out[32], const unsigned char* in, size_t len, unsigned char pad) {
+/* Generic sponge, any rate (multiple of 8, in bytes), any length, outlen
+ * bytes out (at most the rate); pad = 0x01 keccak, 0x06 SHA-3, 0x1f SHAKE */
+static void sponge(unsigned char* out, size_t outlen, const unsigned char* in, size_t len, unsigned char pad,
+                   size_t rate) {
     uint64_t s[25] = {0};
-    unsigned char blk[136];
+    unsigned char blk[200];
     for (;;) {
-        size_t n = len < 136 ? len : 136;
-        memset(blk, 0, 136);
+        size_t n = len < rate ? len : rate;
+        memset(blk, 0, rate);
         memcpy(blk, in, n);
-        if (n < 136) {
+        if (n < rate) {
             blk[n] ^= pad;
-            blk[135] ^= 0x80;
+            blk[rate - 1] ^= 0x80;
         }
-        for (int i = 0; i < 17; i++) {
+        for (size_t i = 0; i < rate / 8; i++) {
             uint64_t w = 0;
             for (int j = 0; j < 8; j++) w |= (uint64_t)blk[8 * i + j] << (8 * j);
             s[i] ^= w;
         }
         keccakf(s);
-        if (n < 136) break;
-        in += 136;
-        len -= 136;
-        if (len == 0) { /* exact multiple: one more padding-only block */
-            memset(blk, 0, 136);
-            blk[0] ^= pad;
-            blk[135] ^= 0x80;
-            for (int i = 0; i < 17; i++) {
-                uint64_t w = 0;
-                for (int j = 0; j < 8; j++) w |= (uint64_t)blk[8 * i + j] << (8 * j);
-                s[i] ^= w;
-            }
-            keccakf(s);
-            break;
-        }
+        if (n < rate) break;
+        in += rate;
+        len -= rate; /* an exact multiple ends with a padding-only block */
     }
-    for (int i = 0; i < 32; i++) out[i] = (unsigned char)(s[i / 8] >> (8 * (i % 8)));
+    for (size_t i = 0; i < outlen; i++) out[i] = (unsigned char)(s[i / 8] >> (8 * (i % 8)));
+}
+static void sponge256(unsigned char out[32], const unsigned char* in, size_t len, unsigned char pad) {
+    sponge(out, 32, in, len, pad, 136);
 }
 
 static int fails = 0;
 static void hex(char* dst, const unsigned char* p, int n) {
     for (int i = 0; i < n; i++) sprintf(dst + 2 * i, "%02x", p[i]);
 }
-static void check_hex(const char* name, const unsigned char* got, const char* want) {
-    char h[65];
-    hex(h, got, 32);
+static void check_hexn(const char* name, const unsigned char* got, int n, const char* want) {
+    char h[129];
+    hex(h, got, n);
     int ok = strcmp(h, want) == 0;
     printf("  %-48s [ %s ]\n", name, ok ? "OK" : "FAIL");
     if (!ok) {
@@ -90,9 +84,12 @@ static void check_hex(const char* name, const unsigned char* got, const char* wa
         fails++;
     }
 }
+static void check_hex(const char* name, const unsigned char* got, const char* want) {
+    check_hexn(name, got, 32, want);
+}
 
 static void test_reference(void) {
-    unsigned char d[32];
+    unsigned char d[64];
     printf("reference sponge (published vectors)\n");
     sponge256(d, (const unsigned char*)"", 0, 0x01);
     check_hex("keccak256(\"\")", d, "c5d2460186f7233c927e7db2dcc703c0e500b653ca82273b7bfad8045d85a470");
@@ -102,10 +99,33 @@ static void test_reference(void) {
     check_hex("sha3-256(\"\")", d, "a7ffc6f8bf1ed76651c14756a061d662f580ff4de43b49fa82d80a4b80f8434a");
     sponge256(d, (const unsigned char*)"abc", 3, 0x06);
     check_hex("sha3-256(\"abc\")", d, "3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532");
-    unsigned char z[64] = {0};
+    unsigned char z[80] = {0};
     sponge256(d, z, 64, 0x01);
     /* keccak256(bytes32(0) ++ bytes32(0)) - the depth-1 zero hash of Ethereum keccak Merkle trees */
     check_hex("keccak256(0^64)", d, "ad3228b676f7d3cd4284a5443f17f1962b36e491b30a40b2405849e597ba5fb5");
+    /* the parts keccak320 adds: more than 32 bytes out (SHAKE256, rate 136)
+     * and another rate (SHA3-384, rate 104) */
+    sponge(d, 40, (const unsigned char*)"abc", 3, 0x1f, 136);
+    check_hexn("shake256(\"abc\", 40 bytes)", d, 40,
+               "483366601360a8771c6863080cc4114d8db44530f8f1e1ee4f94ea37e78b5739d5a15bef186a5386");
+    sponge(d, 48, (const unsigned char*)"", 0, 0x06, 104);
+    check_hexn("sha3-384(\"\")", d, 48,
+               "0c63a75b845e4f7d01107d852e4c2485c51a50aaaa94fc61995e71bbee983a2a"
+               "c3713831264adb47fb6bd1e058d5f004");
+    /* keccak320 has no published vectors: these come from an independent
+     * implementation (Python) of the sponge with the rate the library was
+     * built with */
+    unsigned rate = keccaktree_keccak320_rate();
+    unsigned char seq[80];
+    for (int i = 0; i < 80; i++) seq[i] = (unsigned char)i;
+    sponge(d, 40, z, 80, 0x01, rate);
+    check_hexn("keccak320(0^80)", d, 40,
+               rate == 136 ? "3a709301f7eafe917c7a06e209b077a9f3942799fb24b913407674a4c148589306c324ceb1e04988"
+                           : "7c3ac5178c263028cfb80e9bbe4985c1f5add16fa1d5521ea73c73d5b75c701ae65009e5e1e077e9");
+    sponge(d, 40, seq, 80, 0x01, rate);
+    check_hexn("keccak320(00 01 .. 4f)", d, 40,
+               rate == 136 ? "f0fe5c66fa31e6089ce5553a1bee59a71251a9801e1cbcd133353ce8079e085fc7f316c045df4e02"
+                           : "a6a2e13d3c03e00da3acfbc7471d39fe4d1d19f5067186cb16ad7a92305275e93e11714ee5772e67");
 }
 
 static uint64_t rng = 0x9E3779B97F4A7C15ULL;
@@ -115,95 +135,107 @@ static uint64_t next(void) {
 }
 
 #define MAXN 300
-static void test_backend(const char* name, keccaktree_hash_fcn f) {
-    static unsigned char in[MAXN * 64 + 64], out[MAXN * 32 + 64], ref[MAXN * 32], ip[MAXN * 64 + 64];
+/* one backend of either hash: ni bytes per node, no bytes per digest */
+static void test_backend_n(const char* name, keccaktree_hash_fcn f, size_t ni, size_t no) {
+    static unsigned char in[MAXN * 80 + 64], out[MAXN * 40 + 64], ref[MAXN * 40], ip[MAXN * 80 + 64];
+    unsigned rate = ni == 80 ? keccaktree_keccak320_rate() : 136;
     for (size_t i = 0; i < sizeof in; i++) in[i] = (unsigned char)next();
-    for (int i = 0; i < MAXN; i++) sponge256(ref + 32 * i, in + 64 * i, 64, 0x01);
+    for (int i = 0; i < MAXN; i++) sponge(ref + no * i, no, in + ni * i, ni, 0x01, rate);
     int ok = 1;
     for (int n = 0; n <= MAXN && ok; n++) {
         memset(out, 0xEE, sizeof out);
         f(out, in, n);
-        if (memcmp(out, ref, 32 * n)) { printf("    mismatch at count=%d\n", n); ok = 0; }
-        for (size_t j = 32 * n; j < sizeof out; j++)
+        if (memcmp(out, ref, no * n)) { printf("    mismatch at count=%d\n", n); ok = 0; }
+        for (size_t j = no * n; j < sizeof out; j++)
             if (out[j] != 0xEE) { printf("    wrote past end at count=%d\n", n); ok = 0; break; }
     }
     /* unaligned buffers */
     for (int off = 1; off < 8 && ok; off++) {
-        memcpy(ip + off, in, 64 * 37);
+        memcpy(ip + off, in, ni * 37);
         f(out + off, ip + off, 37);
-        if (memcmp(out + off, ref, 32 * 37)) { printf("    unaligned mismatch off=%d\n", off); ok = 0; }
+        if (memcmp(out + off, ref, no * 37)) { printf("    unaligned mismatch off=%d\n", off); ok = 0; }
     }
     /* in place: output == input (layer reduction) */
-    memcpy(ip, in, MAXN * 64);
+    memcpy(ip, in, MAXN * ni);
     f(ip, ip, MAXN);
-    if (ok && memcmp(ip, ref, 32 * MAXN)) { printf("    in-place mismatch\n"); ok = 0; }
+    if (ok && memcmp(ip, ref, no * MAXN)) { printf("    in-place mismatch\n"); ok = 0; }
     printf("  %-48s [ %s ]\n", name, ok ? "OK" : "FAIL");
     if (!ok) fails++;
 }
 
+/* a kernel and its keccak320 twin */
+#define test_backend(name, k)                                              \
+    do {                                                                   \
+        test_backend_n("keccak256 " name, keccaktree_keccak256_##k, 64, 32); \
+        test_backend_n("keccak320 " name, keccaktree_keccak320_##k, 80, 40); \
+    } while (0)
+
 int main(void) {
     test_reference();
-    printf("backends vs reference (count 0..%d, unaligned, in-place)\n", MAXN);
-    test_backend("generic", keccaktree_keccak256_generic);
+    printf("backends vs reference (count 0..%d, unaligned, in-place), keccak320 rate %u\n", MAXN,
+           keccaktree_keccak320_rate());
+    test_backend("generic", generic);
     keccaktree_init(NULL);
-    test_backend("keccaktree_hash (auto-detected)", keccaktree_hash);
+    test_backend_n("keccaktree_hash (auto-detected)", keccaktree_hash, 64, 32);
+    keccaktree_init320(NULL);
+    test_backend_n("keccaktree_hash320 (auto-detected)", keccaktree_hash320, 80, 40);
 #ifdef __x86_64__
     uint32_t a = 0, b = 0, c = 0, d = 0;
     __get_cpuid_count(7, 0, &a, &b, &c, &d);
     if ((b & bit_BMI) && (b & bit_BMI2)) {
-        test_backend("x86_x1", keccaktree_keccak256_x86_x1);
+        test_backend("x86_x1", x86_x1);
     } else {
         printf("  %-48s [ no CPU support ]\n", "x86_x1");
     }
     if ((b & bit_AVX2) && (b & bit_BMI) && (b & bit_BMI2)) {
-        test_backend("avx2_x2", keccaktree_keccak256_avx2_x2);
-        test_backend("avx2_x4", keccaktree_keccak256_avx2_x4);
-        test_backend("avx2_x8", keccaktree_keccak256_avx2_x8);
-        test_backend("avx2_x5", keccaktree_keccak256_avx2_x5);
-        test_backend("avx2_x6", keccaktree_keccak256_avx2_x6);
-        test_backend("avx2_x9", keccaktree_keccak256_avx2_x9);
-        test_backend("avx2_x10", keccaktree_keccak256_avx2_x10);
+        test_backend("avx2_x2", avx2_x2);
+        test_backend("avx2_x4", avx2_x4);
+        test_backend("avx2_x8", avx2_x8);
+        test_backend("avx2_x5", avx2_x5);
+        test_backend("avx2_x6", avx2_x6);
+        test_backend("avx2_x9", avx2_x9);
+        test_backend("avx2_x10", avx2_x10);
         /* the per-core dispatcher needs RDPID; it runs on any such CPU,
          * hybrid or not (whatever leaf 1AH reads there, it picks avx2_x8
          * or avx2_x6) */
-        if (c & (1u << 22)) test_backend("avx2_hybrid", keccaktree_keccak256_avx2_hybrid);
+        if (c & (1u << 22)) test_backend("avx2_hybrid", avx2_hybrid);
         else printf("  %-48s [ no CPU support ]\n", "avx2_hybrid");
     } else {
         printf("  %-48s [ no CPU support ]\n", "avx2");
     }
     /* the AVX-512 kernels hand single nodes to x86_x1 too */
     if ((b & bit_AVX512F) && (b & bit_AVX512VL) && (b & bit_AVX512BW) && (b & bit_BMI) && (b & bit_BMI2)) {
-        test_backend("avx512vl_x4", keccaktree_keccak256_avx512vl_x4);
-        test_backend("avx512_x8", keccaktree_keccak256_avx512_x8);
-        test_backend("avx512_x9", keccaktree_keccak256_avx512_x9);
-        test_backend("avx512vl_x4d", keccaktree_keccak256_avx512vl_x4d);
-        test_backend("avx512_x8d", keccaktree_keccak256_avx512_x8d);
-        test_backend("avx512_x9d", keccaktree_keccak256_avx512_x9d);
+        test_backend("avx512vl_x4", avx512vl_x4);
+        test_backend("avx512_x8", avx512_x8);
+        test_backend("avx512_x9", avx512_x9);
+        test_backend("avx512vl_x4d", avx512vl_x4d);
+        test_backend("avx512_x8d", avx512_x8d);
+        test_backend("avx512_x9d", avx512_x9d);
     } else {
         printf("  %-48s [ no CPU support ]\n", "avx512");
     }
 #endif
 #ifdef __aarch64__
-    test_backend("neon_x2", keccaktree_keccak256_neon_x2);
-    test_backend("scalar_x1", keccaktree_keccak256_scalar_x1);
-    test_backend("neon_x3", keccaktree_keccak256_neon_x3);
+    test_backend("neon_x2", neon_x2);
+    test_backend("scalar_x1", scalar_x1);
+    test_backend("neon_x3", neon_x3);
     if (getenv("KT_TEST_SHA3")) {
-        test_backend("sha3_x2", keccaktree_keccak256_sha3_x2);
-        test_backend("sha3_x3", keccaktree_keccak256_sha3_x3);
-        test_backend("sha3_x3r", keccaktree_keccak256_sha3_x3r);
+        test_backend("sha3_x2", sha3_x2);
+        test_backend("sha3_x3", sha3_x3);
+        test_backend("sha3_x3r", sha3_x3r);
     } else {
         printf("  %-48s [ skipped, set KT_TEST_SHA3=1 on FEAT_SHA3 CPUs ]\n", "sha3_*");
     }
 #endif
 #if defined(__riscv) && __riscv_xlen == 64
-    test_backend("rv64_x1", keccaktree_keccak256_rv64_x1);
+    test_backend("rv64_x1", rv64_x1);
     /* the extension kernels only where qemu / the CPU has the extension:
      * KT_TEST_ZBB=1, KT_TEST_RVV=1, KT_TEST_ZVKB=1 */
-    if (getenv("KT_TEST_ZBB")) test_backend("zbb_x1", keccaktree_keccak256_zbb_x1);
+    if (getenv("KT_TEST_ZBB")) test_backend("zbb_x1", zbb_x1);
     else printf("  %-48s [ skipped, set KT_TEST_ZBB=1 on Zbb CPUs ]\n", "zbb_x1");
-    if (getenv("KT_TEST_RVV")) test_backend("rvv", keccaktree_keccak256_rvv);
+    if (getenv("KT_TEST_RVV")) test_backend("rvv", rvv);
     else printf("  %-48s [ skipped, set KT_TEST_RVV=1 on RVV 1.0 CPUs ]\n", "rvv");
-    if (getenv("KT_TEST_ZVKB")) test_backend("rvv_zvkb", keccaktree_keccak256_rvv_zvkb);
+    if (getenv("KT_TEST_ZVKB")) test_backend("rvv_zvkb", rvv_zvkb);
     else printf("  %-48s [ skipped, set KT_TEST_ZVKB=1 on RVV + Zvkb CPUs ]\n", "rvv_zvkb");
 #endif
     printf(fails ? "\n%d FAILED\n" : "\nall passed\n", fails);

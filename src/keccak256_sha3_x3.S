@@ -27,7 +27,7 @@
 .arch armv8.2-a+sha3
 #include "keccak256_arm_frame.inc"
 #define OUT_SLOT	160
-#define OUT_OFF		64
+#define OUT_OFF		(2*KT_NODE_OUT)
 /* the scalar D4 stays two EORs per lane: with the vector stream at the
  * dispatch width, the spill's store and load cost more than the four ALU
  * instructions they save (Neoverse N2: 121.1 vs 121.8 ns per node) */
@@ -71,7 +71,7 @@
 	SLAST_ROUND	SPASS
 .endm
 
-	FUNCTION keccaktree_keccak256_sha3_x3
+	FUNCTION KT_FN(sha3_x3)
 	cmp		x2, #3
 	b.lo		3f
 	stp		x29, x30, [sp, #-192]!
@@ -87,9 +87,9 @@
 1:
 	stp		x0, x1, [sp, #160]
 	str		x2, [sp, #176]
-	add		x3, x1, #64
+	add		x3, x1, #KT_NODE_IN
 	LOAD_X2		x1, x3
-	add		x1, x1, #128
+	add		x1, x1, #2*KT_NODE_IN
 	SLOAD		x1
 	movi		v21.2d, #0
 	FIRST_ROUND_PRE
@@ -120,9 +120,17 @@
 	ldp		x0, x1, [sp, #160]
 	ldr		x2, [sp, #176]
 	stp		q25, q26, [x0]
+#ifdef KT320
+	str		d24, [x0, #32]
+	stur		q27, [x0, #40]
+	stur		q28, [x0, #56]
+	add		x3, x0, #72
+	st1		{v24.d}[1], [x3]
+#else
 	stp		q27, q28, [x0, #32]
-	add		x0, x0, #96
-	add		x1, x1, #192
+#endif
+	add		x0, x0, #3*KT_NODE_OUT
+	add		x1, x1, #3*KT_NODE_IN
 	sub		x2, x2, #3
 	cmp		x2, #3
 	b.hs		1b
@@ -139,13 +147,13 @@
 	cbz		x2, 2f
 3:
 #ifdef __APPLE__
-	b		_keccaktree_keccak256_scalar_x1
+	b		KT_UFN(scalar_x1)
 #else
-	b		keccaktree_keccak256_scalar_x1
+	b		KT_FN(scalar_x1)
 #endif
 2:
 	ret
-	END_FUNCTION keccaktree_keccak256_sha3_x3
+	END_FUNCTION KT_FN(sha3_x3)
 
 	KECCAK_RC
 	GNU_STACK_NOTE

@@ -28,7 +28,12 @@
 #endif
 #define NODES		(8 + NS)
 #define VBYTES		32
-#define SLOTS		(2*2112 + 464)
+#ifdef KT320
+#define BLK		2144			/* 16 bytes more of digests */
+#else
+#define BLK		2112
+#endif
+#define SLOTS		(2*BLK + 464)
 /* Tail policy (keccak256_x86_frame.inc), from the Zen 3 costs of a call
  * right after an x10 batch (ns; the one-round loop body leaves the other
  * kernels in the op cache, so only x8 and x9 still run partly from the
@@ -46,19 +51,19 @@
  * avx2_x4 batch on Zen 3, while it loses 13% on Raptor Cove, which runs
  * avx2_x8 and pads). Everything else: 1 at entry goes to x86_x1, 7 and 9
  * are padded batches (660 vs 744 and 870 through x8). */
-#define SMALL_TAIL_X1	keccaktree_keccak256_x86_x1
+#define SMALL_TAIL_X1	KT_FN(x86_x1)
 #define SMALL_TAIL_X1_MAX_AFTER	2
-#define SMALL_TAIL	keccaktree_keccak256_avx2_x4
+#define SMALL_TAIL	KT_FN(avx2_x4)
 #define SMALL_TAIL_MAX	4
 #if NS == 2
-#define SMALL_TAIL_MID	keccaktree_keccak256_avx2_x5
+#define SMALL_TAIL_MID	KT_FN(avx2_x5)
 #define SMALL_TAIL_MID_MAX	5
 #endif
-#define ENTRY_ALT	keccaktree_keccak256_avx2_x8
+#define ENTRY_ALT	KT_FN(avx2_x8)
 #define ENTRY_ALT_MASK	((1 << 8) | (1 << 12) | (1 << 16))
-#define ENTRY_ALT2	keccaktree_keccak256_avx2_x5
+#define ENTRY_ALT2	KT_FN(avx2_x5)
 #define ENTRY_ALT2_MASK	((1 << 5) | (1 << 6))
-#define ENTRY_ALT3	keccaktree_keccak256_avx2_x2
+#define ENTRY_ALT3	KT_FN(avx2_x2)
 #define ENTRY_ALT3_MASK	(1 << 2)
 #define SAVE_GPRS
 #include "keccak256_x86_frame.inc"
@@ -109,7 +114,7 @@
  * op-cache footprint, so that a kernel called after a batch of this one
  * (the tail of the remaining nodes, the next tree layer) still runs from
  * the op cache. */
-#define BLK		2112
+/* BLK, the block size, is defined with SLOTS above */
 #define SA		0			/* 25 lanes of batch A */
 #define SB		800			/* batch B */
 #define SS		1600			/* scalar node S: 25 qwords */
@@ -141,15 +146,23 @@
 	mov		qword ptr [r9 + SAVE_BOUT], BOUT
 	lea		RCP, [rip + .LRC4]
 	/* the scalar nodes' data words to their state buffers */
-	vmovdqu		ymm0, ymmword ptr [BIN + 8*64]
-	vmovdqu		ymm1, ymmword ptr [BIN + 8*64 + 32]
+	vmovdqu		ymm0, ymmword ptr [BIN + 8*KT_NODE_IN]
+	vmovdqu		ymm1, ymmword ptr [BIN + 8*KT_NODE_IN + 32]
 	vmovdqa		ymmword ptr [r9 + SS], ymm0
 	vmovdqa		ymmword ptr [r9 + SS + 32], ymm1
+#ifdef KT320
+	vmovdqu		xmm0, xmmword ptr [BIN + 8*80 + 64]
+	vmovdqa		xmmword ptr [r9 + SS + 64], xmm0
+#endif
 .if NS == 2
-	vmovdqu		ymm0, ymmword ptr [BIN + 9*64]
-	vmovdqu		ymm1, ymmword ptr [BIN + 9*64 + 32]
+	vmovdqu		ymm0, ymmword ptr [BIN + 9*KT_NODE_IN]
+	vmovdqu		ymm1, ymmword ptr [BIN + 9*KT_NODE_IN + 32]
 	vmovdqa		ymmword ptr [r9 + ST_], ymm0
 	vmovdqa		ymmword ptr [r9 + ST_ + 32], ymm1
+#ifdef KT320
+	vmovdqu		xmm0, xmmword ptr [BIN + 9*80 + 64]
+	vmovdqa		xmmword ptr [r9 + ST_ + 64], xmm0
+#endif
 .endif
 
 	/* round 0: block 0 -> block 1 */
@@ -161,7 +174,7 @@
 	SFLUSH
 	SROUND_BEGIN	0, ST_, BLK + ST_, 0, 0, SPART
 .endif
-	LOAD		BIN+4*64
+	LOAD		BIN+4*KT_NODE_IN
 	ROUND0		BLK0+SB, BLK1+SB
 	STORE_C		PB
 	SFLUSH
@@ -197,17 +210,25 @@
 	OUTPUT		BOUT
 	THETA		PB
 .if NS == 2
-	SROUND_BEGIN	23, BLK + ST_, SOUT + 32, 32, 0, SPART
+	SROUND_BEGIN	23, BLK + ST_, SOUT + KT_NODE_OUT, 32, 0, SPART
 .endif
 	ROUND23		BLK1+SB, 32, D
 	SFLUSH
 	mov		BOUT, qword ptr [r9 + SAVE_BOUT]
-	OUTPUT		BOUT+4*32
+	OUTPUT		BOUT+4*KT_NODE_OUT
 	vmovdqu		ymm0, ymmword ptr [r9 + SOUT]
-	vmovdqu		ymmword ptr [BOUT + 8*32], ymm0
+	vmovdqu		ymmword ptr [BOUT + 8*KT_NODE_OUT], ymm0
+#ifdef KT320
+	mov		rax, qword ptr [r9 + SOUT + 32]
+	mov		qword ptr [BOUT + 8*40 + 32], rax
+#endif
 .if NS == 2
-	vmovdqu		ymm1, ymmword ptr [r9 + SOUT + 32]
-	vmovdqu		ymmword ptr [BOUT + 9*32], ymm1
+	vmovdqu		ymm1, ymmword ptr [r9 + SOUT + KT_NODE_OUT]
+	vmovdqu		ymmword ptr [BOUT + 9*KT_NODE_OUT], ymm1
+#ifdef KT320
+	mov		rax, qword ptr [r9 + SOUT + 40 + 32]
+	mov		qword ptr [BOUT + 9*40 + 32], rax
+#endif
 .endif
 	mov		BIN, qword ptr [r9 + SAVE_BIN]
 	mov		rax, qword ptr [r9 + SAVE_RAX]
@@ -217,9 +238,9 @@
 	ret
 
 #if NS == 1
-	FUNCTION keccaktree_keccak256_avx2_x9
+	FUNCTION KT_FN(avx2_x9)
 #else
-	FUNCTION keccaktree_keccak256_avx2_x10
+	FUNCTION KT_FN(avx2_x10)
 #endif
 	AVX2_RODATA
 

@@ -49,18 +49,18 @@
 #define ROT8		zmmword ptr [rip + .LROT8]
 #define ROT56		zmmword ptr [rip + .LROT56]
 #ifndef KERNEL_NAME
-#define KERNEL_NAME	keccaktree_keccak256_avx512_x8
+#define KERNEL_NAME	KT_FN(avx512_x8)
 #endif
-#define SMALL_TAIL_X1	keccaktree_keccak256_x86_x1	/* a single node: scalar */
+#define SMALL_TAIL_X1	KT_FN(x86_x1)	/* a single node: scalar */
 #ifndef SMALL_TAIL
-#define SMALL_TAIL	keccaktree_keccak256_avx512vl_x4
+#define SMALL_TAIL	KT_FN(avx512vl_x4)
 #endif
 #define SMALL_TAIL_MAX	4
 #ifdef NS
 /* whole calls of a multiple of 8 nodes (below 64) go to the zmm kernel:
  * a padded batch here costs as much as a full one */
 #ifndef ENTRY_ALT
-#define ENTRY_ALT	keccaktree_keccak256_avx512_x8
+#define ENTRY_ALT	KT_FN(avx512_x8)
 #endif
 #define ENTRY_ALT_MASK	((1 << 8) | (1 << 16) | (1 << 24) | (1 << 32) | (1ULL << 40) | (1ULL << 48) | (1ULL << 56))
 #endif
@@ -139,7 +139,11 @@
  * so the four index vectors are loaded once: the first level pairs the
  * words of nodes 0..3 (lo) or 4..7 (hi), the second puts the four words of
  * two nodes side by side. */
+#ifdef KT320
+.macro OUTPUT o0, o1, o2, o3, o4, s0=22, s1=23, s2=24, s3=25, s4=26, s5=27, s6=28, s7=29
+#else
 .macro OUTPUT o0, o1, o2, o3, s0=22, s1=23, s2=24, s3=25, s4=26, s5=27, s6=28, s7=29
+#endif
 	vmovdqa64	VR\s0, zmmword ptr [rip + .LOUT_LO]
 	vmovdqa64	VR\s1, zmmword ptr [rip + .LOUT_HI]
 	vmovdqa64	VR\s2, zmmword ptr [rip + .LOUT_EVEN]
@@ -156,11 +160,89 @@
 	vpermt2q	VR\s6, VR\s3, VR\o2		/* nodes 2, 3 */
 	vpermt2q	VR\s4, VR\s2, VR\s5		/* nodes 4, 5 */
 	vpermt2q	VR\s7, VR\s3, VR\s5		/* nodes 6, 7 */
+#ifdef KT320
+	/* keccak320: 40-byte digests. Each register above holds words 0..3
+	 * of two nodes; word 4 of the eight nodes is in o4 */
+	vmovdqu64	ymmword ptr [BOUT + 0*40], ymm\o0
+	vextracti64x4	ymmword ptr [BOUT + 1*40], zmm\o0, 1
+	vmovdqu64	ymmword ptr [BOUT + 2*40], ymm\s6
+	vextracti64x4	ymmword ptr [BOUT + 3*40], zmm\s6, 1
+	vmovdqu64	ymmword ptr [BOUT + 4*40], ymm\s4
+	vextracti64x4	ymmword ptr [BOUT + 5*40], zmm\s4, 1
+	vmovdqu64	ymmword ptr [BOUT + 6*40], ymm\s7
+	vextracti64x4	ymmword ptr [BOUT + 7*40], zmm\s7, 1
+	vextracti32x4	xmm\s0, zmm\o4, 1
+	vextracti32x4	xmm\s1, zmm\o4, 2
+	vextracti32x4	xmm\s2, zmm\o4, 3
+	vmovq		qword ptr [BOUT + 0*40 + 32], xmm\o4
+	vmovhpd		qword ptr [BOUT + 1*40 + 32], xmm\o4
+	vmovq		qword ptr [BOUT + 2*40 + 32], xmm\s0
+	vmovhpd		qword ptr [BOUT + 3*40 + 32], xmm\s0
+	vmovq		qword ptr [BOUT + 4*40 + 32], xmm\s1
+	vmovhpd		qword ptr [BOUT + 5*40 + 32], xmm\s1
+	vmovq		qword ptr [BOUT + 6*40 + 32], xmm\s2
+	vmovhpd		qword ptr [BOUT + 7*40 + 32], xmm\s2
+#else
 	vmovdqu64	zmmword ptr [BOUT + 0*64], VR\o0
 	vmovdqu64	zmmword ptr [BOUT + 1*64], VR\s6
 	vmovdqu64	zmmword ptr [BOUT + 2*64], VR\s4
 	vmovdqu64	zmmword ptr [BOUT + 3*64], VR\s7
+#endif
 .endm
+
+#ifdef KT320
+/* keccak320: the ten words of the eight 80-byte nodes at [BIN] into the
+ * registers d0..d9 (word j of nodes 0..7 in d_j). Words 0..7 as in the
+ * keccak256 batch below (first level in the load unit, two shuffle
+ * levels; d0..d7 must be outside zmm8..15), words 8 and 9 from the last
+ * 16 bytes of each node: the even nodes in zmm8, the odd ones in zmm9,
+ * then one unpack each (d8, d9 outside zmm8, zmm9). */
+.macro LOAD320 d0, d1, d2, d3, d4, d5, d6, d7, d8, d9
+	kmovw		k1, word ptr [rip + .LODD]
+	vmovdqu64	zmm16, zmmword ptr [BIN + 0*80]
+	vmovdqu64	zmm16{k1}, zmmword ptr [BIN + 1*80 - 8]
+	vmovdqu64	zmm17, zmmword ptr [BIN + 0*80 + 8]
+	vmovdqu64	zmm17{k1}, zmmword ptr [BIN + 1*80]
+	vmovdqu64	zmm18, zmmword ptr [BIN + 2*80]
+	vmovdqu64	zmm18{k1}, zmmword ptr [BIN + 3*80 - 8]
+	vmovdqu64	zmm19, zmmword ptr [BIN + 2*80 + 8]
+	vmovdqu64	zmm19{k1}, zmmword ptr [BIN + 3*80]
+	vmovdqu64	zmm20, zmmword ptr [BIN + 4*80]
+	vmovdqu64	zmm20{k1}, zmmword ptr [BIN + 5*80 - 8]
+	vmovdqu64	zmm21, zmmword ptr [BIN + 4*80 + 8]
+	vmovdqu64	zmm21{k1}, zmmword ptr [BIN + 5*80]
+	vmovdqu64	zmm22, zmmword ptr [BIN + 6*80]
+	vmovdqu64	zmm22{k1}, zmmword ptr [BIN + 7*80 - 8]
+	vmovdqu64	zmm23, zmmword ptr [BIN + 6*80 + 8]
+	vmovdqu64	zmm23{k1}, zmmword ptr [BIN + 7*80]
+	vshufi64x2	zmm8,  zmm16, zmm18, 0x88		/* n0..n3: w0, w4 */
+	vshufi64x2	zmm9,  zmm16, zmm18, 0xDD		/* n0..n3: w2, w6 */
+	vshufi64x2	zmm10, zmm17, zmm19, 0x88		/* n0..n3: w1, w5 */
+	vshufi64x2	zmm11, zmm17, zmm19, 0xDD		/* n0..n3: w3, w7 */
+	vshufi64x2	zmm12, zmm20, zmm22, 0x88		/* n4..n7 */
+	vshufi64x2	zmm13, zmm20, zmm22, 0xDD
+	vshufi64x2	zmm14, zmm21, zmm23, 0x88
+	vshufi64x2	zmm15, zmm21, zmm23, 0xDD
+	vshufi64x2	VR\d0, zmm8,  zmm12, 0x88
+	vshufi64x2	VR\d4, zmm8,  zmm12, 0xDD
+	vshufi64x2	VR\d2, zmm9,  zmm13, 0x88
+	vshufi64x2	VR\d6, zmm9,  zmm13, 0xDD
+	vshufi64x2	VR\d1, zmm10, zmm14, 0x88
+	vshufi64x2	VR\d5, zmm10, zmm14, 0xDD
+	vshufi64x2	VR\d3, zmm11, zmm15, 0x88
+	vshufi64x2	VR\d7, zmm11, zmm15, 0xDD
+	vmovdqu64	xmm8, xmmword ptr [BIN + 0*80 + 64]	/* (w8, w9) */
+	vmovdqu64	xmm9, xmmword ptr [BIN + 1*80 + 64]
+	vinserti32x4	zmm8, zmm8, xmmword ptr [BIN + 2*80 + 64], 1
+	vinserti32x4	zmm9, zmm9, xmmword ptr [BIN + 3*80 + 64], 1
+	vinserti32x4	zmm8, zmm8, xmmword ptr [BIN + 4*80 + 64], 2
+	vinserti32x4	zmm9, zmm9, xmmword ptr [BIN + 5*80 + 64], 2
+	vinserti32x4	zmm8, zmm8, xmmword ptr [BIN + 6*80 + 64], 3
+	vinserti32x4	zmm9, zmm9, xmmword ptr [BIN + 7*80 + 64], 3
+	vpunpcklqdq	VR\d8, zmm8, zmm9
+	vpunpckhqdq	VR\d9, zmm8, zmm9
+.endm
+#endif
 
 .text
 .p2align 6
@@ -172,11 +254,19 @@
 	mov		qword ptr [r9 + SAVE_RDI], rdi
 	mov		qword ptr [r9 + SAVE_RBP], rbp
 	/* the scalar node's data words to its state buffer */
-	vmovdqu		ymm0, ymmword ptr [BIN + 8*64]
-	vmovdqu		ymm1, ymmword ptr [BIN + 8*64 + 32]
+	vmovdqu		ymm0, ymmword ptr [BIN + 8*KT_NODE_IN]
+	vmovdqu		ymm1, ymmword ptr [BIN + 8*KT_NODE_IN + 32]
 	vmovdqa		ymmword ptr [r9 + SS0], ymm0
 	vmovdqa		ymmword ptr [r9 + SS0 + 32], ymm1
+#ifdef KT320
+	vmovdqu		xmm0, xmmword ptr [BIN + 8*80 + 64]
+	vmovdqa		xmmword ptr [r9 + SS0 + 64], xmm0
 #endif
+#endif
+#ifdef KT320
+	LOAD320		KT320_DATA
+	KT320_INIT
+#else
 	/* 8x8 qword transpose: VREG(j) = word j of nodes 0..7. The first
 	 * level interleaves node pairs in the load unit: a load of node 2i and
 	 * a merge-masked load of node 2i+1 shifted by one qword (k1 = odd
@@ -215,6 +305,7 @@
 	vshufi64x2	zmm5, zmm10, zmm14, 0xDD
 	vshufi64x2	zmm3, zmm11, zmm15, 0x88
 	vshufi64x2	zmm7, zmm11, zmm15, 0xDD
+#endif
 #if defined(KT_DFORM) && defined(KT_AVX512_UNROLLED) && !defined(NS)
 	KECCAK_F_D
 #elif defined(KT_DFORM)
@@ -226,7 +317,11 @@
 #endif
 #ifdef NS
 	vmovdqu		ymm0, ymmword ptr [r9 + SOUT]
-	vmovdqu		ymmword ptr [BOUT + 8*32], ymm0
+	vmovdqu		ymmword ptr [BOUT + 8*KT_NODE_OUT], ymm0
+#ifdef KT320
+	vmovq		xmm0, qword ptr [r9 + SOUT + 32]
+	vmovq		qword ptr [BOUT + 8*40 + 32], xmm0
+#endif
 	mov		rax, qword ptr [r9 + SAVE_RAX]
 	mov		rdx, qword ptr [r9 + SAVE_RDX]
 	mov		rdi, qword ptr [r9 + SAVE_RDI]
