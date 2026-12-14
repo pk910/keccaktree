@@ -1,5 +1,7 @@
-/* Throughput benchmark: keccaktree backends vs hashtree sha256 backends.
- * Build with `make bench HASHTREE=1` to include the sha256 comparison. */
+/* Throughput benchmark: keccaktree backends vs hashtree sha256 backends,
+ * then the keccak320 twin of every keccak256 kernel that ran (80-byte
+ * nodes). Build with `make bench HASHTREE=1` to include the sha256
+ * comparison. */
 #define _POSIX_C_SOURCE 199309L
 #define _DEFAULT_SOURCE /* syscall() for riscv_hwprobe */
 #ifdef __APPLE__
@@ -73,36 +75,46 @@ static void row(const char* name, fn f) {
     printf("  %8.2f\n", 1e3 / ns);
 }
 
+/* the keccak320 twins of the kernels benchmarked, for the second table */
+static struct { const char* name; fn f; } twins[40];
+static int ntwins;
+#define KROW(label, k)                                         \
+    do {                                                      \
+        row("keccak256 " label, keccaktree_keccak256_##k);     \
+        twins[ntwins].name = "keccak320 " label;               \
+        twins[ntwins++].f = keccaktree_keccak320_##k;         \
+    } while (0)
+
 int main(void) {
-    in = aligned_alloc(64, 65536 * 64);
-    out = aligned_alloc(64, 65536 * 32);
-    for (size_t i = 0; i < 65536 * 64; i++) in[i] = (unsigned char)(i * 131 + 7);
+    in = aligned_alloc(64, 65536 * 80);
+    out = aligned_alloc(64, 65536 * 40);
+    for (size_t i = 0; i < 65536 * 80; i++) in[i] = (unsigned char)(i * 131 + 7);
     printf("ns per 64-byte node (lower is better), by batch size; last column Mnodes/s @65536\n");
     printf("%-26s", "implementation");
     for (size_t i = 0; i < NS; i++) printf(" %9llu", (unsigned long long)sizes[i]);
     printf("  %8s\n", "Mnode/s");
-    row("keccak256 generic", keccaktree_keccak256_generic);
+    KROW("generic", generic);
 #ifdef __x86_64__
     uint32_t a = 0, b = 0, c = 0, d = 0;
     __get_cpuid_count(7, 0, &a, &b, &c, &d);
     int bmi = (b & bit_BMI) && (b & bit_BMI2), avx2 = bmi && (b & bit_AVX2);
     int avx512 = (b & bit_AVX512F) && (b & bit_AVX512VL) && (b & bit_AVX512BW), sha = b & bit_SHA;
     (void)sha;
-    if (bmi) row("keccak256 x86_x1", keccaktree_keccak256_x86_x1);
-    if (avx2) row("keccak256 avx2_x2", keccaktree_keccak256_avx2_x2);
-    if (avx2) row("keccak256 avx2_x4", keccaktree_keccak256_avx2_x4);
-    if (avx2) row("keccak256 avx2_x8", keccaktree_keccak256_avx2_x8);
-    if (avx2 && (b & bit_BMI) && (b & bit_BMI2)) row("keccak256 avx2_x9", keccaktree_keccak256_avx2_x9);
-    if (avx2 && (b & bit_BMI) && (b & bit_BMI2)) row("keccak256 avx2_x10", keccaktree_keccak256_avx2_x10);
-    if (avx2 && (b & bit_BMI) && (b & bit_BMI2)) row("keccak256 avx2_x5", keccaktree_keccak256_avx2_x5);
-    if (avx2 && (b & bit_BMI) && (b & bit_BMI2)) row("keccak256 avx2_x6", keccaktree_keccak256_avx2_x6);
-    if (avx2 && (c & (1u << 22))) row("keccak256 avx2_hybrid", keccaktree_keccak256_avx2_hybrid);
-    if (avx512) row("keccak256 avx512vl_x4", keccaktree_keccak256_avx512vl_x4);
-    if (avx512) row("keccak256 avx512_x8", keccaktree_keccak256_avx512_x8);
-    if (avx512) row("keccak256 avx512_x9", keccaktree_keccak256_avx512_x9);
-    if (avx512) row("keccak256 avx512vl_x4d", keccaktree_keccak256_avx512vl_x4d);
-    if (avx512) row("keccak256 avx512_x8d", keccaktree_keccak256_avx512_x8d);
-    if (avx512) row("keccak256 avx512_x9d", keccaktree_keccak256_avx512_x9d);
+    if (bmi) KROW("x86_x1", x86_x1);
+    if (avx2) KROW("avx2_x2", avx2_x2);
+    if (avx2) KROW("avx2_x4", avx2_x4);
+    if (avx2) KROW("avx2_x8", avx2_x8);
+    if (avx2 && (b & bit_BMI) && (b & bit_BMI2)) KROW("avx2_x9", avx2_x9);
+    if (avx2 && (b & bit_BMI) && (b & bit_BMI2)) KROW("avx2_x10", avx2_x10);
+    if (avx2 && (b & bit_BMI) && (b & bit_BMI2)) KROW("avx2_x5", avx2_x5);
+    if (avx2 && (b & bit_BMI) && (b & bit_BMI2)) KROW("avx2_x6", avx2_x6);
+    if (avx2 && (c & (1u << 22))) KROW("avx2_hybrid", avx2_hybrid);
+    if (avx512) KROW("avx512vl_x4", avx512vl_x4);
+    if (avx512) KROW("avx512_x8", avx512_x8);
+    if (avx512) KROW("avx512_x9", avx512_x9);
+    if (avx512) KROW("avx512vl_x4d", avx512vl_x4d);
+    if (avx512) KROW("avx512_x8d", avx512_x8d);
+    if (avx512) KROW("avx512_x9d", avx512_x9d);
 #ifdef HAVE_HASHTREE
     row("sha256 hashtree generic", hashtree_sha256_generic);
     row("sha256 hashtree avx_x1", hashtree_sha256_avx_x1);
@@ -122,13 +134,13 @@ int main(void) {
     int sha3 = 0, sha2 = 0;
 #endif
     (void)sha2;
-    row("keccak256 scalar_x1", keccaktree_keccak256_scalar_x1);
-    row("keccak256 neon_x2", keccaktree_keccak256_neon_x2);
-    row("keccak256 neon_x3", keccaktree_keccak256_neon_x3);
+    KROW("scalar_x1", scalar_x1);
+    KROW("neon_x2", neon_x2);
+    KROW("neon_x3", neon_x3);
     if (sha3) {
-        row("keccak256 sha3_x2", keccaktree_keccak256_sha3_x2);
-        row("keccak256 sha3_x3", keccaktree_keccak256_sha3_x3);
-        row("keccak256 sha3_x3r", keccaktree_keccak256_sha3_x3r);
+        KROW("sha3_x2", sha3_x2);
+        KROW("sha3_x3", sha3_x3);
+        KROW("sha3_x3r", sha3_x3r);
     }
 #ifdef HAVE_HASHTREE
     row("sha256 hashtree generic", hashtree_sha256_generic);
@@ -144,10 +156,10 @@ int main(void) {
     if (syscall(258, &probe, 1, 0, NULL, 0) != 0) probe.value = 0;
 #endif
     int zbb = (probe.value >> 4) & 1, rvv = (probe.value >> 2) & 1, zvkb = rvv && ((probe.value >> 19) & 1);
-    row("keccak256 rv64_x1", keccaktree_keccak256_rv64_x1);
-    if (zbb) row("keccak256 zbb_x1", keccaktree_keccak256_zbb_x1);
-    if (rvv) row("keccak256 rvv", keccaktree_keccak256_rvv);
-    if (zvkb) row("keccak256 rvv_zvkb", keccaktree_keccak256_rvv_zvkb);
+    KROW("rv64_x1", rv64_x1);
+    if (zbb) KROW("zbb_x1", zbb_x1);
+    if (rvv) KROW("rvv", rvv);
+    if (zvkb) KROW("rvv_zvkb", rvv_zvkb);
 #ifdef HAVE_HASHTREE
     /* hashtree's RISC-V objects are built for rv64gc_zbb_zk */
     if (zbb) {
@@ -158,5 +170,12 @@ int main(void) {
 #endif
 #endif
     row("keccaktree_hash (auto)", keccaktree_hash);
+
+    printf("\nkeccak320 (rate %u): ns per 80-byte node\n", keccaktree_keccak320_rate());
+    printf("%-26s", "implementation");
+    for (size_t i = 0; i < NS; i++) printf(" %9llu", (unsigned long long)sizes[i]);
+    printf("  %8s\n", "Mnode/s");
+    for (int i = 0; i < ntwins; i++) row(twins[i].name, twins[i].f);
+    row("keccaktree_hash320 (auto)", keccaktree_hash320);
     return 0;
 }

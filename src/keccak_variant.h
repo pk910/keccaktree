@@ -2,7 +2,9 @@
  * The two hashes every kernel is built for, from the same source:
  *
  *   keccak256   64-byte node -> 32-byte digest (Ethereum keccak256)
- *   keccak320   80-byte node -> 40-byte digest (assembled with -DKT320)
+ *   keccak320   80-byte node -> 40-byte digest (KT320 defined: each
+ *               kernel has a keccak320_<kernel>.S that defines it and
+ *               includes keccak256_<kernel>.S)
  *
  * Both are one Keccak-f[1600] permutation per node with the Keccak padding
  * (0x01 after the data, 0x80 in the last byte of the rate); keccak320

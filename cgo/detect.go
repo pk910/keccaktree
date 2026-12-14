@@ -51,3 +51,9 @@ import "C"
 func Detect() string {
 	return C.GoString(C.keccaktree_go_detect())
 }
+
+// Keccak320Rate returns the rate in bytes of the keccak320 sponge the linked
+// C library was built with (KT320_RATE in src/keccak_variant.h).
+func Keccak320Rate() int {
+	return int(C.keccaktree_keccak320_rate())
+}

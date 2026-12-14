@@ -3,7 +3,8 @@
 keccaktree is a keccak256 library optimized for Merkle tree computation. It is
 a drop-in replacement for [hashtree](https://github.com/OffchainLabs/hashtree)
 and its Go bindings: same calls, same chunk layout, only the hash changes from
-SHA256 to Ethereum keccak256 (padding `0x01`, not NIST SHA3-256).
+SHA256 to Ethereum keccak256 (padding `0x01`, not NIST SHA3-256). It also
+hashes trees with 40-byte digests, see [keccak320](#keccak320).
 
 ```c
 void keccaktree_hash(unsigned char *output, const unsigned char *input, uint64_t count);
@@ -69,6 +70,41 @@ runs (about 220 ns per chunk on Zen 3).
 Every kernel can also be called directly (`keccaktree_keccak256_<kernel>`).
 Calling a kernel on a CPU that does not support it is undefined behavior.
 
+## keccak320
+
+For trees with 40-byte digests the library has the same hash squeezed for 40
+bytes instead of 32:
+
+```c
+void keccaktree_hash320(unsigned char *output, const unsigned char *input, uint64_t count);
+```
+
+`input` holds `count` chunks of 80 bytes (two 40-byte children), `output`
+receives the `count` 40-byte digests. It is still one Keccak-f[1600]
+permutation per node, with the padding of keccak256 (`0x01` .. `0x80`); ten
+lanes are absorbed instead of eight and five squeezed instead of four.
+
+Every kernel is built a second time as its keccak320 twin
+(`keccaktree_keccak320_<kernel>`, from the same source: `src/keccak320_<kernel>.S`
+defines `KT320` and includes the keccak256 file), and `keccaktree_init320`,
+`keccaktree_detect320` and the selection work as for keccak256: the twin of
+the kernel in the table above is used. The two hashes are selected
+independently. A twin differs from its kernel in the load, the store and
+round 0, which is the full round instead of the sparse one: on a Raptor Cove
+P-core `avx2_x8` takes 74.0 ns per 80-byte node against 73.5 ns per 64-byte
+node. The selection rules were measured with keccak256 only.
+
+The rate of the sponge is a build-time constant, `KT320_RATE`
+(`src/keccak_variant.h`, `make KT320_RATE=120`), because the specification
+this was written for had not fixed it:
+
+- `136` (default): the sponge of keccak256, capacity 512. The first 32 bytes
+  of `keccak320(x)` are `keccak256(x)`.
+- `120`: capacity 640, twice the digest size as in the Keccak-n family.
+
+`keccaktree_keccak320_rate()` returns the one a library was built with. The
+prebuilt libraries and the pure-Go fallback (`Keccak320Rate`) use 136.
+
 ## Building
 
 The only build dependency is a GCC or clang compatible compiler and assembler.
@@ -93,14 +129,18 @@ runners and attests their provenance. All bindings link these libraries.
   `HashByteSlice`, with the same signatures and errors as hashtree-bindings,
   so switching is an import change. Other platforms and `CGO_ENABLED=0` use
   a pure-Go fallback (the unrolled generic round in Go). `bench/` compares it with hashtree-bindings.
+  keccak320: `Hash320(digests, chunks)` on `[40]byte` chunks and
+  `HashByteSlice320`, with the same kernels and fallback.
 - **Rust** (`Cargo.toml`, `src/lib.rs`): `keccaktree::hash(&mut out, &chunks, count)`
   with the hashtree-rs signature, `hash_in_place`, `hash_chunks`, `Backend`.
   `--features build-from-source` compiles `src/` instead of linking `lib/`.
+  keccak320: `hash320`, `hash320_in_place`, `hash320_chunks`, `Backend::hash320`.
 - **Nim** (`keccaktree_abi.nimble`): `import keccaktree_abi`, like hashtree's
-  `hashtree_abi`. `-d:keccaktreeFromSource` compiles `src/`.
+  `hashtree_abi`. `-d:keccaktreeFromSource` compiles `src/`. keccak320: the
+  entry points `keccaktree_hash320` and `keccaktree_init320` only.
 - **Java** (`java/`, JNI, Java 11+): `Keccaktree.hash(out, in)`, with offsets,
   in-place and direct `ByteBuffer` variants. `java/build-native.sh` builds
-  the JNI library from `lib/`.
+  the JNI library from `lib/`. No keccak320 methods yet.
 
 ## Contributing
 

@@ -12,6 +12,12 @@ import (
 //go:noescape
 func KeccaktreeHash(output *byte, input *byte, count uint64)
 
+// KeccaktreeHash320 calls the keccak320 twin of the same kernel: count
+// 80-byte nodes to count 40-byte digests.
+//
+//go:noescape
+func KeccaktreeHash320(output *byte, input *byte, count uint64)
+
 // FEAT_SHA3 (EOR3/RAX1/XAR/BCAX), from AT_HWCAP.
 var hasSHA3 = cpuid.CPU.Supports(cpuid.SHA3)
 
@@ -72,5 +78,6 @@ func init() {
 	// neon_x2 path is always safe; the id only selects faster paths.
 	supportedCPU = true
 	keccaktreeHash = KeccaktreeHash
+	keccaktreeHash320 = KeccaktreeHash320
 	kernel = selectKernel(hasSHA3, armLtd, armApple, armPart)
 }

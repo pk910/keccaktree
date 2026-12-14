@@ -143,5 +143,6 @@ func avx512SinglePort(model int) bool {
 
 func init() {
 	keccaktreeHash = KeccaktreeHash
+	keccaktreeHash320 = KeccaktreeHash320
 	kernel, supportedCPU = selectKernel(hostX86CPU())
 }

@@ -27,9 +27,10 @@ else ifneq ($(findstring riscv64,$(ARCH)),)
 RISCV_KERNELS = rv64_x1 zbb_x1 rvv rvv_zvkb
 OBJ_LIST = $(patsubst %,$(OBJ_DIR)/keccak256_%.o,$(RISCV_KERNELS))
 endif
-# every kernel is assembled twice: keccak256_<k>.o, and with -DKT320
-# keccak320_<k>.o, the 80-byte-node twin (keccak_variant.h). KT320_RATE=120
-# selects the other rate of keccak320 for the whole library.
+# every kernel is assembled twice: keccak256_<k>.S, and through
+# keccak320_<k>.S (which defines KT320 and includes it) as its twin for
+# 80-byte nodes (keccak_variant.h). KT320_RATE=120 selects the other rate
+# of keccak320 for the whole library.
 KERNELS = $(X86_KERNELS)$(ARM_KERNELS)$(RISCV_KERNELS)
 KERNELS320 ?= $(KERNELS)
 OBJ_LIST += $(patsubst %,$(OBJ_DIR)/keccak320_%.o,$(KERNELS320))
@@ -50,8 +51,8 @@ RISCV_INC = keccak256_riscv_frame.inc keccak256_rv64.inc keccak256_rvv.inc
 ARCH_INC = keccak_variant.h $(if $(X86_KERNELS),$(X86_INC))$(if $(ARM_KERNELS),$(ARM_INC))$(if $(RISCV_KERNELS),$(RISCV_INC))
 $(patsubst %,$(OBJ_DIR)/keccak256_%.o,$(KERNELS)): $(OBJ_DIR)/keccak256_%.o: keccak256_%.S $(ARCH_INC)
 	$(CC) $(ASFLAGS) -c $< -o $@
-$(patsubst %,$(OBJ_DIR)/keccak320_%.o,$(KERNELS)): $(OBJ_DIR)/keccak320_%.o: keccak256_%.S $(ARCH_INC)
-	$(CC) $(ASFLAGS) -DKT320 -c $< -o $@
+$(patsubst %,$(OBJ_DIR)/keccak320_%.o,$(KERNELS)): $(OBJ_DIR)/keccak320_%.o: keccak320_%.S keccak256_%.S $(ARCH_INC)
+	$(CC) $(ASFLAGS) -c $< -o $@
 # kernels that are another kernel's source with other settings
 $(foreach v,256 320,$(OBJ_DIR)/keccak$(v)_avx2_x10.o): keccak256_avx2_x9.S
 $(foreach v,256 320,$(foreach k,avx512_x9 avx512_x8d avx512_x9d,$(OBJ_DIR)/keccak$(v)_$(k).o)): keccak256_avx512_x8.S
