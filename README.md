@@ -134,8 +134,7 @@ runners and attests their provenance. All bindings link these libraries.
   the batch kernels reach 68), everything else a pure-Go fallback (the
   unrolled generic round in Go, 207 ns). `bench/` compares it with hashtree-bindings.
   keccak320: `Hash320(digests, chunks)` on `[40]byte` chunks and
-  `HashByteSlice320`, with the same kernels; without cgo it is the pure-Go
-  fallback on every platform (the Go assembly kernel is keccak256 only).
+  `HashByteSlice320`, with the twins of the same kernels and fallbacks.
 - **Rust** (`Cargo.toml`, `src/lib.rs`): `keccaktree::hash(&mut out, &chunks, count)`
   with the hashtree-rs signature, `hash_in_place`, `hash_chunks`, `Backend`.
   `--features build-from-source` compiles `src/` instead of linking `lib/`.

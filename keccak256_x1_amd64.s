@@ -2,42 +2,42 @@
 
 //go:build amd64 && !(cgo && (linux || windows))
 
-// The x86_x1 kernel (one node in the general registers, BMI1 andn and BMI2
-// rorx) for builds that do not link the C library: the instruction sequence
-// of src/keccak256_x86_x1.S in Go syntax. Go's frame replaces the kernel's
-// own (440 bytes; BP is saved by the assembler), the arguments are loaded
-// into the registers the kernel expects.
+// The x86_x1 kernel (one node in the general registers, BMI1
+// andn and BMI2 rorx) for builds that do not link the C library: the
+// instruction sequence of src/keccak256_x86_x1.S in Go syntax. Go's frame
+// replaces the kernel's own (440 bytes; BP is saved by the assembler), the
+// arguments are loaded into the registers the kernel expects.
 
 #include "textflag.h"
 
 // the round constants, then 1 and 1<<63 (the kernel's .rodata)
-DATA keccakX1Const<>+0(SB)/8, $0x0000000000000001
-DATA keccakX1Const<>+8(SB)/8, $0x0000000000008082
-DATA keccakX1Const<>+16(SB)/8, $0x800000000000808a
-DATA keccakX1Const<>+24(SB)/8, $0x8000000080008000
-DATA keccakX1Const<>+32(SB)/8, $0x000000000000808b
-DATA keccakX1Const<>+40(SB)/8, $0x0000000080000001
-DATA keccakX1Const<>+48(SB)/8, $0x8000000080008081
-DATA keccakX1Const<>+56(SB)/8, $0x8000000000008009
-DATA keccakX1Const<>+64(SB)/8, $0x000000000000008a
-DATA keccakX1Const<>+72(SB)/8, $0x0000000000000088
-DATA keccakX1Const<>+80(SB)/8, $0x0000000080008009
-DATA keccakX1Const<>+88(SB)/8, $0x000000008000000a
-DATA keccakX1Const<>+96(SB)/8, $0x000000008000808b
-DATA keccakX1Const<>+104(SB)/8, $0x800000000000008b
-DATA keccakX1Const<>+112(SB)/8, $0x8000000000008089
-DATA keccakX1Const<>+120(SB)/8, $0x8000000000008003
-DATA keccakX1Const<>+128(SB)/8, $0x8000000000008002
-DATA keccakX1Const<>+136(SB)/8, $0x8000000000000080
-DATA keccakX1Const<>+144(SB)/8, $0x000000000000800a
-DATA keccakX1Const<>+152(SB)/8, $0x800000008000000a
-DATA keccakX1Const<>+160(SB)/8, $0x8000000080008081
-DATA keccakX1Const<>+168(SB)/8, $0x8000000000008080
-DATA keccakX1Const<>+176(SB)/8, $0x0000000080000001
-DATA keccakX1Const<>+184(SB)/8, $0x8000000080008008
-DATA keccakX1Const<>+192(SB)/8, $0x0000000000000001
-DATA keccakX1Const<>+200(SB)/8, $0x8000000000000000
-GLOBL keccakX1Const<>(SB), RODATA|NOPTR, $208
+DATA keccak256X1Const<>+0(SB)/8, $0x0000000000000001
+DATA keccak256X1Const<>+8(SB)/8, $0x0000000000008082
+DATA keccak256X1Const<>+16(SB)/8, $0x800000000000808a
+DATA keccak256X1Const<>+24(SB)/8, $0x8000000080008000
+DATA keccak256X1Const<>+32(SB)/8, $0x000000000000808b
+DATA keccak256X1Const<>+40(SB)/8, $0x0000000080000001
+DATA keccak256X1Const<>+48(SB)/8, $0x8000000080008081
+DATA keccak256X1Const<>+56(SB)/8, $0x8000000000008009
+DATA keccak256X1Const<>+64(SB)/8, $0x000000000000008a
+DATA keccak256X1Const<>+72(SB)/8, $0x0000000000000088
+DATA keccak256X1Const<>+80(SB)/8, $0x0000000080008009
+DATA keccak256X1Const<>+88(SB)/8, $0x000000008000000a
+DATA keccak256X1Const<>+96(SB)/8, $0x000000008000808b
+DATA keccak256X1Const<>+104(SB)/8, $0x800000000000008b
+DATA keccak256X1Const<>+112(SB)/8, $0x8000000000008089
+DATA keccak256X1Const<>+120(SB)/8, $0x8000000000008003
+DATA keccak256X1Const<>+128(SB)/8, $0x8000000000008002
+DATA keccak256X1Const<>+136(SB)/8, $0x8000000000000080
+DATA keccak256X1Const<>+144(SB)/8, $0x000000000000800a
+DATA keccak256X1Const<>+152(SB)/8, $0x800000008000000a
+DATA keccak256X1Const<>+160(SB)/8, $0x8000000080008081
+DATA keccak256X1Const<>+168(SB)/8, $0x8000000000008080
+DATA keccak256X1Const<>+176(SB)/8, $0x0000000080000001
+DATA keccak256X1Const<>+184(SB)/8, $0x8000000080008008
+DATA keccak256X1Const<>+192(SB)/8, $0x0000000000000001
+DATA keccak256X1Const<>+200(SB)/8, $0x8000000000000000
+GLOBL keccak256X1Const<>(SB), RODATA|NOPTR, $208
 
 // func keccak256X1(output *byte, input *byte, count uint64)
 TEXT ·keccak256X1(SB), 0, $440-24
@@ -96,7 +96,7 @@ l0:
 	RORXQ $50, 400(SP), SI
 	ANDNQ CX, BX, DI
 	XORQ AX, DI
-	XORQ keccakX1Const<>+0(SB), DI
+	XORQ keccak256X1Const<>+0(SB), DI
 	MOVQ DI, 200(SP)
 	ANDNQ DX, CX, BP
 	XORQ BX, BP
@@ -226,7 +226,7 @@ l0:
 	XORQ SI, R15
 	MOVQ R15, 392(SP)
 	XORQ R15, R10
-	LEAQ keccakX1Const<>+8(SB), R15
+	LEAQ keccak256X1Const<>+8(SB), R15
 	MOVQ R15, 432(SP)
 
 l1:
@@ -594,7 +594,7 @@ l1:
 	XORQ SI, R15
 	MOVQ R15, 392(SP)
 	XORQ R15, R10
-	LEAQ keccakX1Const<>+184(SB), R15
+	LEAQ keccak256X1Const<>+184(SB), R15
 	ADDQ $16, 432(SP)
 	CMPQ 432(SP), R15
 	JCS l1
@@ -626,7 +626,7 @@ l1:
 	MOVQ 408(SP), DI
 	ANDNQ CX, BX, BP
 	XORQ AX, BP
-	XORQ keccakX1Const<>+184(SB), BP
+	XORQ keccak256X1Const<>+184(SB), BP
 	ANDNQ DX, CX, R8
 	XORQ BX, R8
 	ANDNQ SI, DX, R9

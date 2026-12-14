@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Generates keccak256_x1_amd64.s, the Go assembly copy of the x86_x1 kernel.
+"""Generates keccak256_x1_amd64.s and keccak320_x1_amd64.s, the Go assembly
+copies of the x86_x1 kernel and of its keccak320 twin.
 
 Builds without cgo cannot link the C library, so on amd64 they get the
 single-node kernel (src/keccak256_x86_x1.S: one node in the general
@@ -8,13 +9,17 @@ written twice: this script assembles the .S, disassembles the object and
 rewrites every instruction in Go's syntax, so the Go copy is the same
 instruction sequence as the kernel the C library ships.
 
-    .github/scripts/gen_x86_x1_goasm.py          # rewrite keccak256_x1_amd64.s
-    .github/scripts/gen_x86_x1_goasm.py --check  # fail if it is out of date
+    .github/scripts/gen_x86_x1_goasm.py          # rewrite both files
+    .github/scripts/gen_x86_x1_goasm.py --check  # fail if one is out of date
+
+The twin comes from src/keccak320_x86_x1.S (the same kernel assembled for
+80-byte nodes and 40-byte digests) and is built for the keccak320 rate that
+file is assembled with, the default of src/keccak_variant.h.
 
 Needs a GCC-compatible compiler ($CC, default cc) and objdump for x86-64.
 
 What differs from the C kernel is the frame only: Go's assembler allocates
-the 440 bytes and saves BP, so the kernel's pushes, pops and stack pointer
+its 440 bytes and saves BP, so the kernel's pushes, pops and stack pointer
 arithmetic are dropped (Go's ABI0 has no other callee-saved register), and
 the arguments come from the Go frame instead of rdi, rsi, rdx. The round
 constants are emitted as a read-only table from the object's .rodata.
@@ -26,9 +31,8 @@ import sys
 import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-SRC = os.path.join(ROOT, "src", "keccak256_x86_x1.S")
-OUT = os.path.join(ROOT, "keccak256_x1_amd64.s")
-FUNC = "keccaktree_keccak256_x86_x1"
+# (hash, what the header comment calls the kernel)
+VARIANTS = (("keccak256", "x86_x1 kernel"), ("keccak320", "keccak320 twin of the x86_x1 kernel"))
 BUILD_TAG = "amd64 && !(cgo && (linux || windows))"
 
 REG = {
@@ -48,14 +52,14 @@ def imm(s):
     return "$%d" % int(s, 16) if s.startswith("0x") else "$%d" % int(s)
 
 
-def operand(op, reloc):
+def operand(op, reloc, const):
     """One Intel-syntax operand in Go syntax."""
     if op in REG:
         return REG[op]
     if "[rip+0x0]" in op:
         if reloc is None:
             raise ValueError("rip-relative operand without relocation: " + op)
-        return "keccakX1Const<>+%d(SB)" % reloc
+        return "%s<>+%d(SB)" % (const, reloc)
     m = MEM.match(op)
     if m:
         off = int(m.group(2), 16) if m.group(2) else 0
@@ -65,7 +69,7 @@ def operand(op, reloc):
     raise ValueError("unknown operand: " + op)
 
 
-def translate(mn, ops, reloc):
+def translate(mn, ops, reloc, const):
     """One instruction; None for the frame instructions Go's prologue replaces."""
     if mn in ("push", "pop"):
         return None
@@ -76,8 +80,11 @@ def translate(mn, ops, reloc):
     if mn == "lea":
         if "[rip+0x0]" not in ops[1]:
             raise ValueError("lea of a non rip-relative address")
-        return "LEAQ keccakX1Const<>+%d(SB), %s" % (reloc, REG[ops[0]])
-    o = [operand(x, reloc) for x in ops]
+        return "LEAQ %s<>+%d(SB), %s" % (const, reloc, REG[ops[0]])
+    o = [operand(x, reloc, const) for x in ops]
+    if mn == "movabs":
+        # a 64-bit immediate: Go's MOVQ takes it, as an unsigned hex constant
+        return "MOVQ $0x%016x, %s" % (int(ops[1], 16), o[0])
     if mn in ("mov", "xor", "add", "sub", "test", "btc"):
         # Intel: op dst, src; Go: OP src, dst
         return "%sQ %s, %s" % (mn.upper(), o[1], o[0])
@@ -95,11 +102,15 @@ def translate(mn, ops, reloc):
     raise ValueError("unknown instruction: %s %s" % (mn, ", ".join(ops)))
 
 
-def generate():
+def generate(variant, what):
+    src = os.path.join(ROOT, "src", variant + "_x86_x1.S")
+    rel = os.path.relpath(src, ROOT)
+    func = variant + "X1"
+    const = variant + "X1Const"
     cc = os.environ.get("CC", "cc")
     with tempfile.TemporaryDirectory(dir=os.environ.get("TMPDIR")) as tmp:
         obj = os.path.join(tmp, "x1.o")
-        run(cc, "-c", SRC, "-o", obj)
+        run(cc, "-c", src, "-o", obj)
         dis = run("objdump", "-dr", "-M", "intel", "--no-show-raw-insn", obj)
         rodata = os.path.join(tmp, "rodata.bin")
         run("objcopy", "-O", "binary", "--only-section=.rodata", obj, rodata)
@@ -123,32 +134,32 @@ def generate():
         if m.group(2) == "sub" and ops[0] == "rsp":
             frame = int(ops[1], 16)
     if frame is None or not insns:
-        raise SystemExit("no frame found in the disassembly of " + SRC)
+        raise SystemExit("no frame found in the disassembly of " + src)
 
     targets = sorted({int(i[2][0], 16) for i in insns if i[1] in JCC})
     label = {t: "l%d" % n for n, t in enumerate(targets)}
 
     out = []
     w = out.append
-    w("// Code generated by .github/scripts/gen_x86_x1_goasm.py from src/keccak256_x86_x1.S. DO NOT EDIT.")
+    w("// Code generated by .github/scripts/gen_x86_x1_goasm.py from %s. DO NOT EDIT." % rel)
     w("")
     w("//go:build " + BUILD_TAG)
     w("")
-    w("// The x86_x1 kernel (one node in the general registers, BMI1 andn and BMI2")
-    w("// rorx) for builds that do not link the C library: the instruction sequence")
-    w("// of src/keccak256_x86_x1.S in Go syntax. Go's frame replaces the kernel's")
-    w("// own (%d bytes; BP is saved by the assembler), the arguments are loaded" % frame)
-    w("// into the registers the kernel expects.")
+    w("// The %s (one node in the general registers, BMI1" % what)
+    w("// andn and BMI2 rorx) for builds that do not link the C library: the")
+    w("// instruction sequence of %s in Go syntax. Go's frame" % rel)
+    w("// replaces the kernel's own (%d bytes; BP is saved by the assembler), the" % frame)
+    w("// arguments are loaded into the registers the kernel expects.")
     w("")
     w('#include "textflag.h"')
     w("")
     w("// the round constants, then 1 and 1<<63 (the kernel's .rodata)")
     for off in range(0, len(consts) - len(consts) % 8, 8):
-        w("DATA keccakX1Const<>+%d(SB)/8, $0x%016x" % (off, int.from_bytes(consts[off:off + 8], "little")))
-    w("GLOBL keccakX1Const<>(SB), RODATA|NOPTR, $%d" % (len(consts) - len(consts) % 8))
+        w("DATA %s<>+%d(SB)/8, $0x%016x" % (const, off, int.from_bytes(consts[off:off + 8], "little")))
+    w("GLOBL %s<>(SB), RODATA|NOPTR, $%d" % (const, len(consts) - len(consts) % 8))
     w("")
-    w("// func keccak256X1(output *byte, input *byte, count uint64)")
-    w("TEXT ·keccak256X1(SB), 0, $%d-24" % frame)
+    w("// func %s(output *byte, input *byte, count uint64)" % func)
+    w("TEXT ·%s(SB), 0, $%d-24" % (func, frame))
     w("\tMOVQ output+0(FP), DI")
     w("\tMOVQ input+8(FP), SI")
     w("\tMOVQ count+16(FP), DX")
@@ -159,21 +170,24 @@ def generate():
         if mn in JCC:
             w("\t%s %s" % (JCC[mn], label[int(ops[0], 16)]))
             continue
-        t = translate(mn, ops, reloc)
+        t = translate(mn, ops, reloc, const)
         if t is not None:
             w("\t" + t)
     return "\n".join(out) + "\n"
 
 
 def main():
-    text = generate()
-    if "--check" in sys.argv[1:]:
-        with open(OUT) as f:
-            if f.read() != text:
-                raise SystemExit(os.path.relpath(OUT, ROOT) + " is out of date: run " + sys.argv[0])
-        return
-    with open(OUT, "w") as f:
-        f.write(text)
+    check = "--check" in sys.argv[1:]
+    for variant, what in VARIANTS:
+        out = os.path.join(ROOT, variant + "_x1_amd64.s")
+        text = generate(variant, what)
+        if check:
+            with open(out) as f:
+                if f.read() != text:
+                    raise SystemExit(os.path.relpath(out, ROOT) + " is out of date: run " + sys.argv[0])
+            continue
+        with open(out, "w") as f:
+            f.write(text)
 
 
 if __name__ == "__main__":
