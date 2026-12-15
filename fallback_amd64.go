@@ -12,8 +12,8 @@ import "github.com/klauspost/cpuid/v2"
 func keccak256X1(output *byte, input *byte, count uint64)
 
 // keccak320X1 is its keccak320 twin (keccak320_x1_amd64.s, generated from
-// src/keccak320_x86_x1.S): 80-byte nodes, 40-byte digests, for the rate
-// Keccak320Rate.
+// src/keccak320_x86_x1.S): 80-byte nodes, 40-byte digests, for the domain
+// byte Keccak320Domain and the rate Keccak320Rate.
 //
 //go:noescape
 func keccak320X1(output *byte, input *byte, count uint64)

@@ -243,7 +243,7 @@
 
 #ifdef KT320
 /* keccak320: the two 80-byte nodes at in into the state slots at s: lanes
- * 0..9 data, 10 = 0x01, KT_PAD_LANE = 0x80..00, rest zero */
+ * 0..9 data, 10 = KT_DS, KT_PAD_LANE = 0x80..00, rest zero */
 .macro LOAD in, s
 	vmovdqu		xmm0, xmmword ptr [\in + 0]
 	vmovdqu		xmm1, xmmword ptr [\in + 16]
@@ -256,12 +256,12 @@
 	vinserti128	ymm3, ymm3, xmmword ptr [\in + 128], 1	/* (w6, w7) */
 	vinserti128	ymm4, ymm4, xmmword ptr [\in + 144], 1	/* (w8, w9) */
 	vpxor		ymm6, ymm6, ymm6
-	vmovdqa		ymm7, ymmword ptr [rip + .LK1]
+	vmovdqa		ymm7, ymmword ptr [rip + .LKDS]
 	vmovdqa		ymm8, ymmword ptr [rip + .LK63]		/* (0, 1<<63) */
 	PAIR		ymm9, ymm2, 1, ymm3, 0			/* (w5, w6) */
 	PAIR		ymm10, ymm3, 1, ymm4, 0			/* (w7, w8) */
 	PAIR		ymm11, ymm4, 1, ymm4, 1			/* (w9, -) */
-	PAIR		ymm12, ymm7, 0, ymm6, 0			/* (1, 0) */
+	PAIR		ymm12, ymm7, 0, ymm6, 0			/* (ds, 0) */
 	vmovdqa		SLOT(\s, 0), ymm0
 	vmovdqa		SLOT(\s, 1), ymm1
 	vmovdqa		SLOT(\s, 10), ymm2			/* (w4, -) */
@@ -370,6 +370,9 @@
 	.quad \rc, 0, \rc, 0
 	.endr
 .LK1:	.quad 1, 1, 1, 1
+#ifdef KT320
+.LKDS:	.quad KT_DS, KT_DS, KT_DS, KT_DS
+#endif
 .LK63:	.quad 0, 0x8000000000000000, 0, 0x8000000000000000
 /* slot k: lanes (5y, 5y+1), (5y+2, 5y+3), then (4, 9), (14, 19), (24, 24) */
 .LROTL:

@@ -49,10 +49,11 @@ func refKeccakF(s *[25]uint64) {
 	}
 }
 
-// refSponge absorbs data with the Keccak padding (0x01 .. 0x80) at the given
-// rate and squeezes outLen bytes (at most the rate).
-func refSponge(data []byte, rate, outLen int) []byte {
-	padded := append(append(make([]byte, 0, len(data)+rate), data...), 0x01)
+// refSponge absorbs data with the given domain byte (0x01 Keccak, 0x1f
+// SHAKE) and the final 0x80 at the given rate and squeezes outLen bytes (at
+// most the rate).
+func refSponge(data []byte, domain byte, rate, outLen int) []byte {
+	padded := append(append(make([]byte, 0, len(data)+rate), data...), domain)
 	for len(padded)%rate != 0 {
 		padded = append(padded, 0)
 	}
@@ -80,13 +81,14 @@ func refSponge(data []byte, rate, outLen int) []byte {
 func referenceParent320(left, right [40]byte) [40]byte {
 	var out [40]byte
 
-	copy(out[:], refSponge(append(append(make([]byte, 0, 80), left[:]...), right[:]...), Keccak320Rate, 40))
+	copy(out[:], refSponge(append(append(make([]byte, 0, 80), left[:]...), right[:]...), Keccak320Domain, Keccak320Rate, 40))
 
 	return out
 }
 
 // The reference sponge itself, against x/crypto where the two overlap
-// (keccak256: rate 136, 32 bytes out).
+// (keccak256: domain 0x01, rate 136, 32 bytes out; SHAKE256: domain 0x1f,
+// rate 136, 40 bytes out).
 func TestReferenceSponge(t *testing.T) {
 	for _, n := range []int{0, 1, 64, 80, 135, 136, 137, 300} {
 		data := make([]byte, n)
@@ -95,30 +97,51 @@ func TestReferenceSponge(t *testing.T) {
 		h := sha3.NewLegacyKeccak256()
 		h.Write(data)
 
-		if got, want := refSponge(data, 136, 32), h.Sum(nil); !bytes.Equal(got, want) {
+		if got, want := refSponge(data, 0x01, 136, 32), h.Sum(nil); !bytes.Equal(got, want) {
 			t.Fatalf("len %d: reference sponge %x, x/crypto keccak256 %x", n, got, want)
+		}
+
+		shake := make([]byte, 40)
+		sha3.ShakeSum256(shake, data)
+
+		if got := refSponge(data, 0x1f, 136, 40); !bytes.Equal(got, shake) {
+			t.Fatalf("len %d: reference sponge %x, x/crypto SHAKE256 %x", n, got, shake)
 		}
 	}
 }
 
-// Fixed vectors from a second independent implementation (Python), for both
-// rates the library can be built with.
+// Fixed vectors for the domain bytes and rates the library can be built
+// with: Python's hashlib.shake_256 for SHAKE256 (0x1f, 136), a second
+// independent implementation (Python) of the sponge for the others.
 func TestHash320Vectors(t *testing.T) {
 	seq := make([]byte, 80)
 	for i := range seq {
 		seq[i] = byte(i)
 	}
 
-	want := map[int][2]string{
-		136: {
+	type parameters struct{ domain, rate int }
+
+	want, ok := map[parameters][2]string{
+		{0x1f, 136}: {
+			"e23705e003f45d695b63c3e87ab8fdc8226b493e61c42df923cc0f03b553aaafeb3e73f6eebbc399",
+			"c2a11a26513bc86d6251bb14da1e7dd654e1072daa0bc8f06eadc4e6bf0d5a50ca54790545b0f2f9",
+		},
+		{0x1f, 120}: {
+			"a08406f30215e726cc297fb4daeef2651d050e8aeacdcb759ed2f7475bbf9b61e353aee5d1375d39",
+			"6a3765e9e2eb2f95e8f8af45b7e748462fc1e985a285b24e874521b46bcfcb62506e98eab4076f9b",
+		},
+		{0x01, 136}: {
 			"3a709301f7eafe917c7a06e209b077a9f3942799fb24b913407674a4c148589306c324ceb1e04988",
 			"f0fe5c66fa31e6089ce5553a1bee59a71251a9801e1cbcd133353ce8079e085fc7f316c045df4e02",
 		},
-		120: {
+		{0x01, 120}: {
 			"7c3ac5178c263028cfb80e9bbe4985c1f5add16fa1d5521ea73c73d5b75c701ae65009e5e1e077e9",
 			"a6a2e13d3c03e00da3acfbc7471d39fe4d1d19f5067186cb16ad7a92305275e93e11714ee5772e67",
 		},
-	}[Keccak320Rate]
+	}[parameters{Keccak320Domain, Keccak320Rate}]
+	if !ok {
+		t.Fatalf("no vectors for domain %#02x, rate %d", Keccak320Domain, Keccak320Rate)
+	}
 
 	for i, in := range [][]byte{make([]byte, 80), seq} {
 		digest := make([]byte, 40)
@@ -127,20 +150,52 @@ func TestHash320Vectors(t *testing.T) {
 		}
 
 		if got := hex.EncodeToString(digest); got != want[i] {
-			t.Errorf("vector %d (rate %d): got %s, want %s", i, Keccak320Rate, got, want[i])
+			t.Errorf("vector %d (domain %#02x, rate %d): got %s, want %s",
+				i, Keccak320Domain, Keccak320Rate, got, want[i])
 		}
 
-		if got := hex.EncodeToString(refSponge(in, Keccak320Rate, 40)); got != want[i] {
-			t.Errorf("vector %d (rate %d): reference sponge %s, want %s", i, Keccak320Rate, got, want[i])
+		if got := hex.EncodeToString(refSponge(in, Keccak320Domain, Keccak320Rate, 40)); got != want[i] {
+			t.Errorf("vector %d (domain %#02x, rate %d): reference sponge %s, want %s",
+				i, Keccak320Domain, Keccak320Rate, got, want[i])
 		}
 	}
 }
 
-// With the rate of keccak256, the first 32 bytes of a keccak320 digest are
-// the keccak256 digest of the same 80 bytes.
+// With SHAKE's domain byte and the rate of SHAKE256, a keccak320 digest is
+// SHAKE256 of the same 80 bytes with 40 bytes of output.
+func TestHash320IsShake256(t *testing.T) {
+	if Keccak320Domain != 0x1f || Keccak320Rate != 136 {
+		t.Skipf("keccak320 domain %#02x, rate %d is not SHAKE256", Keccak320Domain, Keccak320Rate)
+	}
+
+	chunks := genChunks320(64, 321)
+	digests := make([][40]byte, 64)
+
+	if err := Hash320(digests, chunks); err != nil {
+		t.Fatalf("Hash320: %v", err)
+	}
+
+	for i := range digests {
+		h := sha3.NewShake256()
+		h.Write(chunks[2*i][:])
+		h.Write(chunks[2*i+1][:])
+
+		want := make([]byte, 40)
+		if _, err := h.Read(want); err != nil {
+			t.Fatalf("SHAKE256: %v", err)
+		}
+
+		if !bytes.Equal(digests[i][:], want) {
+			t.Fatalf("pair %d: keccak320 %x, SHAKE256 %x", i, digests[i], want)
+		}
+	}
+}
+
+// With the padding and the rate of keccak256, the first 32 bytes of a
+// keccak320 digest are the keccak256 digest of the same 80 bytes.
 func TestHash320PrefixIsKeccak256(t *testing.T) {
-	if Keccak320Rate != 136 {
-		t.Skipf("keccak320 rate is %d, not the rate of keccak256", Keccak320Rate)
+	if Keccak320Domain != 0x01 || Keccak320Rate != 136 {
+		t.Skipf("keccak320 domain %#02x, rate %d is not the sponge of keccak256", Keccak320Domain, Keccak320Rate)
 	}
 
 	chunks := genChunks320(64, 320)

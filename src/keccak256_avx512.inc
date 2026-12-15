@@ -307,7 +307,7 @@
 .irp r, 15, 7, 12, 19, 20, 8, 16, 3, 13, 14, 21, 9, 17, 0
 	vpxorq		VR\r, VR\r, VR\r
 .endr
-	vpxorq		VREG(6), VREG(15), K1		/* lane 10 */
+	vpxorq		VREG(6), VREG(15), KDS		/* lane 10 */
 .if KT_PAD_LANE == 16
 	vpxorq		VREG(8), VREG(15), K63
 .else

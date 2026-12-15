@@ -3,8 +3,9 @@
 // github.com/pk910/hashtree-bindings: same functions, same errors, same
 // chunk layout, only the hash function differs.
 //
-// Hash320 and HashByteSlice320 are the same for keccak320, the same sponge
-// squeezed for 40 bytes: 40-byte chunks and digests (see Keccak320Rate).
+// Hash320 and HashByteSlice320 are the same for keccak320, the Keccak
+// sponge squeezed for 40 bytes, with SHAKE256's domain byte and rate:
+// 40-byte chunks and digests (see Keccak320Domain and Keccak320Rate).
 package keccaktree
 
 import (

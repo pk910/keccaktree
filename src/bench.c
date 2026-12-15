@@ -171,7 +171,8 @@ int main(void) {
 #endif
     row("keccaktree_hash (auto)", keccaktree_hash);
 
-    printf("\nkeccak320 (rate %u): ns per 80-byte node\n", keccaktree_keccak320_rate());
+    printf("\nkeccak320 (domain 0x%02x, rate %u): ns per 80-byte node\n", keccaktree_keccak320_domain(),
+           keccaktree_keccak320_rate());
     printf("%-26s", "implementation");
     for (size_t i = 0; i < NS; i++) printf(" %9llu", (unsigned long long)sizes[i]);
     printf("  %8s\n", "Mnode/s");

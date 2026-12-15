@@ -13,8 +13,9 @@ instruction sequence as the kernel the C library ships.
     .github/scripts/gen_x86_x1_goasm.py --check  # fail if one is out of date
 
 The twin comes from src/keccak320_x86_x1.S (the same kernel assembled for
-80-byte nodes and 40-byte digests) and is built for the keccak320 rate that
-file is assembled with, the default of src/keccak_variant.h.
+80-byte nodes and 40-byte digests) and is built for the keccak320 domain
+byte and rate that file is assembled with, the defaults of
+src/keccak_variant.h.
 
 Needs a GCC-compatible compiler ($CC, default cc) and objdump for x86-64.
 

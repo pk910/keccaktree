@@ -288,11 +288,11 @@
 	ld		A6, 48(\base)
 	ld		A7, 56(\base)
 #ifdef KT320
-	/* keccak320: ten words, 0x01 in lane 10, 0x80 in lane KT_PAD_LANE */
+	/* keccak320: ten words, KT_DS in lane 10, 0x80 in lane KT_PAD_LANE */
 	ld		A8, 64(\base)
 	ld		A9, 72(\base)
 	ld		A0, 0(\base)
-	li		A10, 1
+	li		A10, KT_DS
 	li		A14, 0
 	li		A16, 0
 	li		A11, 1

@@ -395,7 +395,7 @@
 	ldp		x6, x7, [\in, #48]
 	ldp		x8, x9, [\in, #64]
 	ldp		x0, x1, [\in]
-	mov		x10, #1
+	mov		x10, #KT_DS
 	.irp r, 11, 12, 13, 15, 17, 19, 20, 21, 22, 23, 24, 25
 	mov		x\r, #0
 	.endr

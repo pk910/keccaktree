@@ -59,7 +59,7 @@
 .endm
 
 /* parity of column x of the data words at in (lanes 0..7, lane 8 = 1,
- * lane 16 = 1 << 63, the rest 0; keccak320: lanes 0..9, lane 10 = 1, lane
+ * lane 16 = 1 << 63, the rest 0; keccak320: lanes 0..9, lane 10 = KT_DS, lane
  * KT_PAD_LANE = 1 << 63), for round 0 */
 .macro SPAR c, x, in
 	mov		\c, qword ptr [\in + 8*\x]
@@ -70,7 +70,7 @@
 	xor		\c, qword ptr [rip + .LK63]
 .endif
 .if \x == KT_IN_LANES % 5
-	xor		\c, 1
+	xor		\c, KT_DS
 .endif
 .endm
 
@@ -80,7 +80,7 @@
 .if sround == 0 && (\i) >= KT_IN_LANES
 .if (\i) == KT_IN_LANES
 	mov		ST, \d
-	xor		ST, 1
+	xor		ST, KT_DS
 	mov		qword ptr [\in + 8*(\i)], ST
 .elseif (\i) == KT_PAD_LANE
 	mov		ST, \d

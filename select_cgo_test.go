@@ -17,10 +17,15 @@ func TestSelectionMatchesC(t *testing.T) {
 	}
 }
 
-// The pure-Go keccak320 and the linked C library are built for a rate each:
-// they must be the same one.
-func TestKeccak320RateMatchesC(t *testing.T) {
+// The pure-Go keccak320 and the linked C library are each built for one
+// domain byte and one rate: they must be the same ones.
+func TestKeccak320ParametersMatchC(t *testing.T) {
 	if got := ktcgo.Keccak320Rate(); got != Keccak320Rate {
 		t.Fatalf("the C library was built with keccak320 rate %d, the Go code with %d", got, Keccak320Rate)
+	}
+
+	if got := ktcgo.Keccak320Domain(); got != Keccak320Domain {
+		t.Fatalf("the C library was built with keccak320 domain byte %#02x, the Go code with %#02x",
+			got, Keccak320Domain)
 	}
 }

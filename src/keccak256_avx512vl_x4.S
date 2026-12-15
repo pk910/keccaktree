@@ -23,6 +23,7 @@
 #define VMEM(i)		ymmword ptr [r9 + 32*(i)]
 #define RC(r)		qword ptr [rip + .LKECCAK_RC + 8*(r)]{1to4}
 #define K1		qword ptr [rip + .LK1]{1to4}
+#define KDS		qword ptr [rip + .LKDS]{1to4}
 #define K63		qword ptr [rip + .LK63]{1to4}
 #define RCP		r8
 #define RCL(k)		qword ptr [RCP + 8*(k)]{1to4}

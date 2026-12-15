@@ -5,12 +5,19 @@ import (
 	"math/bits"
 )
 
+// Keccak320Domain is the domain byte of the keccak320 sponge, the byte
+// absorbed after the data: 0x1f, SHAKE's. With Keccak320Rate 136 a
+// keccak320 digest is SHAKE256 of the 80 input bytes with 40 bytes of
+// output. 0x01 is the padding of keccak256 instead (at rate 136 the first
+// 32 bytes of the digest are then the keccak256 digest of the same input).
+// The prebuilt libraries are built with the same value (KT320_DS in
+// src/keccak_variant.h, checked by TestKeccak320ParametersMatchC).
+const Keccak320Domain = 0x1f
+
 // Keccak320Rate is the rate in bytes of the keccak320 sponge: 136, the
-// sponge of keccak256 (the first 32 bytes of a keccak320 digest are the
-// keccak256 digest of the same input), or 120 (capacity 640). The
-// specification this was written for had not fixed it; the prebuilt
+// sponge of SHAKE256 and keccak256, or 120 (capacity 640). The prebuilt
 // libraries are built with the same value (KT320_RATE in
-// src/keccak_variant.h, checked by TestKeccak320RateMatchesC).
+// src/keccak_variant.h, checked by TestKeccak320ParametersMatchC).
 const Keccak320Rate = 136
 
 // keccak320PadLane is the lane the final padding bit (0x80 in the last byte
@@ -19,7 +26,7 @@ const keccak320PadLane = Keccak320Rate/8 - 1
 
 // Pure-Go keccak320 over 80-byte nodes, used when no assembly kernel is
 // available (other platforms, CGO_ENABLED=0): keccak256_1_generic with ten
-// input lanes, the 0x01 in lane 10, the final padding bit in lane
+// input lanes, Keccak320Domain in lane 10, the final padding bit in lane
 // keccak320PadLane and all of row 0 squeezed. Round 0 is the full round
 // here (the compiler folds the constant lanes), the rest is the same code:
 // rounds 1..22 as a loop over a two-round body, round 23 for row 0 only,
@@ -45,7 +52,7 @@ func keccak320_1_generic(digests [][40]byte, chunks [][40]byte) {
 		A7 = binary.LittleEndian.Uint64(r[16:24])
 		A8 = ^binary.LittleEndian.Uint64(r[24:32])
 		A9 = binary.LittleEndian.Uint64(r[32:40])
-		A10 = 0x0000000000000001
+		A10 = Keccak320Domain
 		A12, A17, A20 = ^uint64(0), ^uint64(0), ^uint64(0)
 		if keccak320PadLane == 16 {
 			A16 = 0x8000000000000000

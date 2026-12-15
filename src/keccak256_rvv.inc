@@ -265,7 +265,8 @@
 	addi		a3, a3, 64
 	vlsseg2e64.v	v8, (a3), a6
 	/* the padding lanes and the zero lanes */
-	vmv.v.i		v10, 1
+	li		t4, KT_DS
+	vmv.v.x		v10, t4
 	vmv.v.i		v11, 0
 	vmv.v.i		v12, 0
 	vmv.v.i		v13, 0

@@ -30,7 +30,8 @@ endif
 # every kernel is assembled twice: keccak256_<k>.S, and through
 # keccak320_<k>.S (which defines KT320 and includes it) as its twin for
 # 80-byte nodes (keccak_variant.h). KT320_RATE=120 selects the other rate
-# of keccak320 for the whole library.
+# of keccak320 for the whole library, KT320_DS=0x01 the padding of
+# keccak256 instead of SHAKE's (0x1f).
 KERNELS = $(X86_KERNELS)$(ARM_KERNELS)$(RISCV_KERNELS)
 KERNELS320 ?= $(KERNELS)
 OBJ_LIST += $(patsubst %,$(OBJ_DIR)/keccak320_%.o,$(KERNELS320))
@@ -38,6 +39,10 @@ OBJ_LIST += $(OBJ_DIR)/keccak256_generic.o $(OBJ_DIR)/keccaktree.o $(EXTRA_OBJ)
 ifdef KT320_RATE
 override CFLAGS += -DKT320_RATE=$(KT320_RATE)
 override ASFLAGS += -DKT320_RATE=$(KT320_RATE)
+endif
+ifdef KT320_DS
+override CFLAGS += -DKT320_DS=$(KT320_DS)
+override ASFLAGS += -DKT320_DS=$(KT320_DS)
 endif
 
 all: $(libname) test bench

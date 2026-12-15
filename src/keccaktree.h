@@ -2,7 +2,7 @@
 MIT License
 
 Keccaktree: batched keccak256 for Merkle trees, API-compatible with hashtree,
-and keccak320, the same hash with 40-byte digests.
+and keccak320, the same sponge with 40-byte digests (SHAKE256 by default).
 */
 #ifndef KECCAKTREE_H
 #define KECCAKTREE_H
@@ -100,12 +100,17 @@ void keccaktree_keccak256_rvv_zvkb(unsigned char* output, const unsigned char* i
  * 80-byte chunks (two 40-byte children) from `input` into `count`
  * consecutive 40-byte digests in `output`:
  * digest[i] = keccak320(input[80*i .. 80*i+79])
- * keccak320(x) is the first 40 bytes the Keccak sponge with the padding of
- * keccak256 (0x01 ... 0x80) squeezes for x. Its rate is fixed when the
- * library is built (KT320_RATE in keccak_variant.h): 136 bytes, the sponge
- * of keccak256, so that the first 32 bytes are keccak256(x), or 120 bytes
- * (capacity 640). keccaktree_keccak320_rate() returns the one built in.
- * `output` may alias `input`, as for keccak256.
+ * keccak320(x) is the first 40 bytes the Keccak sponge squeezes for x. As
+ * built by default that is SHAKE256(x) with 40 bytes of output (FIPS 202):
+ * the domain byte 0x1f after the data and a rate of 136 bytes. Both are
+ * fixed when the library is built (keccak_variant.h):
+ *   KT320_DS    the domain byte: 0x1f SHAKE, 0x01 the padding of keccak256
+ *               (at rate 136 the first 32 bytes are then keccak256(x)),
+ *               0x06 SHA-3
+ *   KT320_RATE  136 bytes (capacity 512, SHAKE256 and keccak256) or 120
+ *               bytes (capacity 640, twice the digest size)
+ * keccaktree_keccak320_domain() and keccaktree_keccak320_rate() return the
+ * ones built in. `output` may alias `input`, as for keccak256.
  *
  * Every keccak256 kernel has a keccak320 twin, assembled from the same
  * source and selected by the same rules; the functions below mirror the
@@ -115,6 +120,7 @@ void keccaktree_init320(keccaktree_hash_fcn override);
 keccaktree_hash_fcn keccaktree_detect320(void);
 void keccaktree_hash320(unsigned char* output, const unsigned char* input, uint64_t count);
 unsigned keccaktree_keccak320_rate(void);
+unsigned keccaktree_keccak320_domain(void);
 
 void keccaktree_keccak320_generic(unsigned char* output, const unsigned char* input, uint64_t count);
 #ifdef __x86_64__

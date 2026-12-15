@@ -72,8 +72,9 @@ Calling a kernel on a CPU that does not support it is undefined behavior.
 
 ## keccak320
 
-For trees with 40-byte digests the library has the same hash squeezed for 40
-bytes instead of 32:
+For trees with 40-byte digests the library has the same sponge squeezed for
+40 bytes instead of 32. As built by default it is SHAKE256 (FIPS 202) with 40
+bytes of output:
 
 ```c
 void keccaktree_hash320(unsigned char *output, const unsigned char *input, uint64_t count);
@@ -81,8 +82,9 @@ void keccaktree_hash320(unsigned char *output, const unsigned char *input, uint6
 
 `input` holds `count` chunks of 80 bytes (two 40-byte children), `output`
 receives the `count` 40-byte digests. It is still one Keccak-f[1600]
-permutation per node, with the padding of keccak256 (`0x01` .. `0x80`); ten
-lanes are absorbed instead of eight and five squeezed instead of four.
+permutation per node; ten lanes are absorbed instead of eight and five
+squeezed instead of four, and the byte after the data is SHAKE's `0x1f`
+instead of the `0x01` of keccak256.
 
 Every kernel is built a second time as its keccak320 twin
 (`keccaktree_keccak320_<kernel>`, from the same source: `src/keccak320_<kernel>.S`
@@ -94,16 +96,24 @@ round 0, which is the full round instead of the sparse one: on a Raptor Cove
 P-core `avx2_x8` takes 74.0 ns per 80-byte node against 73.5 ns per 64-byte
 node. The selection rules were measured with keccak256 only.
 
-The rate of the sponge is a build-time constant, `KT320_RATE`
-(`src/keccak_variant.h`, `make KT320_RATE=120`), because the specification
-this was written for had not fixed it:
+The two parameters of the sponge are build-time constants
+(`src/keccak_variant.h`), because the specification this was written for had
+not fixed them:
 
-- `136` (default): the sponge of keccak256, capacity 512. The first 32 bytes
-  of `keccak320(x)` are `keccak256(x)`.
-- `120`: capacity 640, twice the digest size as in the Keccak-n family.
+- `KT320_DS`, the domain byte absorbed after the data
+  (`make KT320_DS=0x01`):
+  - `0x1f` (default): SHAKE. At rate 136 `keccak320(x)` is `SHAKE256(x)` with
+    40 bytes of output, which any SHA-3 library can check.
+  - `0x01`: the padding of keccak256. At rate 136 the first 32 bytes of
+    `keccak320(x)` are `keccak256(x)`.
+  - `0x06`: SHA-3's.
+- `KT320_RATE`, the rate in bytes (`make KT320_RATE=120`):
+  - `136` (default): the sponge of SHAKE256 and keccak256, capacity 512.
+  - `120`: capacity 640, twice the digest size as in the Keccak-n family.
 
-`keccaktree_keccak320_rate()` returns the one a library was built with. The
-prebuilt libraries and the pure-Go fallback (`Keccak320Rate`) use 136.
+`keccaktree_keccak320_domain()` and `keccaktree_keccak320_rate()` return the
+ones a library was built with. The prebuilt libraries and the Go code
+(`Keccak320Domain`, `Keccak320Rate`) use `0x1f` and 136.
 
 ## Building
 

@@ -55,7 +55,7 @@
 
 #ifdef KT320
 /* keccak320: the ten input words of two nodes zipped into the registers of
- * lanes 0..9, 0x01 into lane 10's, 0x80..0 into lane KT_PAD_LANE's and
+ * lanes 0..9, KT_DS into lane 10's, 0x80..0 into lane KT_PAD_LANE's and
  * zero into the rest, for a full first round. l0..l24 are the registers
  * the first round of the including rounds file takes the lanes in (its
  * LOAD_X2 passes them); the nodes are loaded through those of lanes
@@ -77,7 +77,7 @@
 	zip2		v\l7\().2d, v\l13\().2d, v\l18\().2d
 	zip1		v\l8\().2d, v\l14\().2d, v\l19\().2d
 	zip2		v\l9\().2d, v\l14\().2d, v\l19\().2d
-	ldr		q\l10, .LK1
+	ldr		q\l10, .LKDS
 	movi		v\l11\().2d, #0
 	movi		v\l12\().2d, #0
 	movi		v\l13\().2d, #0
