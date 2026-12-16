@@ -46,7 +46,10 @@ jobs:
           path: |
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
-          key: cargo-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          # no Cargo.lock in the repository: cargo takes the newest versions,
+          # so every run saves what it ended up with and the next starts there
+          key: cargo-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}
+          restore-keys: cargo-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.toml') }}-
       - name: Test
         run: cargo test --release ${{ matrix.features }} -- --nocapture
       - name: Example
@@ -73,7 +76,10 @@ jobs:
           path: |
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
-          key: cargo-msys2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}
+          # no Cargo.lock in the repository: cargo takes the newest versions,
+          # so every run saves what it ended up with and the next starts there
+          key: cargo-msys2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}
+          restore-keys: cargo-msys2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.toml') }}-
       - name: Test
         run: cargo test --release -- --nocapture
 
@@ -176,7 +182,10 @@ jobs:
           path: |
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
-          key: cargo-riscv64-${{ hashFiles('Cargo.lock') }}
+          # no Cargo.lock in the repository: cargo takes the newest versions,
+          # so every run saves what it ended up with and the next starts there
+          key: cargo-riscv64-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}
+          restore-keys: cargo-riscv64-${{ hashFiles('Cargo.toml') }}-
       - name: Test (prebuilt lib and from source, several CPUs)
         run: |
           for cpu in rv64,zbb=false rv64,v=true,vlen=128 rv64,v=true,vlen=256,zvkb=true; do
