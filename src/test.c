@@ -112,20 +112,44 @@ static void test_reference(void) {
     check_hexn("sha3-384(\"\")", d, 48,
                "0c63a75b845e4f7d01107d852e4c2485c51a50aaaa94fc61995e71bbee983a2a"
                "c3713831264adb47fb6bd1e058d5f004");
-    /* keccak320 has no published vectors: these come from an independent
-     * implementation (Python) of the sponge with the rate the library was
-     * built with */
-    unsigned rate = keccaktree_keccak320_rate();
+    /* keccak320 with the domain byte and the rate the library was built
+     * with. 0x1f at rate 136 is SHAKE256 with 40 bytes out (the vectors are
+     * those of Python's hashlib.shake_256); the other combinations have no
+     * published vectors, theirs come from an independent implementation
+     * (Python) of the sponge. */
+    static const struct {
+        unsigned domain, rate;
+        const char *zero, *seq;
+    } v320[] = {
+        {0x1f, 136, "e23705e003f45d695b63c3e87ab8fdc8226b493e61c42df923cc0f03b553aaafeb3e73f6eebbc399",
+         "c2a11a26513bc86d6251bb14da1e7dd654e1072daa0bc8f06eadc4e6bf0d5a50ca54790545b0f2f9"},
+        {0x1f, 120, "a08406f30215e726cc297fb4daeef2651d050e8aeacdcb759ed2f7475bbf9b61e353aee5d1375d39",
+         "6a3765e9e2eb2f95e8f8af45b7e748462fc1e985a285b24e874521b46bcfcb62506e98eab4076f9b"},
+        {0x01, 136, "3a709301f7eafe917c7a06e209b077a9f3942799fb24b913407674a4c148589306c324ceb1e04988",
+         "f0fe5c66fa31e6089ce5553a1bee59a71251a9801e1cbcd133353ce8079e085fc7f316c045df4e02"},
+        {0x01, 120, "7c3ac5178c263028cfb80e9bbe4985c1f5add16fa1d5521ea73c73d5b75c701ae65009e5e1e077e9",
+         "a6a2e13d3c03e00da3acfbc7471d39fe4d1d19f5067186cb16ad7a92305275e93e11714ee5772e67"},
+        {0x06, 136, "c5fa98aca9ec66e1373a5a65d6d9d143b9b77465402fc4cf1bad038d0ca3f5fe6623a277f4448e58",
+         "0e34ae32d043275b50e9a9e0dd024ab024213f096ca6e5b7f16b524f0b37c271df14ab87f71520e0"},
+        {0x06, 120, "5bdf6f585b4c6cb06f62397a8ac8930dc64ddc26e2021c460b96699706fe91d2d164ec24d5559b2f",
+         "4f88811b41f2513ea7d1f4cd09e23654488b6d2b605687fde834c572abe11cd69625e9307398c490"},
+    };
+    unsigned rate = keccaktree_keccak320_rate(), domain = keccaktree_keccak320_domain();
     unsigned char seq[80];
     for (int i = 0; i < 80; i++) seq[i] = (unsigned char)i;
-    sponge(d, 40, z, 80, 0x01, rate);
-    check_hexn("keccak320(0^80)", d, 40,
-               rate == 136 ? "3a709301f7eafe917c7a06e209b077a9f3942799fb24b913407674a4c148589306c324ceb1e04988"
-                           : "7c3ac5178c263028cfb80e9bbe4985c1f5add16fa1d5521ea73c73d5b75c701ae65009e5e1e077e9");
-    sponge(d, 40, seq, 80, 0x01, rate);
-    check_hexn("keccak320(00 01 .. 4f)", d, 40,
-               rate == 136 ? "f0fe5c66fa31e6089ce5553a1bee59a71251a9801e1cbcd133353ce8079e085fc7f316c045df4e02"
-                           : "a6a2e13d3c03e00da3acfbc7471d39fe4d1d19f5067186cb16ad7a92305275e93e11714ee5772e67");
+    int known = 0;
+    for (size_t i = 0; i < sizeof v320 / sizeof v320[0]; i++) {
+        if (v320[i].domain != domain || v320[i].rate != rate) continue;
+        known = 1;
+        sponge(d, 40, z, 80, (unsigned char)domain, rate);
+        check_hexn("keccak320(0^80)", d, 40, v320[i].zero);
+        sponge(d, 40, seq, 80, (unsigned char)domain, rate);
+        check_hexn("keccak320(00 01 .. 4f)", d, 40, v320[i].seq);
+    }
+    if (!known) {
+        printf("  [FAIL] no keccak320 vectors for domain 0x%02x, rate %u\n", domain, rate);
+        fails++;
+    }
 }
 
 static uint64_t rng = 0x9E3779B97F4A7C15ULL;
@@ -140,7 +164,8 @@ static void test_backend_n(const char* name, keccaktree_hash_fcn f, size_t ni, s
     static unsigned char in[MAXN * 80 + 64], out[MAXN * 40 + 64], ref[MAXN * 40], ip[MAXN * 80 + 64];
     unsigned rate = ni == 80 ? keccaktree_keccak320_rate() : 136;
     for (size_t i = 0; i < sizeof in; i++) in[i] = (unsigned char)next();
-    for (int i = 0; i < MAXN; i++) sponge(ref + no * i, no, in + ni * i, ni, 0x01, rate);
+    unsigned char pad = ni == 80 ? (unsigned char)keccaktree_keccak320_domain() : 0x01;
+    for (int i = 0; i < MAXN; i++) sponge(ref + no * i, no, in + ni * i, ni, pad, rate);
     int ok = 1;
     for (int n = 0; n <= MAXN && ok; n++) {
         memset(out, 0xEE, sizeof out);
@@ -172,8 +197,8 @@ static void test_backend_n(const char* name, keccaktree_hash_fcn f, size_t ni, s
 
 int main(void) {
     test_reference();
-    printf("backends vs reference (count 0..%d, unaligned, in-place), keccak320 rate %u\n", MAXN,
-           keccaktree_keccak320_rate());
+    printf("backends vs reference (count 0..%d, unaligned, in-place), keccak320 domain 0x%02x, rate %u\n", MAXN,
+           keccaktree_keccak320_domain(), keccaktree_keccak320_rate());
     test_backend("generic", generic);
     keccaktree_init(NULL);
     test_backend_n("keccaktree_hash (auto-detected)", keccaktree_hash, 64, 32);

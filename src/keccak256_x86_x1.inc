@@ -191,7 +191,7 @@
 
 #ifdef KT320
 /* keccak320 round 0: the node's 10 words in B0..B4, C0..C2, D0, D1 (lanes
- * 0..9), lane 10 = 0x01, lane KT_PAD_LANE = 0x80..00, the rest zero. The
+ * 0..9), lane 10 = KT_DS, lane KT_PAD_LANE = 0x80..00, the rest zero. The
  * whole state is written to in and the full round runs on it: the sparse
  * round saves about a tenth of one round in 24, not worth a second copy of
  * it for a hash whose rate was not fixed yet. */
@@ -207,7 +207,7 @@
 	mov		LANE(\in, 8), D0
 	mov		LANE(\in, 9), D1
 	xor		T, T
-	mov		LANE(\in, 10), 1
+	mov		LANE(\in, 10), KT_DS
 .irp i, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24
 .if \i != KT_PAD_LANE
 	mov		LANE(\in, \i), T
@@ -216,7 +216,7 @@
 	mov		T, 0x8000000000000000
 	mov		LANE(\in, KT_PAD_LANE), T
 	xor		C0, B0
-	xor		C0, 1
+	xor		C0, KT_DS
 	xor		C1, B1
 	xor		C2, B2
 	mov		C3, B3

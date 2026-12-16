@@ -18,9 +18,10 @@
 //! what the CPU reports about itself; nothing is run or timed.
 //! [`Backend`] calls one kernel directly, for tests and benchmarks.
 //!
-//! [`hash320`] and its siblings are the same for keccak320, the same sponge
-//! squeezed for 40 bytes: 80-byte nodes (two 40-byte children), 40-byte
-//! digests, with a twin of every kernel. See [`keccak320_rate`].
+//! [`hash320`] and its siblings are the same for keccak320, the Keccak sponge
+//! squeezed for 40 bytes (SHAKE256 with 40 bytes of output as built by
+//! default): 80-byte nodes (two 40-byte children), 40-byte digests, with a
+//! twin of every kernel. See [`keccak320_domain`] and [`keccak320_rate`].
 //!
 //! ```
 //! let chunks = [0u8; 80 * 4];
@@ -46,6 +47,8 @@ pub mod ffi {
         pub fn keccaktree_hash320(output: *mut u8, input: *const u8, count: u64);
         /// The rate in bytes of the keccak320 sponge the library was built with.
         pub fn keccaktree_keccak320_rate() -> u32;
+        /// The domain byte of the keccak320 sponge the library was built with.
+        pub fn keccaktree_keccak320_domain() -> u32;
         pub fn keccaktree_keccak256_generic(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak320_generic(output: *mut u8, input: *const u8, count: u64);
     }
@@ -165,12 +168,20 @@ pub fn init320() {
 }
 
 /// The rate in bytes of the keccak320 sponge the library was built with:
-/// 136, the sponge of keccak256 (the first 32 bytes of a keccak320 digest
-/// are then the keccak256 digest of the same input), or 120 (capacity 640).
-/// The specification this was written for had not fixed it; it is a
+/// 136, the sponge of SHAKE256 and keccak256, or 120 (capacity 640). It is a
 /// build-time constant of the C library (`KT320_RATE`).
 pub fn keccak320_rate() -> usize {
     unsafe { ffi::keccaktree_keccak320_rate() as usize }
+}
+
+/// The domain byte of the keccak320 sponge the library was built with, the
+/// byte absorbed after the data: `0x1f`, SHAKE's (with rate 136 a keccak320
+/// digest is SHAKE256 of the node with 40 bytes of output), or `0x01`, the
+/// padding of keccak256 (with rate 136 the first 32 bytes are then the
+/// keccak256 digest of the same input). It is a build-time constant of the
+/// C library (`KT320_DS`).
+pub fn keccak320_domain() -> u8 {
+    unsafe { ffi::keccaktree_keccak320_domain() as u8 }
 }
 
 #[inline]

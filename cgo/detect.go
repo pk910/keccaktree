@@ -57,3 +57,9 @@ func Detect() string {
 func Keccak320Rate() int {
 	return int(C.keccaktree_keccak320_rate())
 }
+
+// Keccak320Domain returns the domain byte of the keccak320 sponge the linked
+// C library was built with (KT320_DS in src/keccak_variant.h).
+func Keccak320Domain() int {
+	return int(C.keccaktree_keccak320_domain())
+}

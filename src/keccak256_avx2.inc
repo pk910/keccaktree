@@ -322,7 +322,7 @@
 
 #ifdef KT320
 /* keccak320 round 0 from the data words in ymm0..9 (LOAD) to the state at
- * out: lanes 0..9 data, 10 = 0x01, KT_PAD_LANE = 0x80..00, rest zero. The
+ * out: lanes 0..9 data, 10 = KT_DS, KT_PAD_LANE = 0x80..00, rest zero. The
  * whole state is written to data and the full round runs on it (the same
  * number of hooks as any round); the sparse round of keccak256 below saves
  * about a tenth of one round in 24. Parities in C0..C4 on exit. */
@@ -330,7 +330,7 @@
 .irp i, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9
 	vmovdqa		LANE(\data, \i), ymm\i
 .endr
-	vmovdqa		T, ymmword ptr [rip + .LK1]
+	vmovdqa		T, ymmword ptr [rip + .LKDS]
 	vmovdqa		LANE(\data, 10), T
 	vpxor		C0, ymm0, ymm5
 	vpxor		C0, C0, T
@@ -481,6 +481,9 @@
 	.quad \rc, \rc, \rc, \rc
 	.endr
 .LK1:	.quad 1, 1, 1, 1
+#ifdef KT320
+.LKDS:	.quad KT_DS, KT_DS, KT_DS, KT_DS
+#endif
 .LK63:	.quad 0x8000000000000000, 0x8000000000000000, 0x8000000000000000, 0x8000000000000000
 .LROT8:	.byte 7, 0, 1, 2, 3, 4, 5, 6, 15, 8, 9, 10, 11, 12, 13, 14
 	.byte 7, 0, 1, 2, 3, 4, 5, 6, 15, 8, 9, 10, 11, 12, 13, 14

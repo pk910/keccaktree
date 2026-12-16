@@ -120,8 +120,9 @@ func keccaktree_hash*(output: pointer, input: pointer, count: uint64) {.
 func keccaktree_keccak256_generic*(output: pointer, input: pointer, count: uint64) {.
   keccaktreedecl.}
 
-# keccak320: the same sponge squeezed for 40 bytes, 80-byte nodes (two
-# 40-byte children) to 40-byte digests. Every kernel has a twin
+# keccak320: the Keccak sponge squeezed for 40 bytes (SHAKE256 with 40
+# bytes of output as built by default), 80-byte nodes (two 40-byte
+# children) to 40-byte digests. Every kernel has a twin
 # `keccaktree_keccak320_<name>` with the signature of its keccak256 one;
 # only the entry points are declared here.
 
@@ -139,6 +140,10 @@ func keccaktree_keccak320_generic*(output: pointer, input: pointer, count: uint6
 func keccaktree_keccak320_rate*(): cuint {.keccaktreedecl.}
   ## The rate in bytes of the keccak320 sponge the library was built with
   ## (136 or 120, `KT320_RATE` in src/keccak_variant.h).
+
+func keccaktree_keccak320_domain*(): cuint {.keccaktreedecl.}
+  ## The domain byte of the keccak320 sponge the library was built with
+  ## (0x1f SHAKE or 0x01 Keccak, `KT320_DS` in src/keccak_variant.h).
 
 when keccaktreeAsm and defined(amd64):
   # Undefined behavior on CPUs without the instructions; keccaktree_hash

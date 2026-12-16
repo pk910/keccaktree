@@ -253,7 +253,7 @@ static void keccak320_node(unsigned char *output, const unsigned char *input) {
         A7 = ld64(input + 56);
         A8 = ~ld64(input + 64);
         A9 = ld64(input + 72);
-        A10 = 0x0000000000000001ULL;
+        A10 = KT320_DS;
         A11 = A13 = A15 = 0;
         A12 = ~0ULL;
 #if KT320_RATE == 136

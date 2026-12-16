@@ -308,3 +308,7 @@ static void init_and_hash320(unsigned char* output, const unsigned char* input, 
 unsigned keccaktree_keccak320_rate(void) {
     return KT320_RATE;
 }
+
+unsigned keccaktree_keccak320_domain(void) {
+    return KT320_DS;
+}

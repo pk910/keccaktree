@@ -49,7 +49,10 @@ jobs:
           CGO_ENABLED=0 go test -count=1 .
       - name: Cross-CPU test matrix (qemu)
         run: |
-          docker run --rm -v "$PWD:/w" -w /w debian:trixie bash -euo pipefail -c '
+          # the modules setup-go restored and the native test completed:
+          # the container downloads none
+          docker run --rm -v "$PWD:/w" -v "$(go env GOMODCACHE):/root/go/pkg/mod" -w /w \
+            debian:trixie bash -euo pipefail -c '
             export DEBIAN_FRONTEND=noninteractive
             apt-get update -qq
             apt-get install -y -qq ca-certificates golang-go build-essential python3 \
