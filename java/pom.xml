@@ -49,6 +49,14 @@
       </resource>
     </resources>
     <plugins>
+      <!-- every plugin "mvn package" runs is pinned: an unpinned one takes
+           the default of the Maven that runs the build, and each Maven
+           version then needs other artifacts than the CI cache holds -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-resources-plugin</artifactId>
+        <version>3.3.1</version>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
