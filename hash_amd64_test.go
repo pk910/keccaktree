@@ -49,7 +49,10 @@ func TestSelectKernelTable(t *testing.T) {
 	}{
 		{"no BMI", x86CPU{avx2: true}, "generic"},
 		{"BMI only", x86CPU{bmi: true}, "x86_x1"},
-		{"Zen 3", x86CPU{bmi: true, avx2: true, amd: true, family: 0x19}, "avx2_x10"},
+		{"Zen 1, Zen 2", x86CPU{bmi: true, avx2: true, amd: true, family: 0x17}, "avx2_x5"},
+		{"Hygon", x86CPU{bmi: true, avx2: true, amd: true, family: 0x18}, "avx2_x5"},
+		{"Zen 3", x86CPU{bmi: true, avx2: true, amd: true, family: 0x19}, "avx2_x9"},
+		{"Zen 5, AVX-512 hidden", x86CPU{bmi: true, avx2: true, amd: true, family: 0x1a}, "avx2_x10"},
 		{"Haswell", x86CPU{bmi: true, avx2: true, intel: true, family: 6, model: 0x3c}, "avx2_x8"},
 		{"Alder Lake-N", x86CPU{bmi: true, avx2: true, intel: true, family: 6, rdpid: true, atom: true}, "avx2_x6"},
 		{"Raptor Lake", x86CPU{bmi: true, avx2: true, intel: true, family: 6, hybrid: true, rdpid: true}, "avx2_hybrid"},
@@ -60,7 +63,8 @@ func TestSelectKernelTable(t *testing.T) {
 		{"Zen 5", x86CPU{bmi: true, avx2: true, avx512: true, amd: true, family: 0x1a}, "avx512_x8d"},
 		{"Tiger Lake", x86CPU{bmi: true, avx2: true, avx512: true, intel: true, family: 6, model: 0x8c}, "avx512vl_x4"},
 		{"Ice Lake server", x86CPU{bmi: true, avx2: true, avx512: true, intel: true, family: 6, model: 0x6a}, "avx512_x8"},
-		{"Sapphire Rapids", x86CPU{bmi: true, avx2: true, avx512: true, fp16: true, intel: true, family: 6, model: 0x8f}, "avx512_x8d"},
+		{"Sapphire Rapids", x86CPU{bmi: true, avx2: true, avx512: true, intel: true, family: 6, model: 0x8f}, "avx512_x8"},
+		{"Granite Rapids", x86CPU{bmi: true, avx2: true, avx512: true, intel: true, family: 6, model: 0xad}, "avx512_x8"},
 	} {
 		got := "generic"
 		if id, ok := selectKernel(c.cpu); ok {

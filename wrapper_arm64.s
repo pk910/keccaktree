@@ -14,6 +14,8 @@
 #define KERNEL_SHA3_X2   3
 #define KERNEL_SHA3_X3   4
 #define KERNEL_SHA3_X3R  5
+#define KERNEL_SHA3_X3U  6
+#define KERNEL_SHA3_X3S  7
 
 TEXT ·KeccaktreeHash(SB), 0, $2048-24
 	MOVD output+0(FP), R0
@@ -26,6 +28,10 @@ TEXT ·KeccaktreeHash(SB), 0, $2048-24
 	BEQ   sha3x3
 	CMPW  $KERNEL_SHA3_X3R, R19
 	BEQ   sha3x3r
+	CMPW  $KERNEL_SHA3_X3U, R19
+	BEQ   sha3x3u
+	CMPW  $KERNEL_SHA3_X3S, R19
+	BEQ   sha3x3s
 	CMPW  $KERNEL_SHA3_X2, R19
 	BEQ   sha3x2
 	CMPW  $KERNEL_NEON_X3, R19
@@ -41,6 +47,14 @@ sha3x3:
 
 sha3x3r:
 	BL keccaktree_keccak256_sha3_x3r(SB)
+	B  epilog
+
+sha3x3u:
+	BL keccaktree_keccak256_sha3_x3u(SB)
+	B  epilog
+
+sha3x3s:
+	BL keccaktree_keccak256_sha3_x3s(SB)
 	B  epilog
 
 sha3x2:
@@ -71,6 +85,10 @@ TEXT ·KeccaktreeHash320(SB), 0, $2048-24
 	BEQ   sha3x3
 	CMPW  $KERNEL_SHA3_X3R, R19
 	BEQ   sha3x3r
+	CMPW  $KERNEL_SHA3_X3U, R19
+	BEQ   sha3x3u
+	CMPW  $KERNEL_SHA3_X3S, R19
+	BEQ   sha3x3s
 	CMPW  $KERNEL_SHA3_X2, R19
 	BEQ   sha3x2
 	CMPW  $KERNEL_NEON_X3, R19
@@ -86,6 +104,14 @@ sha3x3:
 
 sha3x3r:
 	BL keccaktree_keccak320_sha3_x3r(SB)
+	B  epilog
+
+sha3x3u:
+	BL keccaktree_keccak320_sha3_x3u(SB)
+	B  epilog
+
+sha3x3s:
+	BL keccaktree_keccak320_sha3_x3s(SB)
 	B  epilog
 
 sha3x2:

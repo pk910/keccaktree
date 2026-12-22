@@ -34,14 +34,17 @@ learns from CPUID leaf 1AH the first time it sees each CPU.
 |---|---|
 | AVX-512, AMD Zen 4 | `avx512_x9d` |
 | AVX-512, Intel Ice / Tiger / Rocket Lake client | `avx512vl_x4` |
-| AVX-512, Intel without AVX512-FP16 (Skylake-SP to Ice Lake server) | `avx512_x8` |
-| AVX-512, everything else (Zen 5, Sapphire Rapids and later) | `avx512_x8d` |
+| AVX-512, every other Intel core (Skylake-SP to Granite Rapids) | `avx512_x8` |
+| AVX-512, everything else (Zen 5) | `avx512_x8d` |
 | AVX2, P- and E-cores | `avx2_hybrid` (`avx2_x8` / `avx2_x6` per core) |
-| AVX2, AMD | `avx2_x10` |
+| AVX2, AMD Zen 3 (and Zen 4 with AVX-512 hidden) | `avx2_x9` |
+| AVX2, AMD Zen 5 with AVX-512 hidden | `avx2_x10` |
 | AVX2, Intel | `avx2_x8`, Atom cores `avx2_x6` |
-| AVX2, other vendors | `avx2_x5` (at most 12% behind the best kernel on Zen 3, Raptor Cove and Gracemont) |
+| AVX2, everything else (Zen 1, Zen 2, Hygon, other vendors) | `avx2_x5` (the fastest on Zen 1 and Zen 2; at most 14% behind the best kernel on Zen 3, Zen 5, Raptor Cove and Gracemont) |
 | BMI1 + BMI2 only | `x86_x1` |
-| FEAT_SHA3, Arm Ltd cores / Apple cores / others | `sha3_x3` / `sha3_x3r` / `sha3_x2` |
+| FEAT_SHA3, Neoverse V3, V3AE, Cortex-X4, X925 | `sha3_x3u` |
+| FEAT_SHA3, Neoverse V2, Cortex-X3 | `sha3_x3s` |
+| FEAT_SHA3, other Arm Ltd cores / Apple cores / others | `sha3_x3` / `sha3_x3r` / `sha3_x2` |
 | AArch64, Neoverse N1 and Cortex-A76 / others | `neon_x3` / `neon_x2` |
 | RISC-V | `rvv_zvkb` with Zvkb, `rvv` from VLEN 256 on, else `zbb_x1`, `rvv`, `rv64_x1` |
 
@@ -53,10 +56,10 @@ round and frame macros (`.inc`). The header of each file explains its design.
 | Platform | Kernels | ns per 64-byte chunk |
 |---|---|---|
 | x86-64 AVX-512 (F, VL, BW) + BMI2 | `avx512_x9d`, `avx512_x8d`, `avx512vl_x4d`: the D-form rounds, all 25 lanes in registers and 35 instead of 60 vpternlogq per round, for cores that run a ternlog on fresh operands at half rate or count macro-ops (Zen 4: x9d 43 ns, 1.17x avx512_x9; Zen 5: x8d 21 ns, 1.19x avx512_x8); `avx512_x9` (avx512_x8 plus one node in the integer registers), `avx512_x8` (Ice Lake: two 512-bit ports count ALU ops), `avx512vl_x4` (cores with one 512-bit port); four-round loop bodies | 21 (Zen 5), 43 (Zen 4), 42 (Ice Lake; hashtree avx512_x16: 18) |
-| x86-64 AVX2 (hybrid) | `avx2_x10`, `avx2_x9`, `avx2_x6`, `avx2_x5`: the AVX2 batches plus one or two nodes hashed in the integer registers (rorx, andn) in the gaps of the vector rounds; picked where the integer ALUs are separate from the vector pipes (Zen 3: x10, Gracemont: x6) | 67 (Zen 3; hashtree avx2_x8: 78, shani: 42) |
-| x86-64 AVX2 | `avx2_x8`, `avx2_x4`, `avx2_x2` (calls of 2 nodes from `avx2_x10`) | 81 (Zen 3, avx2_x8) |
+| x86-64 AVX2 (hybrid) | `avx2_x10`, `avx2_x9`, `avx2_x6`, `avx2_x5`: the AVX2 batches plus one or two nodes hashed in the integer registers (rorx, andn) in the gaps of the vector rounds; picked where the integer ALUs are separate from the vector pipes (Zen 1, Zen 2: x5, Zen 3: x9, Gracemont: x6) | 82 (Zen 3, avx2_x9), 116 (Zen 2, avx2_x5) |
+| x86-64 AVX2 | `avx2_x8`, `avx2_x4`, `avx2_x2` (calls of 2 nodes from `avx2_x10`) | 85 (Zen 3, avx2_x8) |
 | x86-64 | `x86_x1` (a single node in the integer registers; the single-node tail of every AVX-512 and AVX2 kernel) | 219 (Zen 3; hashtree shani: 44) |
-| AArch64 FEAT_SHA3 | `sha3_x3` (Neoverse), `sha3_x3r` (Apple), `sha3_x2` | 122 (Neoverse N2), 66 (Apple M1) |
+| AArch64 FEAT_SHA3 | `sha3_x3` (Neoverse N2, V1), `sha3_x3u` (Neoverse V3: every chi a BCAX), `sha3_x3s` (Neoverse V2: every chi a BIC + EOR), `sha3_x3r` (Apple), `sha3_x2` | 51 (Neoverse V3, Graviton5), 82 (Neoverse V3, Cobalt 200), 116 (Neoverse V2), 122 (Neoverse N2), 66 (Apple M1) |
 | AArch64 | `neon_x3` (Neoverse N1), `scalar_x1`, `neon_x2` | 216 (Neoverse N1; hashtree neon_x4: 257) |
 | RISC-V 64 | `rvv_zvkb`, `rvv`, `zbb_x1`, `rv64_x1` | not measured on hardware |
 | any | `generic` (portable C, lane-complemented rounds) | 220 (Zen 3), 350 (Neoverse N1) |

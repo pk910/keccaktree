@@ -31,6 +31,8 @@ const (
 	kernelSha3X2
 	kernelSha3X3
 	kernelSha3X3r
+	kernelSha3X3u
+	kernelSha3X3s
 )
 
 var kernelNames = [...]string{
@@ -40,6 +42,8 @@ var kernelNames = [...]string{
 	kernelSha3X2:   "sha3_x2",
 	kernelSha3X3:   "sha3_x3",
 	kernelSha3X3r:  "sha3_x3r",
+	kernelSha3X3u:  "sha3_x3u",
+	kernelSha3X3s:  "sha3_x3s",
 }
 
 // kernel is the one KeccaktreeHash calls, read by the wrapper.

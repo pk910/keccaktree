@@ -97,6 +97,10 @@ pub mod ffi {
         pub fn keccaktree_keccak320_sha3_x3(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_sha3_x3r(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak320_sha3_x3r(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak256_sha3_x3u(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_sha3_x3u(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak256_sha3_x3s(output: *mut u8, input: *const u8, count: u64);
+        pub fn keccaktree_keccak320_sha3_x3s(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak256_neon_x3(output: *mut u8, input: *const u8, count: u64);
         pub fn keccaktree_keccak320_neon_x3(output: *mut u8, input: *const u8, count: u64);
     }
@@ -268,6 +272,10 @@ pub enum Backend {
     Sha3X3,
     /// AArch64 SHA3 x2 interleaved with a ROR scalar node (Apple cores).
     Sha3X3r,
+    /// AArch64 SHA3 x3 with no chi output split into BIC + EOR (Neoverse V3).
+    Sha3X3u,
+    /// AArch64 SHA3 x3 with every chi output split into BIC + EOR (Neoverse V2).
+    Sha3X3s,
     /// AArch64 Advanced SIMD x2 interleaved with a lazy-rotation scalar node.
     NeonX3,
     /// RISC-V RV64 base scalar, 1 node.
@@ -293,7 +301,7 @@ impl fmt::Display for Unsupported {
 
 impl Backend {
     /// Every backend, in no particular order.
-    pub const ALL: [Backend; 25] = [
+    pub const ALL: [Backend; 27] = [
         Backend::Generic,
         Backend::Avx2X4,
         Backend::Avx2X8,
@@ -314,6 +322,8 @@ impl Backend {
         Backend::ScalarX1,
         Backend::Sha3X3,
         Backend::Sha3X3r,
+        Backend::Sha3X3u,
+        Backend::Sha3X3s,
         Backend::NeonX3,
         Backend::Rv64X1,
         Backend::ZbbX1,
@@ -345,6 +355,8 @@ impl Backend {
             Backend::ScalarX1 => "scalar_x1",
             Backend::Sha3X3 => "sha3_x3",
             Backend::Sha3X3r => "sha3_x3r",
+            Backend::Sha3X3u => "sha3_x3u",
+            Backend::Sha3X3s => "sha3_x3s",
             Backend::NeonX3 => "neon_x3",
             Backend::Rv64X1 => "rv64_x1",
             Backend::ZbbX1 => "zbb_x1",
@@ -396,6 +408,10 @@ impl Backend {
             Backend::Sha3X3 if arm::sha3() => Some(ffi::keccaktree_keccak256_sha3_x3),
             #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
             Backend::Sha3X3r if arm::sha3() => Some(ffi::keccaktree_keccak256_sha3_x3r),
+            #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
+            Backend::Sha3X3u if arm::sha3() => Some(ffi::keccaktree_keccak256_sha3_x3u),
+            #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
+            Backend::Sha3X3s if arm::sha3() => Some(ffi::keccaktree_keccak256_sha3_x3s),
             #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
             Backend::NeonX3 => Some(ffi::keccaktree_keccak256_neon_x3),
             #[cfg(all(keccaktree_asm, target_arch = "riscv64"))]
@@ -455,6 +471,10 @@ impl Backend {
             Backend::Sha3X3 if arm::sha3() => Some(ffi::keccaktree_keccak320_sha3_x3),
             #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
             Backend::Sha3X3r if arm::sha3() => Some(ffi::keccaktree_keccak320_sha3_x3r),
+            #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
+            Backend::Sha3X3u if arm::sha3() => Some(ffi::keccaktree_keccak320_sha3_x3u),
+            #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
+            Backend::Sha3X3s if arm::sha3() => Some(ffi::keccaktree_keccak320_sha3_x3s),
             #[cfg(all(keccaktree_asm, target_arch = "aarch64"))]
             Backend::NeonX3 => Some(ffi::keccaktree_keccak320_neon_x3),
             #[cfg(all(keccaktree_asm, target_arch = "riscv64"))]

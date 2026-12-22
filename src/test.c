@@ -248,6 +248,8 @@ int main(void) {
         test_backend("sha3_x2", sha3_x2);
         test_backend("sha3_x3", sha3_x3);
         test_backend("sha3_x3r", sha3_x3r);
+        test_backend("sha3_x3u", sha3_x3u);
+        test_backend("sha3_x3s", sha3_x3s);
     } else {
         printf("  %-48s [ skipped, set KT_TEST_SHA3=1 on FEAT_SHA3 CPUs ]\n", "sha3_*");
     }

@@ -83,6 +83,11 @@ void keccaktree_keccak256_neon_x3(unsigned char* output, const unsigned char* in
 /* sha3_x2 interleaved with a plain-rotation scalar node (cores where a
  * shifted operand costs extra) */
 void keccaktree_keccak256_sha3_x3r(unsigned char* output, const unsigned char* input, uint64_t count);
+/* sha3_x3 with no chi output split into BIC + EOR (cores with more than
+ * one vector pipe for SHA3 instructions: Neoverse V3), and with all of
+ * them split (one such pipe out of four: Neoverse V2) */
+void keccaktree_keccak256_sha3_x3u(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak256_sha3_x3s(unsigned char* output, const unsigned char* input, uint64_t count);
 
 #endif
 
@@ -148,6 +153,8 @@ void keccaktree_keccak320_scalar_x1(unsigned char* output, const unsigned char* 
 void keccaktree_keccak320_sha3_x3(unsigned char* output, const unsigned char* input, uint64_t count);
 void keccaktree_keccak320_neon_x3(unsigned char* output, const unsigned char* input, uint64_t count);
 void keccaktree_keccak320_sha3_x3r(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_sha3_x3u(unsigned char* output, const unsigned char* input, uint64_t count);
+void keccaktree_keccak320_sha3_x3s(unsigned char* output, const unsigned char* input, uint64_t count);
 #endif
 #if defined(__riscv) && __riscv_xlen == 64
 void keccaktree_keccak320_rv64_x1(unsigned char* output, const unsigned char* input, uint64_t count);

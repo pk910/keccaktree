@@ -83,6 +83,8 @@ static const kernel kernels[] = {
     {"sha3_x2", keccaktree_keccak256_sha3_x2},
     {"sha3_x3", keccaktree_keccak256_sha3_x3},
     {"sha3_x3r", keccaktree_keccak256_sha3_x3r},
+    {"sha3_x3u", keccaktree_keccak256_sha3_x3u},
+    {"sha3_x3s", keccaktree_keccak256_sha3_x3s},
 #endif
 #if defined(__riscv) && __riscv_xlen == 64
     {"rv64_x1", keccaktree_keccak256_rv64_x1},
