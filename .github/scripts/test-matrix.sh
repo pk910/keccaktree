@@ -75,7 +75,8 @@ build riscv64 riscv64-linux-gnu-gcc
 echo "=== matrix ==="
 run amd64 qemu-x86_64  'qemu64'     generic
 run amd64 qemu-x86_64  'Haswell'    avx2_x8
-run amd64 qemu-x86_64  'EPYC'       avx2_x10
+run amd64 qemu-x86_64  'EPYC'       avx2_x5
+run amd64 qemu-x86_64  'EPYC-Milan' avx2_x9
 run amd64 qemu-x86_64  'Haswell,avx2=off' x86_x1
 run amd64 qemu-x86_64  'Haswell,bmi1=off,bmi2=off' generic
 run amd64-nocgo qemu-x86_64 'qemu64'  generic
