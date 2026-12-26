@@ -53,31 +53,61 @@ else:
 
     when defined(amd64):
       {.compile(asmDir & "keccak256_avx512_x8.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx512_x8.S", asmFlags).}
       {.compile(asmDir & "keccak256_avx512vl_x4.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx512vl_x4.S", asmFlags).}
       {.compile(asmDir & "keccak256_avx512_x9.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx512_x9.S", asmFlags).}
       {.compile(asmDir & "keccak256_avx512vl_x4d.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx512vl_x4d.S", asmFlags).}
       {.compile(asmDir & "keccak256_avx512_x8d.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx512_x8d.S", asmFlags).}
       {.compile(asmDir & "keccak256_avx512_x9d.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx512_x9d.S", asmFlags).}
       {.compile(asmDir & "keccak256_avx2_x8.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx2_x8.S", asmFlags).}
       {.compile(asmDir & "keccak256_avx2_x4.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx2_x4.S", asmFlags).}
       {.compile(asmDir & "keccak256_avx2_x9.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx2_x9.S", asmFlags).}
       {.compile(asmDir & "keccak256_avx2_x10.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx2_x10.S", asmFlags).}
       {.compile(asmDir & "keccak256_avx2_x5.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx2_x5.S", asmFlags).}
       {.compile(asmDir & "keccak256_avx2_x6.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx2_x6.S", asmFlags).}
       {.compile(asmDir & "keccak256_avx2_x2.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx2_x2.S", asmFlags).}
+      {.compile(asmDir & "keccak256_avx2_hybrid.S", asmFlags).}
+      {.compile(asmDir & "keccak320_avx2_hybrid.S", asmFlags).}
       {.compile(asmDir & "keccak256_x86_x1.S", asmFlags).}
+      {.compile(asmDir & "keccak320_x86_x1.S", asmFlags).}
     elif defined(arm64):
       {.compile(asmDir & "keccak256_neon_x2.S", asmFlags).}
+      {.compile(asmDir & "keccak320_neon_x2.S", asmFlags).}
       {.compile(asmDir & "keccak256_neon_x3.S", asmFlags).}
+      {.compile(asmDir & "keccak320_neon_x3.S", asmFlags).}
       {.compile(asmDir & "keccak256_sha3_x2.S", asmFlags).}
+      {.compile(asmDir & "keccak320_sha3_x2.S", asmFlags).}
       {.compile(asmDir & "keccak256_scalar_x1.S", asmFlags).}
+      {.compile(asmDir & "keccak320_scalar_x1.S", asmFlags).}
       {.compile(asmDir & "keccak256_sha3_x3.S", asmFlags).}
+      {.compile(asmDir & "keccak320_sha3_x3.S", asmFlags).}
       {.compile(asmDir & "keccak256_sha3_x3r.S", asmFlags).}
+      {.compile(asmDir & "keccak320_sha3_x3r.S", asmFlags).}
+      {.compile(asmDir & "keccak256_sha3_x3u.S", asmFlags).}
+      {.compile(asmDir & "keccak320_sha3_x3u.S", asmFlags).}
+      {.compile(asmDir & "keccak256_sha3_x3s.S", asmFlags).}
+      {.compile(asmDir & "keccak320_sha3_x3s.S", asmFlags).}
     elif defined(riscv64):
       {.compile(asmDir & "keccak256_rv64_x1.S", asmFlags).}
+      {.compile(asmDir & "keccak320_rv64_x1.S", asmFlags).}
       {.compile(asmDir & "keccak256_zbb_x1.S", asmFlags).}
+      {.compile(asmDir & "keccak320_zbb_x1.S", asmFlags).}
       {.compile(asmDir & "keccak256_rvv.S", asmFlags).}
+      {.compile(asmDir & "keccak320_rvv.S", asmFlags).}
       {.compile(asmDir & "keccak256_rvv_zvkb.S", asmFlags).}
+      {.compile(asmDir & "keccak320_rvv_zvkb.S", asmFlags).}
 
 type KeccaktreeHashFcn* = proc(output: pointer, input: pointer, count: uint64) {.
   cdecl, noSideEffect, gcsafe, raises: [].}
@@ -93,6 +123,31 @@ func keccaktree_hash*(output: pointer, input: pointer, count: uint64) {.
 
 func keccaktree_keccak256_generic*(output: pointer, input: pointer, count: uint64) {.
   keccaktreedecl.}
+
+# keccak320: the Keccak sponge squeezed for 40 bytes (SHAKE256 with 40
+# bytes of output as built by default), 80-byte nodes (two 40-byte
+# children) to 40-byte digests. Every kernel has a twin
+# `keccaktree_keccak320_<name>` with the signature of its keccak256 one;
+# only the entry points are declared here.
+
+proc keccaktree_init320*(override: KeccaktreeHashFcn) {.keccaktreedecl.}
+  ## Selects the keccak320 kernel, or detects it from the CPU when `nil`.
+
+func keccaktree_hash320*(output: pointer, input: pointer, count: uint64) {.
+  keccaktreedecl.}
+  ## Hashes `count` 80-byte nodes from `input` into `count` 40-byte digests
+  ## in `output`. `output` may alias `input`.
+
+func keccaktree_keccak320_generic*(output: pointer, input: pointer, count: uint64) {.
+  keccaktreedecl.}
+
+func keccaktree_keccak320_rate*(): cuint {.keccaktreedecl.}
+  ## The rate in bytes of the keccak320 sponge the library was built with
+  ## (136 or 120, `KT320_RATE` in src/keccak_variant.h).
+
+func keccaktree_keccak320_domain*(): cuint {.keccaktreedecl.}
+  ## The domain byte of the keccak320 sponge the library was built with
+  ## (0x1f SHAKE or 0x01 Keccak, `KT320_DS` in src/keccak_variant.h).
 
 when keccaktreeAsm and defined(amd64):
   # Undefined behavior on CPUs without the instructions; keccaktree_hash
@@ -111,17 +166,12 @@ when keccaktreeAsm and defined(amd64):
     keccaktreedecl.}
   func keccaktree_keccak256_avx2_x10*(output: pointer, input: pointer, count: uint64) {.
     keccaktreedecl.}
-  # the AVX2 kernels' tails: lane pairs for 2 remaining nodes (when
-  # keccaktree_avx2_small_tail(2) enables them, as detection does where
-  # they win), one node in the integer registers (BMI1 + BMI2)
+  # lane pairs (avx2_x10 hands calls of 2 nodes to them) and one node in
+  # the integer registers (BMI1 + BMI2), the AVX2 kernels' single-node tail
   func keccaktree_keccak256_avx2_x2*(output: pointer, input: pointer, count: uint64) {.
     keccaktreedecl.}
   func keccaktree_keccak256_x86_x1*(output: pointer, input: pointer, count: uint64) {.
     keccaktreedecl.}
-  proc keccaktree_avx2_small_tail*(max: uint64) {.keccaktreedecl.}
-  # 5..max remaining nodes of avx2_x10/x9 go to avx2_x5 (4..9), the rest run
-  # as a padded batch; detection times both and sets it
-  proc keccaktree_avx2_x10_mid_tail*(max: uint64) {.keccaktreedecl.}
   func keccaktree_keccak256_avx512vl_x4*(output: pointer, input: pointer, count: uint64) {.
     keccaktreedecl.}
   func keccaktree_keccak256_avx512_x8*(output: pointer, input: pointer, count: uint64) {.
@@ -152,6 +202,10 @@ when keccaktreeAsm and defined(arm64):
   func keccaktree_keccak256_sha3_x3*(output: pointer, input: pointer, count: uint64) {.
     keccaktreedecl.}
   func keccaktree_keccak256_sha3_x3r*(output: pointer, input: pointer, count: uint64) {.
+    keccaktreedecl.}
+  func keccaktree_keccak256_sha3_x3u*(output: pointer, input: pointer, count: uint64) {.
+    keccaktreedecl.}
+  func keccaktree_keccak256_sha3_x3s*(output: pointer, input: pointer, count: uint64) {.
     keccaktreedecl.}
 
 when keccaktreeAsm and defined(riscv64):

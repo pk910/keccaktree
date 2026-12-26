@@ -3,7 +3,7 @@ name = "keccaktree"
 version = "0.1.0"
 authors = ["pk910"]
 edition = "2021"
-description = "Batched keccak256 for Merkle trees, a drop-in for hashtree (hand-written AVX-512/AVX2/NEON/SHA3 kernels)"
+description = "Batched keccak256 and keccak320 for Merkle trees, a drop-in for hashtree (hand-written AVX-512/AVX2/NEON/SHA3 kernels)"
 repository = "https://github.com/pk910/keccaktree"
 license = "MIT"
 keywords = ["keccak", "keccak256", "merkle", "hash", "ethereum"]
@@ -17,6 +17,7 @@ include = [
     "src/keccaktree.c",
     "src/keccak256_generic.c",
     "src/keccaktree.h",
+    "src/keccak_variant.h",
     "src/*.S",
     "src/*.inc",
     "lib/*/libkeccaktree.a",

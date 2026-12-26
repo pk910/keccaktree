@@ -13,8 +13,8 @@
 use std::env;
 use std::path::{Path, PathBuf};
 
-const X86_64_KERNELS: &[&str] = &["avx512_x8", "avx512vl_x4", "avx512_x9", "avx512_x8d", "avx512vl_x4d", "avx512_x9d", "avx2_x8", "avx2_x4", "avx2_x9", "avx2_x10", "avx2_x5", "avx2_x6", "avx2_x2", "x86_x1"];
-const AARCH64_KERNELS: &[&str] = &["neon_x2", "sha3_x2", "scalar_x1", "sha3_x3", "sha3_x3r", "neon_x3"];
+const X86_64_KERNELS: &[&str] = &["avx512_x8", "avx512vl_x4", "avx512_x9", "avx512_x8d", "avx512vl_x4d", "avx512_x9d", "avx2_x8", "avx2_x4", "avx2_x9", "avx2_x10", "avx2_x5", "avx2_x6", "avx2_x2", "avx2_hybrid", "x86_x1"];
+const AARCH64_KERNELS: &[&str] = &["neon_x2", "sha3_x2", "scalar_x1", "sha3_x3", "sha3_x3r", "sha3_x3u", "sha3_x3s", "neon_x3"];
 // keccaktree.c dispatches to these on riscv64, so they are always needed there
 const RISCV64_KERNELS: &[&str] = &["rv64_x1", "zbb_x1", "rvv", "rvv_zvkb"];
 
@@ -67,8 +67,11 @@ fn main() {
     if !kernels.is_empty() {
         println!("cargo:rustc-cfg=keccaktree_asm");
     }
+    // every kernel is assembled twice, as in src/Makefile: keccak256_<k>.S,
+    // and keccak320_<k>.S, which includes it as its keccak320 twin
     for k in kernels {
         build.file(src.join(format!("keccak256_{}.S", k)));
+        build.file(src.join(format!("keccak320_{}.S", k)));
     }
     if os == "windows" && build.get_compiler().is_like_gnu() {
         // same as src/Makefile: gcc on Windows does not realign the stack for

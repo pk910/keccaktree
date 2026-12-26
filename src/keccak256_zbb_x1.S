@@ -14,7 +14,7 @@
 
 	.option		push
 	.option		arch, +zbb
-	KECCAK_X1	keccaktree_keccak256_zbb_x1
+	KECCAK_X1	KT_FN(zbb_x1)
 	.option		pop
 
 	KECCAK_RC

@@ -49,10 +49,13 @@ jobs:
           CGO_ENABLED=0 go test -count=1 .
       - name: Cross-CPU test matrix (qemu)
         run: |
-          docker run --rm -v "$PWD:/w" -w /w debian:trixie bash -euo pipefail -c '
+          # the modules setup-go restored and the native test completed:
+          # the container downloads none
+          docker run --rm -v "$PWD:/w" -v "$(go env GOMODCACHE):/root/go/pkg/mod" -w /w \
+            debian:trixie bash -euo pipefail -c '
             export DEBIAN_FRONTEND=noninteractive
             apt-get update -qq
-            apt-get install -y -qq ca-certificates golang-go build-essential \
+            apt-get install -y -qq ca-certificates golang-go build-essential python3 \
               gcc-aarch64-linux-gnu gcc-riscv64-linux-gnu qemu-user-static >/dev/null
             bash .github/scripts/test-matrix.sh
           '
@@ -76,7 +79,7 @@ jobs:
         run: cp dl-darwin/libkeccaktree.a lib/darwin_arm64/
       - name: Test (the macos-15 runner has FEAT_SHA3)
         env:
-          KECCAKTREE_EXPECT_PATH: sha3_x3r|sha3_x3|sha3_x2
+          KECCAKTREE_EXPECT_PATH: sha3_x3r
         run: go test -v -count=1 .
 
   test-windows:

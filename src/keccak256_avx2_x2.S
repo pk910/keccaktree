@@ -5,8 +5,8 @@
  * keccak256 (Ethereum, pad 0x01) of count 64-byte nodes, 2 at a time with
  * the lane-pair rounds of keccak256_avx2_pair.inc: for 2 nodes a padded
  * 4-node batch of keccak256_avx2_x4 does the vector work of 4 nodes, this
- * does about 80% of it; a single node goes to the scalar code. Meant as
- * the remainder path of the 4- and 8-node kernels (counts 2, 6).
+ * does about 80% of it; a single node goes to the scalar code. avx2_x10
+ * hands calls of two nodes here (Zen 3: 1.08x the padded batch).
  *
  * Registers: ymm0..15; rcx, rsi here and the frame's r9..r11.
  */
@@ -16,7 +16,7 @@
 #define NODES		2
 #define VBYTES		32
 #define SLOTS		(30*32)			/* the two state buffers */
-#define SMALL_TAIL	keccaktree_keccak256_x86_x1
+#define SMALL_TAIL	KT_FN(x86_x1)
 #define SMALL_TAIL_MAX	1
 #include "keccak256_x86_frame.inc"
 
@@ -46,7 +46,7 @@
 	OUTPUT		BOUT
 	ret
 
-	FUNCTION keccaktree_keccak256_avx2_x2
+	FUNCTION KT_FN(avx2_x2)
 	PAIR_RODATA
 
 #if defined(__ELF__)

@@ -42,6 +42,7 @@ static int cpu_supports(const char* name) {
         return __builtin_cpu_supports("avx2") && __builtin_cpu_supports("bmi") && __builtin_cpu_supports("bmi2");
     if (!strncmp(name, "avx512", 6))
         return __builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512vl") &&
+               __builtin_cpu_supports("avx512bw") &&
                __builtin_cpu_supports("bmi") && __builtin_cpu_supports("bmi2");
 #elif defined(__aarch64__) && defined(__APPLE__)
     if (!strncmp(name, "sha3_", 5))
@@ -82,6 +83,8 @@ static const kernel kernels[] = {
     {"sha3_x2", keccaktree_keccak256_sha3_x2},
     {"sha3_x3", keccaktree_keccak256_sha3_x3},
     {"sha3_x3r", keccaktree_keccak256_sha3_x3r},
+    {"sha3_x3u", keccaktree_keccak256_sha3_x3u},
+    {"sha3_x3s", keccaktree_keccak256_sha3_x3s},
 #endif
 #if defined(__riscv) && __riscv_xlen == 64
     {"rv64_x1", keccaktree_keccak256_rv64_x1},

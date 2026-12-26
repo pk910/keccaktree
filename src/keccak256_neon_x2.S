@@ -12,7 +12,11 @@
 #ifdef __aarch64__
 #include "keccak256_arm_frame.inc"
 #include "keccak256_neon.inc"
+#ifdef KT320
+#define VSPILL		112
+#else
 #define VSPILL		96
+#endif
 #include "keccak256_asimd.inc"
 
 /* rounds 0..23: lanes of the input in v0..v7 (LOAD_X2), the digests in
@@ -44,7 +48,7 @@
 	LAST_ROUND	22, 9, 23, 13, 25, 22, 26, 9, 23, 13, 27, 16, 4, 14, 19, 21, 15, 8, 18, 10, 24, 17, 28, 30, 29, 20, 7, 3, 5, 0, 1, 2, 6, 11, 12, 31
 .endm
 
-	X2_FUNCTION keccaktree_keccak256_neon_x2
+	X2_FUNCTION KT_FN(neon_x2)
 	ASIMD_TABLES
 	GNU_STACK_NOTE
 #endif

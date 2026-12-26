@@ -36,12 +36,12 @@
 #define NODES		8
 #define VBYTES		32
 #define SLOTS		(110*32)		/* 4 state buffers, 2 parity rows */
-#define SMALL_TAIL_X1	keccaktree_keccak256_x86_x1
-#define SMALL_TAIL	keccaktree_keccak256_avx2_x4
+#define SMALL_TAIL_X1	KT_FN(x86_x1)
+#define SMALL_TAIL	KT_FN(avx2_x4)
 #define SMALL_TAIL_MAX	7
-#define SMALL_TAIL_MID	keccaktree_keccak256_avx2_x5
+#define SMALL_TAIL_MID	KT_FN(avx2_x5)
 #define SMALL_TAIL_MID_MASK	(1 << 5)
-#define ENTRY_ALT	keccaktree_keccak256_avx2_x5
+#define ENTRY_ALT	KT_FN(avx2_x5)
 #define ENTRY_ALT_MASK	((1 << 5) | (1 << 6))
 #include "keccak256_x86_frame.inc"
 
@@ -65,7 +65,7 @@
 	LOAD		BIN
 	ROUND0		SA1, SA0
 	STORE_C		PA
-	LOAD		BIN+4*64
+	LOAD		BIN+4*KT_NODE_IN
 	ROUND0		SB1, SB0
 	STORE_C		PB
 	THETA		PA
@@ -90,10 +90,10 @@
 	OUTPUT		BOUT
 	THETA		PB
 	ROUND23		SB0, 32, D
-	OUTPUT		BOUT+4*32
+	OUTPUT		BOUT+4*KT_NODE_OUT
 	ret
 
-	FUNCTION keccaktree_keccak256_avx2_x8
+	FUNCTION KT_FN(avx2_x8)
 	AVX2_RODATA
 
 #if defined(__ELF__)

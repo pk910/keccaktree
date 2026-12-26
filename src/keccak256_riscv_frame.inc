@@ -7,6 +7,8 @@
  * are never touched (gp may be used for linker relaxation, tp is the
  * thread pointer). v0..v31 and vtype/vl are caller-saved.
  */
+#include "keccak_variant.h"
+
 .macro FUNCTION name
 .text
 .p2align 2

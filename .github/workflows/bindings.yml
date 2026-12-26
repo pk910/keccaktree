@@ -7,12 +7,20 @@ name: Bindings
 #   targets without a library).
 # - Java links the library into a JNI library per platform; the last job
 #   packages all five into one jar.
+#
+# Dependencies (Maven artifacts, crates, the riscv64 JDK image) are kept in
+# the Actions cache so that a run does not fetch them again: Maven Central
+# answers the runners with HTTP 429 often enough to fail jobs. A cache is
+# dropped after 7 days without a run and pull requests can only read those
+# of main, hence the scheduled run on main.
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "23 4 */5 * *"
   workflow_dispatch: {}
 
 jobs:
@@ -32,6 +40,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Cache crates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          # no Cargo.lock in the repository: cargo takes the newest versions,
+          # so every run saves what it ended up with and the next starts there
+          key: cargo-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}
+          restore-keys: cargo-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.toml') }}-
       - name: Test
         run: cargo test --release ${{ matrix.features }} -- --nocapture
       - name: Example
@@ -52,6 +70,16 @@ jobs:
           install: >-
             mingw-w64-x86_64-gcc
             mingw-w64-x86_64-rust
+      - name: Cache crates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          # no Cargo.lock in the repository: cargo takes the newest versions,
+          # so every run saves what it ended up with and the next starts there
+          key: cargo-msys2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}
+          restore-keys: cargo-msys2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.toml') }}-
       - name: Test
         run: cargo test --release -- --nocapture
 
@@ -96,7 +124,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: maven
+      - name: Cache Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-native-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('java/pom.xml') }}
       - uses: msys2/setup-msys2@v2
         if: runner.os == 'Windows'
         with:
@@ -144,6 +176,16 @@ jobs:
           curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --target riscv64gc-unknown-linux-gnu
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - uses: actions/checkout@v4
+      - name: Cache crates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+          # no Cargo.lock in the repository: cargo takes the newest versions,
+          # so every run saves what it ended up with and the next starts there
+          key: cargo-riscv64-${{ hashFiles('Cargo.toml') }}-${{ github.run_id }}
+          restore-keys: cargo-riscv64-${{ hashFiles('Cargo.toml') }}-
       - name: Test (prebuilt lib and from source, several CPUs)
         run: |
           for cpu in rv64,zbb=false rv64,v=true,vlen=128 rv64,v=true,vlen=256,zvkb=true; do
@@ -199,13 +241,35 @@ jobs:
       - uses: docker/setup-qemu-action@v3
         with:
           platforms: riscv64
+      - name: Cache riscv64 JDK image
+        id: jdk-image
+        uses: actions/cache@v4
+        with:
+          path: ~/java-riscv64.tar.zst
+          key: java-riscv64-image-${{ hashFiles('.github/docker/java-riscv64.Dockerfile') }}
+      - name: Build riscv64 JDK image
+        if: steps.jdk-image.outputs.cache-hit != 'true'
+        run: |
+          docker build --platform linux/riscv64 -t keccaktree-java-riscv64 \
+            -f .github/docker/java-riscv64.Dockerfile .github/docker
+          docker save keccaktree-java-riscv64 | zstd -T0 -q -o ~/java-riscv64.tar.zst
+      - name: Load riscv64 JDK image
+        if: steps.jdk-image.outputs.cache-hit == 'true'
+        run: zstd -dc ~/java-riscv64.tar.zst | docker load
+      - name: Cache Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-riscv64-${{ hashFiles('java/pom.xml') }}
       - name: Test on a riscv64 JDK
         run: |
-          docker run --rm --platform linux/riscv64 -v "$PWD:/w" -w /w/java debian:trixie bash -euo pipefail -c '
-            apt-get update -qq
-            apt-get install -y -qq openjdk-21-jdk-headless maven >/dev/null
+          mkdir -p ~/.m2/repository
+          docker run --rm --platform linux/riscv64 -v "$PWD:/w" -v "$HOME/.m2:/root/.m2" -w /w/java \
+            keccaktree-java-riscv64 bash -euo pipefail -c '
             mvn -B -q test
             cat target/surefire-reports/*.txt
+            # the runner user has to read these for the cache and the artifact
+            chmod -R a+rX /root/.m2 target
           '
       - uses: actions/upload-artifact@v4
         with:
@@ -223,7 +287,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: maven
+      - name: Cache Maven repository
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: maven-jar-${{ hashFiles('java/pom.xml') }}
       - uses: actions/download-artifact@v4
         with:
           pattern: keccaktree-jni-*

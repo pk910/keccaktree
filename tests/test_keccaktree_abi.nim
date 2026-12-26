@@ -144,6 +144,8 @@ proc kernels(): seq[Kernel] =
     result.add (name: "sha3_x2", fn: KeccaktreeHashFcn(keccaktree_keccak256_sha3_x2), feature: 3)
     result.add (name: "sha3_x3", fn: KeccaktreeHashFcn(keccaktree_keccak256_sha3_x3), feature: 3)
     result.add (name: "sha3_x3r", fn: KeccaktreeHashFcn(keccaktree_keccak256_sha3_x3r), feature: 3)
+    result.add (name: "sha3_x3u", fn: KeccaktreeHashFcn(keccaktree_keccak256_sha3_x3u), feature: 3)
+    result.add (name: "sha3_x3s", fn: KeccaktreeHashFcn(keccaktree_keccak256_sha3_x3s), feature: 3)
   when keccaktreeAsm and defined(riscv64):
     result.add (name: "rv64_x1", fn: KeccaktreeHashFcn(keccaktree_keccak256_rv64_x1), feature: 0)
     result.add (name: "zbb_x1", fn: KeccaktreeHashFcn(keccaktree_keccak256_zbb_x1), feature: 4)
