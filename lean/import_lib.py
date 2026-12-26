@@ -53,6 +53,9 @@ _add(ARM, [('scalar_x1', 'ScalarX1'), ('sha3_x2', 'Sha3X2'), ('neon_x2', 'NeonX2
            ('sha3_x3r', 'Sha3X3r'), ('sha3_x3u', 'Sha3X3u'), ('sha3_x3s', 'Sha3X3s'), ('neon_x3', 'NeonX3')])
 _add(RV, [('rv64_x1', 'Rv64X1'), ('zbb_x1', 'ZbbX1'), ('rvv', 'Rvv'), ('rvv_zvkb', 'RvvZvkb')])
 
+# shipped kernels the instruction model cannot express
+NOT_MODELLED = {'avx2_hybrid': 'rdpid, cpuid and a writable byte table (per-core dispatcher that tail-calls avx2_x8 / avx2_x6)'}
+
 CLASSES = {'x86': asm2lean.X86, 'arm': asm2lean.Arm, 'riscv': asm2lean.Riscv}
 
 
@@ -171,12 +174,24 @@ def main(argv):
             return 0
         bad = 0
         if argv[1] == 'manifest':
-            with open(os.path.join(libdir, 'SOURCE_COMMIT')) as f:
-                print('# kernel objects of the shipped libraries (lib/, built by CI from %s) and the Lean programs' % f.read().strip())
+            print('# kernel objects of the shipped libraries (lib/<platform>/libkeccaktree.a, identified by their sha256;')
+            print('# lib/ at a commit is the build of src/ at that commit: .github/scripts/build-libs.sh --check) and the Lean programs')
             print('# regenerate: python3 lean/import_lib.py manifest > results/objects.txt ; check: python3 lean/import_lib.py check')
             for p in sorted({KERNELS[k][0] for k in names}):
-                print('archive %s lib/%s/libkeccaktree.a sha256 %s' % (p, p, sha256(ar.archive(p))))
+                with open(ar.archive(p) + '.sha256') as f:
+                    committed = f.read().split()[0]
+                actual = sha256(ar.archive(p))
+                if committed != actual:
+                    bad += 1
+                with open(ar.archive(p) + '.buildinfo') as f:
+                    info = ' | '.join(ln.strip() for ln in f if ln.strip())
+                print('archive %s lib/%s/libkeccaktree.a sha256 %s%s\n        buildinfo: %s' % (
+                    p, p, actual, '' if committed == actual else ' (MISMATCH with .sha256 %s)' % committed, info))
         for k, platform, stem, osha, path, cls, pad in rows(ar, names):
+            if k in NOT_MODELLED and cls.startswith('UNTRANSLATABLE'):
+                # shipped, but outside the machine model: there is no program and no proof (reported, not a failure)
+                print('%-14s NOT MODELLED, NOT VERIFIED: %s/%s.o%s' % (k, platform, stem, ': ' + NOT_MODELLED[k] if argv[1] == 'manifest' else ''))
+                continue
             ok = cls in ('exact', 'padding')
             bad += not ok
             if argv[1] == 'manifest':
