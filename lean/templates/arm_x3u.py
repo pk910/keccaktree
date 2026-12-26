@@ -272,14 +272,18 @@ theorem pair_tail (T : State (BitVec 64)) (r : Int) (hh : T.halted = false) (hpc
     rw [show prog.getD V1.pc .nop = .tailcall "{TSYM}" by rw [hpcV1]; exact prog_tail,
       Arm.exec_tailcall_eq rodata V1 _ hhV1, if_neg hr]
 
+/-- The steps from the epilogue to the end of the call: the restores and `cbz`, then `ret` or the
+three instructions of the pair tail. -/
+def exitSteps (c : Nat) : Nat := {XLEN + 1} + (if (c : Int) - 3 * (c / 3) = 0 then 1 else 3)
+
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
 /-- **The epilogue**: the `ldp` restores, then `cbz x2`: `ret` (no node left) or the pair tail with the
 pointers advanced past the batches and `sp` restored. -/
 theorem epilogue (off c : Nat) (input : Int → BitVec 64) (S0 : State (BitVec 64)) (hb : 64 * (off + c) ≤ 2 ^ 54) (hc : 3 ≤ c)
     (U : State (BitVec 64)) (hX : ExitAt off c input S0 (off + 3 * (c / 3 - 1)) U) :
-    Outcome off c input S0
-      (Arm.isa.run rodata prog ({XLEN + 1} + (if (c : Int) - 3 * (c / 3) = 0 then 1 else 3)) U) := by
+    Outcome off c input S0 (Arm.isa.run rodata prog (exitSteps c) U) := by
+  unfold exitSteps
   obtain ⟨hcut, hok, hcnt, hin, hpre, hdig⟩ := hX
   have hb' : 64 * (off + c) ≤ 18014398509481984 := by
     have : (2 : Nat) ^ 54 = 18014398509481984 := rfl
@@ -500,8 +504,8 @@ theorem all (off c : Nat) (input : Int → BitVec 64) (S : State (BitVec 64))
     have hl := loop off c input S hb (c / 3 - 1) 0 T1 (by omega) hH
     rw [show c / 3 - 1 + 1 = c / 3 by omega] at hl
     have he := epilogue off c input S hb (by omega) _ hl
-    have hsteps : steps c = 2 + GenSE1.segLen + {IT} * (c / 3) +
-        ({XLEN + 1} + (if (c : Int) - 3 * (c / 3) = 0 then 1 else 3)) := by
+    have hsteps : steps c = 2 + GenSE1.segLen + {IT} * (c / 3) + exitSteps c := by
+      unfold exitSteps
       by_cases h3 : c % 3 = 0
       · rw [if_pos (by omega)]; simp only [steps, hc3, ↓reduceIte, hl1, h3]; omega
       · rw [if_neg (by omega)]; simp only [steps, hc3, ↓reduceIte, hl1, h3]; omega
