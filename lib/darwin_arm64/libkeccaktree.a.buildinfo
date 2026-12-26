@@ -1,1 +1,2 @@
-Apple clang version 17.0.0 (clang-1700.0.13.5)
+Debian clang version 19.1.7 (3+b1) -target arm64-apple-macos11.0 -ffreestanding, llvm-ar
+CFLAGS: -O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=. -mcpu=apple-m1

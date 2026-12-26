@@ -1,11 +1,17 @@
 name: Build & Test
 
-# Builds the per-platform static libs from src/ and runs the full test suite
-# against the freshly built artifacts, WITHOUT committing anything.
+# Builds the static libraries of every platform from src/ in the pinned build
+# image (.github/docker/build.Dockerfile, through
+# .github/scripts/build-libs.sh, the same command a contributor runs), and
+# fails unless they are byte-identical to the libraries committed in lib/.
+# The committed libraries are therefore always the CI build of the committed
+# sources; nothing is ever committed by CI.
 #
-# - On pull_request to main: validates that the PR still produces working libs.
-# - Reusable (workflow_call): "Update Static Libraries" calls this, then commits
-#   the result itself.
+# The libraries are then linked and tested with each platform's own
+# compiler on its own runner, and through the bindings (test.yml).
+#
+# - On pull_request to main: validates the PR's src/ and lib/.
+# - Reusable (workflow_call): "Attest Static Libraries" calls this on main.
 
 on:
   pull_request:
@@ -13,108 +19,126 @@ on:
   workflow_dispatch: {}
   workflow_call: {}
 
-env:
-  CFLAGS_COMMON: -O3 -Wall -Werror -ffile-prefix-map=${{ github.workspace }}/src=.
-
 jobs:
-  build-linux-amd64:
-    runs-on: ubuntu-22.04
-    timeout-minutes: 15
+  build-libs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Build, run the C tests, package
+      - name: Pull the build image (published per Dockerfile by build-image.yml)
+        id: image
         run: |
-          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
-          make -C src CFLAGS="$CFLAGS_COMMON -fno-plt" test
-          ./build/test
-          mkdir -p out && cp build/lib/libkeccaktree.a out/
-          cd out
-          strip --strip-debug libkeccaktree.a && ranlib libkeccaktree.a
-          gcc --version | head -1 > libkeccaktree.a.buildinfo
-          sha256sum libkeccaktree.a > libkeccaktree.a.sha256
+          image="ghcr.io/pk910/keccaktree-build:$(sha256sum .github/docker/build.Dockerfile | cut -c1-12)"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          docker pull -q "$image" && echo "pulled=1" >> "$GITHUB_OUTPUT" || true
+      # a new Dockerfile (or a fork without access): build it here
+      - uses: docker/setup-buildx-action@v3
+        if: steps.image.outputs.pulled != '1'
+      - name: Build the image
+        if: steps.image.outputs.pulled != '1'
+        uses: docker/build-push-action@v6
+        with:
+          context: .github/docker
+          file: .github/docker/build.Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.image.outputs.image }}
+          cache-from: type=gha,scope=keccaktree-build
+          cache-to: type=gha,scope=keccaktree-build,mode=max
+      - name: Build all libraries, audit the C objects, run the Linux C tests (arm64, riscv64 under qemu)
+        run: KT_BUILD_IMAGE=${{ steps.image.outputs.image }} .github/scripts/build-libs.sh --test --out out
+      - name: lib/ is this build
+        run: |
+          rc=0
+          for p in linux_amd64 linux_arm64 linux_riscv64 darwin_arm64 windows_amd64; do
+            for f in libkeccaktree.a libkeccaktree.a.sha256 libkeccaktree.a.buildinfo; do
+              cmp "out/$p/$f" "lib/$p/$f" || rc=1
+            done
+          done
+          if [ $rc != 0 ]; then
+            echo "::error::lib/ is not the build of src/: run .github/scripts/build-libs.sh and commit lib/"
+          fi
+          exit $rc
       - uses: actions/upload-artifact@v4
         with:
           name: libkeccaktree-linux-amd64
-          path: out/
+          path: out/linux_amd64/
           retention-days: 7
-
-  build-linux-arm64:
-    # native arm64 runner (Neoverse N2, FEAT_SHA3): no cross toolchain or
-    # qemu to install, and the C tests run on real hardware
-    runs-on: ubuntu-22.04-arm
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build, run the C tests, package
-        run: |
-          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
-          make -C src CFLAGS="$CFLAGS_COMMON -fno-plt" test
-          KT_TEST_SHA3=$(grep -qw sha3 /proc/cpuinfo && echo 1) ./build/test
-          mkdir -p out && cp build/lib/libkeccaktree.a out/
-          cd out
-          strip --strip-debug libkeccaktree.a && ranlib libkeccaktree.a
-          gcc --version | head -1 > libkeccaktree.a.buildinfo
-          sha256sum libkeccaktree.a > libkeccaktree.a.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: libkeccaktree-linux-arm64
-          path: out/
+          path: out/linux_arm64/
           retention-days: 7
-
-  build-linux-riscv64:
-    # 24.04 for binutils >= 2.42 (Zvkb) and qemu 8.2 (RVV 1.0, Zvbb, riscv_hwprobe)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install cross-compiler and qemu
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-riscv64-linux-gnu qemu-user
-      - name: Build, run the C tests under qemu, package
-        run: |
-          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
-          make -C src CC=riscv64-linux-gnu-gcc AR=riscv64-linux-gnu-ar CFLAGS="$CFLAGS_COMMON -fno-plt" test
-          q="qemu-riscv64 -L /usr/riscv64-linux-gnu -cpu"
-          $q rv64,zbb=false ./build/test
-          KT_TEST_ZBB=1 KT_TEST_RVV=1 $q rv64,v=true,vlen=128 ./build/test
-          # qemu 8.2 has no zvkb property; Zvbb is a superset
-          KT_TEST_ZBB=1 KT_TEST_RVV=1 KT_TEST_ZVKB=1 $q rv64,v=true,vlen=256,zvbb=true ./build/test
-          KT_TEST_ZBB=1 KT_TEST_RVV=1 KT_TEST_ZVKB=1 $q rv64,v=true,vlen=1024,zvbb=true ./build/test
-          mkdir -p out && cp build/lib/libkeccaktree.a out/
-          cd out
-          riscv64-linux-gnu-strip --strip-debug libkeccaktree.a && riscv64-linux-gnu-ranlib libkeccaktree.a
-          riscv64-linux-gnu-gcc --version | head -1 > libkeccaktree.a.buildinfo
-          sha256sum libkeccaktree.a > libkeccaktree.a.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: libkeccaktree-linux-riscv64
-          path: out/
+          path: out/linux_riscv64/
           retention-days: 7
-
-  build-darwin-arm64:
-    runs-on: macos-15
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build, run the C tests (Apple Silicon has FEAT_SHA3), package
-        run: |
-          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
-          make -C src CFLAGS="$CFLAGS_COMMON -mmacosx-version-min=11.0" test
-          KT_TEST_SHA3=1 ./build/test
-          mkdir -p out && cp build/lib/libkeccaktree.a out/
-          cd out
-          strip -S libkeccaktree.a && ranlib libkeccaktree.a
-          python3 "$GITHUB_WORKSPACE/.github/scripts/zero_ar_metadata.py" libkeccaktree.a
-          cc --version | head -1 > libkeccaktree.a.buildinfo
-          shasum -a 256 libkeccaktree.a > libkeccaktree.a.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: libkeccaktree-darwin-arm64
-          path: out/
+          path: out/darwin_arm64/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: libkeccaktree-windows-amd64
+          path: out/windows_amd64/
           retention-days: 7
 
-  build-windows-amd64:
+  # The jobs below link the library built above with the platform's own
+  # compiler and run the C tests on real hardware.
+
+  native-linux-amd64:
+    needs: build-libs
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: libkeccaktree-linux-amd64
+          path: dl
+      - name: Link with the runner's gcc, run the C tests
+        run: |
+          (cd dl && sha256sum -c libkeccaktree.a.sha256)
+          gcc -O2 -Isrc -o kt-test src/test.c dl/libkeccaktree.a
+          ./kt-test
+
+  native-linux-arm64:
+    # Neoverse N2 runner with FEAT_SHA3
+    needs: build-libs
+    runs-on: ubuntu-22.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: libkeccaktree-linux-arm64
+          path: dl
+      - name: Link with the runner's gcc, run the C tests
+        run: |
+          (cd dl && sha256sum -c libkeccaktree.a.sha256)
+          gcc -O2 -Isrc -o kt-test src/test.c dl/libkeccaktree.a
+          KT_TEST_SHA3=$(grep -qw sha3 /proc/cpuinfo && echo 1) ./kt-test
+
+  native-darwin-arm64:
+    needs: build-libs
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: libkeccaktree-darwin-arm64
+          path: dl
+      - name: Link with Apple clang, run the C tests (Apple Silicon has FEAT_SHA3)
+        run: |
+          (cd dl && shasum -a 256 -c libkeccaktree.a.sha256)
+          cc -O2 -Isrc -mmacosx-version-min=11.0 -o kt-test src/test.c dl/libkeccaktree.a
+          KT_TEST_SHA3=1 ./kt-test
+
+  native-windows-amd64:
+    needs: build-libs
     runs-on: windows-latest
     timeout-minutes: 20
     defaults:
@@ -128,26 +152,18 @@ jobs:
           update: false
           install: >-
             mingw-w64-x86_64-gcc
-            make
-            python
-      - name: Build, run the C tests, package
-        run: |
-          export SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
-          make -C src CC=gcc CFLAGS="-O3 -Wall -Werror -ffile-prefix-map=$(pwd)/src=." test
-          ./build/test.exe
-          mkdir -p out && cp build/lib/libkeccaktree.a out/
-          cd out
-          strip --strip-debug libkeccaktree.a && ranlib libkeccaktree.a
-          gcc --version | head -1 > libkeccaktree.a.buildinfo
-          sha256sum libkeccaktree.a > libkeccaktree.a.sha256
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: libkeccaktree-windows-amd64
-          path: out/
-          retention-days: 7
+          path: dl
+      - name: Link with MSYS2 gcc, run the C tests
+        run: |
+          (cd dl && sha256sum -c libkeccaktree.a.sha256)
+          gcc -O2 -Wa,-muse-unaligned-vector-move -Isrc -o kt-test.exe src/test.c dl/libkeccaktree.a
+          ./kt-test.exe
 
   test:
-    needs: [build-linux-amd64, build-linux-arm64, build-linux-riscv64, build-darwin-arm64, build-windows-amd64]
+    needs: [build-libs, native-linux-amd64, native-linux-arm64, native-darwin-arm64, native-windows-amd64]
     uses: ./.github/workflows/test.yml
     with:
       lib_source: artifacts
