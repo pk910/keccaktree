@@ -1,1 +1,2 @@
-riscv64-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+riscv64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0, GNU assembler (GNU Binutils for Debian) 2.44
+CFLAGS: -O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=. -fno-plt

@@ -1,1 +1,2 @@
-Apple clang version 17.0.0 (clang-1700.0.13.5)
+zig cc 0.17.1 -target aarch64-macos.11.0, LLVM version 19.1.7 llvm-ar
+CFLAGS: -O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=.
