@@ -346,7 +346,7 @@ def main():
         op_, a_ = X.parse(ins)
         if op_ in ('jcct', 'tailcall'):
             used.add(a_[-1])
-    shape = open(os.path.join(HERE, 'Keccaktree/Asm/LibTable.lean')).read()
+    shape = open(os.path.join(HERE, 'Keccaktree/Asm/LibShapes.lean')).read()  # the shapes of the shipped library
     m_ = re.search(r'\(sym "' + kernel + r'", (\d+), \[(.*?)\]\)', shape)
     rank = int(m_.group(1))
     targets = [SYM(t) for t in re.findall(r'sym "(\w+)"', m_.group(2))]

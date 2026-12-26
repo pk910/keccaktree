@@ -4,6 +4,8 @@
     import_lib.py import <kernel>... | all    rewrite Kernels/<Ns>/Program.lean from lib/<platform>/libkeccaktree.a
     import_lib.py check [<kernel>...]         fail unless every Program.lean corresponds to the shipped object
     import_lib.py manifest                    print the object manifest (results/objects.txt)
+    import_lib.py check-darwin                lib/darwin_arm64 has the same kernel code as lib/linux_arm64 (needs
+                                              llvm-objdump, LLVM_OBJDUMP=...; Mach-O is not imported itself)
 
 The objects are taken from the archives CI commits (`ar x lib/<platform>/libkeccaktree.a`), never
 from a local assembly of `src/`.  `asm2lean.py` translates each one; the result is compared with the
@@ -148,8 +150,45 @@ def rows(ar, kernels):
         yield k, platform, stem, sha256(obj), path, cls, pad
 
 
+def text_words(obj, objdump):
+    """(instruction words, {index: relocation target symbol}) of an AArch64 object's code section"""
+    out = subprocess.run([objdump, '-d', '-r', '-z', obj], capture_output=True, text=True, check=True).stdout
+    words, rel = [], {}
+    for ln in out.splitlines():
+        m = re.match(r'^\s*[0-9a-f]+:\s+((?:[0-9a-f]{2} ){4}|[0-9a-f]{8})\s', ln)
+        if m:
+            w = m.group(1).strip()
+            if ' ' in w:   # byte order as stored (little endian) -> the word
+                w = ''.join(reversed(w.split()))
+            words.append(w)
+            continue
+        m = re.search(r'(?:R_AARCH64_\w+|ARM64_RELOC_\w+)\s+(\S+)', ln)
+        if m and words:
+            rel[len(words) - 1] = m.group(1).lstrip('_')
+    return words, rel
+
+
+def check_darwin(ar, objdump):
+    """The Mach-O kernels of lib/darwin_arm64 against the ELF ones of lib/linux_arm64, which the programs are
+    imported from: the same instruction words (code and constants) and the same relocation targets."""
+    bad = 0
+    for k, (platform, isa, stem, sym, ns) in KERNELS.items():
+        if platform != 'linux_arm64':
+            continue
+        a = text_words(ar.obj('linux_arm64', stem), objdump)
+        b = text_words(ar.obj('darwin_arm64', stem), objdump)
+        same = a == b and len(a[0]) > 0
+        bad += not same
+        print('%-14s %s darwin_arm64/%s.o vs linux_arm64/%s.o (%d words, %d relocations)' % (
+            k, 'same code' if same else 'DIFFERENT', stem, stem, len(a[0]), len(a[1])))
+    return bad
+
+
 def main(argv):
     libdir = os.environ.get('KT_LIB', os.path.join(ROOT, 'lib'))
+    if len(argv) >= 2 and argv[1] == 'check-darwin':
+        with tempfile.TemporaryDirectory(dir=os.environ.get('KT_TMP', HERE), prefix='.import-') as tmp:
+            return 1 if check_darwin(Archives(libdir, tmp), os.environ.get('LLVM_OBJDUMP', 'llvm-objdump')) else 0
     if len(argv) < 2 or argv[1] not in ('import', 'check', 'manifest'):
         raise SystemExit(__doc__)
     names = argv[2:]

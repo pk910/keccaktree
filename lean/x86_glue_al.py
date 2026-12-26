@@ -259,7 +259,7 @@ def main():
     # as x86_glue.py: the default image never reaches the threshold-only exits (`patch`)
     exits = [ex for ex in A['exits'] if THRESH or not ex.get('patch')]
     segs = {k_: v_ for k_, v_ in segs.items() if not k_.startswith('X') or k_ in {ex['name'] for ex in exits}}
-    shape = open(os.path.join(HERE, 'Keccaktree/Asm/LibTable.lean')).read()
+    shape = open(os.path.join(HERE, 'Keccaktree/Asm/LibShapes.lean')).read()  # the shapes of the shipped library
     m_ = re.search(r'\(sym "' + kernel + r'", (\d+), \[(.*?)\]\)', shape)
     rank = int(m_.group(1))
     kdir = os.path.join(HERE, f'Keccaktree/Kernels/{d}')
