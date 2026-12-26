@@ -1,2 +1,5 @@
 .lake/
 .work/
+Keccaktree/Kernels/*/Gen*/
+plans/gen_*.log
+.import-*/
