@@ -58,4 +58,27 @@ theorem hashC320_spec (input : Nat → BitVec 8) (k : Nat) (j : Fin 40) :
     (hashC320 input k)[j] = Spec.keccak320 80 (fun i => input (80 * k + i)) j :=
   nodeC320_spec _ j
 
+/-! ## The Go kernel -/
+
+/-- The node of a chunk pair as one 80-byte input. -/
+def pairInput320 (l r : Nat → BitVec 8) (i : Nat) : BitVec 8 := if i < 40 then l i else r (i - 40)
+
+theorem absorbGo320_eq (l r : Nat → BitVec 8) : absorbGo320 l r = absorbC320 (pairInput320 l r) := by
+  simp only [absorbGo320, absorbC320, pairInput320, Generic.ld64, Nat.reduceAdd, Nat.reduceSub, Nat.reduceLT,
+    ↓reduceIte, Nat.add_zero, Nat.lt_irrefl, Nat.sub_self]
+
+/-- **The Go node path is keccak320.** -/
+theorem nodeGo320_spec (l r : Nat → BitVec 8) (j : Fin 40) :
+    (nodeGo320 l r)[j] = Spec.keccak320 80 (pairInput320 l r) j := by
+  rw [← nodeC320_spec]
+  simp only [nodeGo320, nodeC320, Fin.getElem_fin, Vector.getElem_ofFn, absorbGo320_eq, roundGoAE_eq, loopGo_eq,
+    round23Go_eq _ 0 (by omega), round23Go_eq _ 1 (by omega), round23Go_eq _ 2 (by omega),
+    round23Go_eq _ 3 (by omega), round23Go_eq _ 4 (by omega)]
+
+/-- **The Go batch contract.**  `keccak320_1_generic(digests, chunks)`: digest `i` is
+`keccak320(chunks[2i] || chunks[2i+1])`. -/
+theorem hashGo320_spec (chunks : Nat → Nat → BitVec 8) (i : Nat) (j : Fin 40) :
+    (hashGo320 chunks i)[j] = Spec.keccak320 80 (pairInput320 (chunks (2 * i)) (chunks (2 * i + 1))) j :=
+  nodeGo320_spec _ _ j
+
 end Keccaktree.Proof

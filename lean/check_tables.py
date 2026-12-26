@@ -303,12 +303,13 @@ m = re.search(r'def absorbC320 \(input : Nat → BitVec 8\) : Lanes :=\n  #v\[(.
 lean_init = [x.strip() for x in m.group(1).replace('\n', ' ').split(',')]
 report('C keccak320_node absorb = absorbC320', c_init == lean_init and ds320 == '0x1f' and rate320 == '136')
 c_st = re.findall(r'st64\(output(?: \+ (\d+))?, (~?)A(\d)\);', c_body320)
-lean_st = re.findall(r'\| (\d|_) => st64 (\(~~~a\[(\d)\]\)|a\[(\d)\]) \(j.val % 8\)', lean320)
+lean_c320 = lean320[lean320.index('def nodeC320'):lean320.index('def hashC320')]
+lean_st = re.findall(r'\| (\d|_) => st64 (\(~~~a\[(\d)\]\)|a\[(\d)\]) \(j.val % 8\)', lean_c320)
 report('C keccak320_node stores = nodeC320',
        [(int(o or 0) // 8, bool(n), int(l)) for o, n, l in c_st] == [(i, True, i) if i in (1, 2) else (i, False, i) for i in range(5)]
        and [(k, t.startswith('(~~~'), int(a or b)) for k, t, a, b in lean_st] ==
            [('0', False, 0), ('1', True, 1), ('2', True, 2), ('3', False, 3), ('_', False, 4)]
-       and 'let e := roundC a (RC 0)\n  let e := loopC 1 e 11\n  let a := roundC e (RC 23)' in lean320
+       and 'let e := roundC a (RC 0)\n  let e := loopC 1 e 11\n  let a := roundC e (RC 23)' in lean_c320
        and 'keccak320_node(output + 40 * k, input + 80 * k)' in c_src)
 report('C: no other use of KECCAK_ROUND', len(re.findall(r'KECCAK_ROUND\(', c_src)) == 9)
 report('Lean nodeC / loopC round sequence',
@@ -338,6 +339,40 @@ report('Lean nodeGo / loopGo round sequence',
        'let e := round0Go (absorbGo l r)\n  let e := loopGo 1 e 11\n  let a := round23Go e' in lean_src
        and '| k + 1 => loopGo (rc + 2) (roundGoAE (roundGoEA e (RC rc)) (RC (rc + 1))) k' in lean_src
        and 'for rc := 1; rc < 23; rc += 2 {' in go_src)
+
+# Go keccak320_1_generic.go: the same sections as keccak256_1_generic.go, a full round 0, its own absorb
+go320 = (repo / 'keccak320_1_generic.go').read_text()
+go256_lines = go_lines
+go_lines = go320.split('\n')
+loop320 = go_section(r'for rc := 1; rc < 23; rc \+= 2 \{', r'^\t\t\}$')
+r23_320 = go_section(r'// round 23', r'^\s*d := &digests')
+r0_320 = go_section(r'// round 0$', r'// rounds 1\.\.22')
+go_lines = go256_lines
+loop256 = go_section(r'for rc := 1; rc < 23; rc \+= 2 \{', r'^\t\t\}$')
+r23_256 = go_section(r'// round 23', r'^\s*d := &digests')
+report('Go keccak320 loop body = Go keccak256 loop body', loop320 == loop256 and len(loop256) == 130)
+report('Go keccak320 round 23 = Go keccak256 round 23', r23_320 == r23_256)
+report('Go keccak320 round 0 = loop second half with keccakRC[0]',
+       [l.strip() for l in r0_320] == [l.strip().replace('keccakRC[rc+1]', 'keccakRC[0]') for l in loop256[len(loop256) // 2:]])
+pre320 = go320[go320.index('// absorb'):go320.index('// round 0\n')]
+g = {}
+for t, neg, src, a in re.findall(r'^\t\t(A\d+) = (\^?)binary\.LittleEndian\.Uint64\(([lr])\[(\d+):\d+\]\)$', pre320, re.M):
+    g[int(t[1:])] = '%sld64 %s %s' % ('~~~' if neg else '', src, a)
+consts = dict(re.findall(r'^const (Keccak320\w+) = (\w+)$', go320, re.M))
+go_ok = consts.get('Keccak320Domain') == '0x1f' and consts.get('Keccak320Rate') == '136'
+go_ok &= 'A10 = Keccak320Domain\n\t\tA12, A17, A20 = ^uint64(0), ^uint64(0), ^uint64(0)\n\t\tif keccak320PadLane == 16 {\n\t\t\tA16 = 0x8000000000000000\n' in pre320
+go_ok &= 'const keccak320PadLane = Keccak320Rate/8 - 1' in go320
+g.update({10: '0x1f#64', 12: '~~~0#64', 17: '~~~0#64', 20: '~~~0#64', 16: '0x8000000000000000#64'})
+# every assignment before round 0 is one of the forms above (the remaining lanes are zero by declaration)
+n_assign = len(re.findall(r'^\t\t\t?A\d+(?:, A\d+)* = ', pre320, re.M))
+go_ok &= n_assign == 10 + 1 + 1 + 2
+m = re.search(r'def absorbGo320 \(l r : Nat → BitVec 8\) : Lanes :=\n  #v\[(.*?)\]\n', lean320, re.S)
+report('Go keccak320 absorb = absorbGo320',
+       go_ok and [g.get(i, '0') for i in range(25)] == [x.strip() for x in m.group(1).replace('\n', ' ').split(',')])
+st = re.findall(r'binary\.LittleEndian\.PutUint64\(d\[(\d+):\d+\], (\^?)A(\d)\)', go320)
+report('Go keccak320 stores / nodeGo320 round sequence',
+       [(int(o) // 8, bool(n), int(l)) for o, n, l in st] == [(i, i in (1, 2), i) for i in range(5)]
+       and 'let e := roundGoAE (absorbGo320 l r) (RC 0)\n  let e := loopGo 1 e 11\n  let a := round23Go e' in lean320)
 
 print('ALL ROUNDS AND TABLES MATCH' if ok else 'MISMATCH')
 sys.exit(0 if ok else 1)
