@@ -27,4 +27,6 @@ var forcedCases = []forcedCase{
 	{"sha3_x2", hasSHA3, forceARM64(true, kernelSha3X2)},
 	{"sha3_x3", hasSHA3, forceARM64(true, kernelSha3X3)},
 	{"sha3_x3r", hasSHA3, forceARM64(true, kernelSha3X3r)},
+	{"sha3_x3u", hasSHA3, forceARM64(true, kernelSha3X3u)},
+	{"sha3_x3s", hasSHA3, forceARM64(true, kernelSha3X3s)},
 }

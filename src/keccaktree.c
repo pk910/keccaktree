@@ -85,31 +85,51 @@ static uint64_t keccaktree_riscv_vlenb(void) {
  * from a CPU that has AVX2, and then the portable C runs.
  *
  * AVX-512 (F + VL + BW: the rotations by 8 and 56 are EVEX vpshufb; zmm
- * state enabled), ns per node at 1024 nodes relative
- * to avx512_x8:
- *   AMD family 19h (Zen 4)          avx512_x9d    1.24x: the double-pumped
+ * state enabled), ns per node at 1024 nodes:
+ *   AMD family 19h (Zen 4)          avx512_x9d    43.3 (EPYC 9R14, 9V74),
+ *                                   x8d 47.8, x8 53.7: the double-pumped
  *                                   512-bit units leave the integer ALUs
  *                                   and the dispatch width to a scalar node
  *   Intel Cannon/Ice/Tiger/Rocket   avx512vl_x4   one 512-bit ALU port, but
  *   Lake client                                   three for 256-bit ops
- *   Intel without AVX512-FP16       avx512_x8     Ice Lake server: x8d
- *   (Skylake-SP .. Ice Lake)                      0.935x, two 512-bit ports
- *                                                 that count ALU ops
- *   everything else (Zen 5: 1.19x,  avx512_x8d    35 instead of 60
- *   Emerald Rapids 1.035x, Granite                vpternlogq per round
- *   Rapids 1.006x)
- * avx512_x9d is 0.87x avx512_x8d on Zen 5 and 0.6..0.9x on Intel, so it is
- * only picked where it was measured to win.
+ *   every other Intel               avx512_x8     below
+ *   everything else (Zen 5)         avx512_x8d    20.8 (EPYC 9R45, 9V45),
+ *                                   x8 24.8, x9d 24.1: 35 instead of 60
+ *                                   vpternlogq per round
+ * avx512_x8 against avx512_x8d on Intel, which has two 512-bit ALU ports
+ * and counts the five ALU ops x8d adds per round:
+ *   Ice Lake (8370C)                x8d 0.935x
+ *   Sapphire Rapids (8488C, AWS)    37.3 / 39.2   x8d 0.95x
+ *   Emerald Rapids (8559C, AWS)     34.6 / 36.4   x8d 0.95x
+ *   Granite Rapids (6975P-C, AWS)   35.9 / 37.5   x8d 0.96x
+ *   Emerald Rapids (8573C, Azure)   44.8 or 50.7 / 47.1..49.0
+ *   Granite Rapids (6973P-C, Azure) 35.7 / 35.1   x8d 1.02x
+ * Under Hyper-V avx512_x8, which keeps five lanes in memory, runs in one
+ * of two states on the same model (one VM held 50.7, another moved
+ * between the two; neither the stack nor the buffer offsets select it),
+ * and avx512_x8d, all in registers, does not. x8 is at most 4% behind
+ * there and 4..5% ahead everywhere else, so every Intel server core gets
+ * it. avx512_x9d is 0.86x avx512_x8d on Zen 5 and 0.6..0.9x on Intel, so
+ * it is only picked where it was measured to win.
  *
  * AVX2, ns per node at 1024 nodes (best kernel first):
- *   Zen 3            x10 67, x5 ~75, x8 81
- *   Raptor Cove (P)  x8 69, x4 71, x5 77, x10 83, x6 106
- *   Gracemont (E)    x6 136, x5 137, x10 142, x4 178, x8 179
- * so: AMD and Hygon avx2_x10; Intel avx2_x8, or avx2_x6 where CPUID leaf
- * 1AH reports an Atom core (Alder Lake-N, Sierra Forest); CPUs with both
- * kinds of cores the per-core dispatcher avx2_hybrid, which picks between
- * those two on every call; any other vendor avx2_x5, at most 12% behind
- * the best kernel on each of the three. */
+ *   Zen 1 (EPYC 7571)   x5 346, x4 360, x10 385, x8 392, x9 394
+ *   Zen 2 (EPYC 7R32)   x5 116, x10 124, x9 125, x4 136, x8 140
+ *   Zen 3 (EPYC 7R13)   x9 82, x8 85, x4 89, x5 93, x10 98
+ *   Zen 5 (EPYC 9R45)   x10 54, x9 60, x5 61, x8 66
+ *   Raptor Cove (P)     x8 69, x4 71, x5 77, x10 83, x6 106
+ *   Gracemont (E)       x6 136, x5 137, x10 142, x4 178, x8 179
+ * Zen 3 is the same on every host measured (EPYC 7763 on Azure: x9 91, x8
+ * 94, x10 109; EPYC-Milan on Hetzner: 79, 83, 106), and so is Zen 4 where
+ * the hypervisor hides AVX-512 (Azure Dasv5 on EPYC 9V74: 102, 107, 138);
+ * with both threads of a core hashing, x9 and x8 tie on Zen 3 and x5
+ * stays ahead on Zen 1 and Zen 2. Zen 5 only gets here with AVX-512
+ * hidden. So: AMD family 19h avx2_x9, later families avx2_x10; Intel
+ * avx2_x8, or avx2_x6 where CPUID leaf 1AH reports an Atom core (Alder
+ * Lake-N, Sierra Forest); CPUs with both kinds of cores the per-core
+ * dispatcher avx2_hybrid, which picks between those two on every call;
+ * everything else (Zen 1, Zen 2, Hygon, other vendors) avx2_x5, at most
+ * 14% behind the best kernel on each of the others. */
 static void keccaktree_cpuid(uint32_t leaf, uint32_t sub, uint32_t r[4]) {
     r[0] = r[1] = r[2] = r[3] = 0;
     __get_cpuid_count(leaf, sub, &r[0], &r[1], &r[2], &r[3]);
@@ -137,13 +157,14 @@ keccaktree_hash_fcn keccaktree_detect(void) {
         if (intel && family == 6 &&
             (model == 0x66 || model == 0x7d || model == 0x7e || model == 0x8c || model == 0x8d || model == 0xa7))
             return &keccaktree_keccak256_avx512vl_x4;
-        if (intel && !(r[3] & (1u << 23))) return &keccaktree_keccak256_avx512_x8; /* no AVX512-FP16 */
+        if (intel) return &keccaktree_keccak256_avx512_x8;
         return &keccaktree_keccak256_avx512_x8d;
     }
     if (os_ymm && (r[1] & bit_AVX2)) {
         int hybrid = (r[3] >> 15) & 1, rdpid = (r[2] >> 22) & 1;
         if (hybrid && rdpid && max_leaf >= 0x1a) return &keccaktree_keccak256_avx2_hybrid;
-        if (amd) return &keccaktree_keccak256_avx2_x10;
+        if (amd && family == 0x19) return &keccaktree_keccak256_avx2_x9;
+        if (amd && family > 0x19) return &keccaktree_keccak256_avx2_x10;
         if (intel && !hybrid) {
             if (max_leaf >= 0x1a) {
                 keccaktree_cpuid(0x1a, 0, r);
@@ -161,8 +182,19 @@ keccaktree_hash_fcn keccaktree_detect(void) {
  * which kernel without FEAT_SHA3, depends on how the core runs an EOR/BIC
  * with a rotated operand, which the lazy-rotation scalar node of sha3_x3,
  * neon_x3 and scalar_x1 relies on:
- *   Arm Ltd cores with FEAT_SHA3    sha3_x3    full rate (Neoverse N2: 122
- *   (MIDR implementer 41H)                     ns per node, sha3_x2 178)
+ *   Neoverse V3 and the cores of    sha3_x3u   SHA3 instructions on more
+ *   its design (41H; parts D84H,               than one vector pipe: no chi
+ *   D83H V3AE, D82H Cortex-X4,                 output split (Graviton5: 51
+ *   D85H Cortex-X925)                          ns per node, sha3_x3 63,
+ *                                              sha3_x3r 58; Cobalt 200: 82,
+ *                                              106, 86)
+ *   Neoverse V2 and Cortex-X3       sha3_x3s   one SHA3 pipe out of four:
+ *   (41H; parts D4FH, D4EH)                    every chi output split
+ *                                              (Graviton4: 116, sha3_x3 124)
+ *   other Arm Ltd cores with        sha3_x3    full rate (Neoverse N2: 122
+ *   FEAT_SHA3 (implementer 41H)                ns per node, sha3_x2 178;
+ *                                              Neoverse V1: 148, sha3_x3s
+ *                                              149, sha3_x3r 194)
  *   Apple cores (61H, and macOS)    sha3_x3r   a rotated operand costs
  *                                              extra: explicit rotations
  *                                              (M1: 66, sha3_x2 77)
@@ -172,6 +204,9 @@ keccaktree_hash_fcn keccaktree_detect(void) {
  *   D0CH and D0BH)
  *   everything else                 neon_x2    older cores (A72, A57) run
  *                                              the rotated form on one pipe
+ * A rule covers the cores built from the design that was measured: the
+ * Neoverse parts are the server builds of a Cortex-X core of the same
+ * year, with the same pipes. Only the Neoverse ones were measured.
  * Linux emulates MIDR_EL1 reads from user space when it reports
  * HWCAP_CPUID; without it the implementer is unknown. */
 keccaktree_hash_fcn keccaktree_detect(void) {
@@ -191,10 +226,14 @@ keccaktree_hash_fcn keccaktree_detect(void) {
     }
 #endif
 #ifdef HWCAP_SHA3
-    if (hwcaps & HWCAP_SHA3)
-        return implementer == 0x41   ? &keccaktree_keccak256_sha3_x3
-               : implementer == 0x61 ? &keccaktree_keccak256_sha3_x3r
-                                     : &keccaktree_keccak256_sha3_x2;
+    if (hwcaps & HWCAP_SHA3) {
+        if (implementer == 0x41) {
+            if (part == 0xd84 || part == 0xd83 || part == 0xd82 || part == 0xd85) return &keccaktree_keccak256_sha3_x3u;
+            if (part == 0xd4f || part == 0xd4e) return &keccaktree_keccak256_sha3_x3s;
+            return &keccaktree_keccak256_sha3_x3;
+        }
+        return implementer == 0x61 ? &keccaktree_keccak256_sha3_x3r : &keccaktree_keccak256_sha3_x2;
+    }
 #endif
     if (implementer == 0x41 && (part == 0xd0c || part == 0xd0b)) return &keccaktree_keccak256_neon_x3;
     return &keccaktree_keccak256_neon_x2;
@@ -281,6 +320,8 @@ keccaktree_hash_fcn keccaktree_detect320(void) {
     KT_TWIN(sha3_x3)
     KT_TWIN(neon_x3)
     KT_TWIN(sha3_x3r)
+    KT_TWIN(sha3_x3u)
+    KT_TWIN(sha3_x3s)
 #elif defined(__riscv) && __riscv_xlen == 64
     KT_TWIN(rv64_x1)
     KT_TWIN(zbb_x1)

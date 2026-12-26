@@ -50,7 +50,17 @@
  * x10 1330), 2 to the lane-pair kernel avx2_x2 (356; 1.08x a padded
  * avx2_x4 batch on Zen 3, while it loses 13% on Raptor Cove, which runs
  * avx2_x8 and pads). Everything else: 1 at entry goes to x86_x1, 7 and 9
- * are padded batches (660 vs 744 and 870 through x8). */
+ * are padded batches (660 vs 744 and 870 through x8).
+ *
+ * avx2_x9 (NS = 1), the kernel of Zen 3, hands more of the end of a call
+ * to avx2_x8 and its tails, from the per-node costs on Zen 3 (EPYC-Milan,
+ * x9 79 ns in full batches, x8 83): when 12, 16, 20, 24, 28 or 32 nodes
+ * remain before a batch they all go to avx2_x8 (20 nodes: 95.0 -> 84.0,
+ * 32: 89.2 -> 83.3; the same counts through 9s leave a padded batch or
+ * scalar nodes), and 5, 7 or 8 left after a batch do too instead of a
+ * padded batch here (14 nodes: 102.2 -> 83.4, 23: 93.1 -> 82.1). 40, 48
+ * and 56 stay with x9: 79.7, 81.3 and 84.8 against 83.4, 83.4 and 83.2.
+ * Every count from 3 to 4096 that was measured is within 1% or faster. */
 #define SMALL_TAIL_X1	KT_FN(x86_x1)
 #define SMALL_TAIL_X1_MAX_AFTER	2
 #define SMALL_TAIL	KT_FN(avx2_x4)
@@ -58,6 +68,10 @@
 #if NS == 2
 #define SMALL_TAIL_MID	KT_FN(avx2_x5)
 #define SMALL_TAIL_MID_MAX	5
+#else
+#define SMALL_TAIL_MID	KT_FN(avx2_x8)
+#define SMALL_TAIL_MID_MASK	((1 << 5) | (1 << 7) | (1 << 8))
+#define BATCH_ALT_MASK	((1 << 12) | (1 << 16) | (1 << 20) | (1 << 24) | (1 << 28) | (1ULL << 32))
 #endif
 #define ENTRY_ALT	KT_FN(avx2_x8)
 #define ENTRY_ALT_MASK	((1 << 8) | (1 << 12) | (1 << 16))

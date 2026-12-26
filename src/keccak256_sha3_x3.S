@@ -34,7 +34,13 @@
 #define SCALAR_D4_SPILL	0
 #include "keccak256_scalar.inc"
 
-#define CHI_SPLIT	15
+#ifndef SHA3_X3_SPLIT
+#define SHA3_X3_SPLIT	15
+#endif
+#define CHI_SPLIT	SHA3_X3_SPLIT
+#ifndef KERNEL_NAME
+#define KERNEL_NAME	KT_FN(sha3_x3)
+#endif
 #include "keccak256_neon.inc"
 #include "keccak256_sha3.inc"
 
@@ -71,7 +77,7 @@
 	SLAST_ROUND	SPASS
 .endm
 
-	FUNCTION KT_FN(sha3_x3)
+	FUNCTION KERNEL_NAME
 	cmp		x2, #3
 	b.lo		3f
 	stp		x29, x30, [sp, #-192]!
@@ -146,6 +152,16 @@
 	ldp		x29, x30, [sp], #192
 	cbz		x2, 2f
 3:
+#ifdef SHA3_X3_PAIR_TAIL
+	cmp		x2, #2
+	b.ne		4f
+#ifdef __APPLE__
+	b		KT_UFN(sha3_x2)
+#else
+	b		KT_FN(sha3_x2)
+#endif
+4:
+#endif
 #ifdef __APPLE__
 	b		KT_UFN(scalar_x1)
 #else
@@ -153,7 +169,7 @@
 #endif
 2:
 	ret
-	END_FUNCTION KT_FN(sha3_x3)
+	END_FUNCTION KERNEL_NAME
 
 	KECCAK_RC
 	GNU_STACK_NOTE

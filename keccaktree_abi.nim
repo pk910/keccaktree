@@ -95,6 +95,10 @@ else:
       {.compile(asmDir & "keccak320_sha3_x3.S", asmFlags).}
       {.compile(asmDir & "keccak256_sha3_x3r.S", asmFlags).}
       {.compile(asmDir & "keccak320_sha3_x3r.S", asmFlags).}
+      {.compile(asmDir & "keccak256_sha3_x3u.S", asmFlags).}
+      {.compile(asmDir & "keccak320_sha3_x3u.S", asmFlags).}
+      {.compile(asmDir & "keccak256_sha3_x3s.S", asmFlags).}
+      {.compile(asmDir & "keccak320_sha3_x3s.S", asmFlags).}
     elif defined(riscv64):
       {.compile(asmDir & "keccak256_rv64_x1.S", asmFlags).}
       {.compile(asmDir & "keccak320_rv64_x1.S", asmFlags).}
@@ -198,6 +202,10 @@ when keccaktreeAsm and defined(arm64):
   func keccaktree_keccak256_sha3_x3*(output: pointer, input: pointer, count: uint64) {.
     keccaktreedecl.}
   func keccaktree_keccak256_sha3_x3r*(output: pointer, input: pointer, count: uint64) {.
+    keccaktreedecl.}
+  func keccaktree_keccak256_sha3_x3u*(output: pointer, input: pointer, count: uint64) {.
+    keccaktreedecl.}
+  func keccaktree_keccak256_sha3_x3s*(output: pointer, input: pointer, count: uint64) {.
     keccaktreedecl.}
 
 when keccaktreeAsm and defined(riscv64):

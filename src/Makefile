@@ -20,7 +20,7 @@ ifneq ($(findstring x86_64,$(ARCH)),)
 X86_KERNELS = avx512_x8 avx512_x9 avx512vl_x4 avx512_x8d avx512_x9d avx512vl_x4d avx2_x4 avx2_x8 avx2_x9 avx2_x10 avx2_x5 avx2_x6 avx2_x2 avx2_hybrid x86_x1
 OBJ_LIST = $(patsubst %,$(OBJ_DIR)/keccak256_%.o,$(X86_KERNELS))
 else ifneq ($(findstring aarch64,$(ARCH))$(findstring arm64,$(ARCH)),)
-ARM_KERNELS = neon_x2 sha3_x2 scalar_x1 sha3_x3 sha3_x3r neon_x3
+ARM_KERNELS = neon_x2 sha3_x2 scalar_x1 sha3_x3 sha3_x3r sha3_x3u sha3_x3s neon_x3
 OBJ_LIST = $(patsubst %,$(OBJ_DIR)/keccak256_%.o,$(ARM_KERNELS))
 else ifneq ($(findstring riscv64,$(ARCH)),)
 # the kernels enable their extensions with .option arch, the C code stays rv64gc
@@ -62,6 +62,7 @@ $(patsubst %,$(OBJ_DIR)/keccak320_%.o,$(KERNELS)): $(OBJ_DIR)/keccak320_%.o: kec
 $(foreach v,256 320,$(OBJ_DIR)/keccak$(v)_avx2_x10.o): keccak256_avx2_x9.S
 $(foreach v,256 320,$(foreach k,avx512_x9 avx512_x8d avx512_x9d,$(OBJ_DIR)/keccak$(v)_$(k).o)): keccak256_avx512_x8.S
 $(foreach v,256 320,$(OBJ_DIR)/keccak$(v)_avx512vl_x4d.o): keccak256_avx512vl_x4.S
+$(foreach v,256 320,$(foreach k,sha3_x3u sha3_x3s,$(OBJ_DIR)/keccak$(v)_$(k).o)): keccak256_sha3_x3.S
 $(OBJ_DIR)/%.o: %.c keccaktree.h keccak_variant.h
 	$(CC) $(CFLAGS) -c $< -o $@
 

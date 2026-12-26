@@ -63,7 +63,6 @@ var kernel uint8
 // core, the vendor, family, model and core type CPUID reports.
 type x86CPU struct {
 	bmi, avx2, avx512 bool // usable: CPUID and the OS register state
-	fp16              bool // AVX512-FP16 (Sapphire Rapids and later)
 	intel, amd        bool // GenuineIntel; AuthenticAMD or HygonGenuine
 	family, model     int
 	hybrid            bool // CPUID.7:EDX[15], more than one kind of core
@@ -76,7 +75,6 @@ func hostX86CPU() x86CPU {
 		bmi:    hasBMI,
 		avx2:   hasAVX2,
 		avx512: hasAVX512,
-		fp16:   cpuid.CPU.Supports(cpuid.AVX512FP16),
 		intel:  cpuid.CPU.VendorID == cpuid.Intel,
 		amd:    cpuid.CPU.VendorID == cpuid.AMD || cpuid.CPU.VendorID == cpuid.Hygon,
 		family: cpuid.CPU.Family,
@@ -111,22 +109,24 @@ func selectKernel(c x86CPU) (id uint8, ok bool) {
 			return kernelAVX512X9D, true
 		case c.intel && c.family == 6 && avx512SinglePort(c.model):
 			return kernelAVX512VLX4, true
-		case c.intel && !c.fp16: // Skylake-SP .. Ice Lake
+		case c.intel: // every server core
 			return kernelAVX512X8, true
 		}
-		return kernelAVX512X8D, true
+		return kernelAVX512X8D, true // Zen 5
 	case c.avx2:
 		switch {
 		case c.hybrid && c.rdpid: // P- and E-cores: chosen per call
 			return kernelAVX2Hybrid, true
-		case c.amd:
+		case c.amd && c.family == 0x19: // Zen 3, Zen 4 with AVX-512 hidden
+			return kernelAVX2X9, true
+		case c.amd && c.family > 0x19: // Zen 5 with AVX-512 hidden
 			return kernelAVX2X10, true
 		case c.intel && !c.hybrid && c.atom: // only E-cores
 			return kernelAVX2X6, true
 		case c.intel && !c.hybrid:
 			return kernelAVX2X8, true
 		}
-		return kernelAVX2X5, true
+		return kernelAVX2X5, true // Zen 1, Zen 2, Hygon, other vendors
 	}
 	return kernelX86X1, true
 }

@@ -141,6 +141,8 @@ int main(void) {
         KROW("sha3_x2", sha3_x2);
         KROW("sha3_x3", sha3_x3);
         KROW("sha3_x3r", sha3_x3r);
+        KROW("sha3_x3u", sha3_x3u);
+        KROW("sha3_x3s", sha3_x3s);
     }
 #ifdef HAVE_HASHTREE
     row("sha256 hashtree generic", hashtree_sha256_generic);
