@@ -135,8 +135,8 @@ Cross compile with `CC`, e.g. `CC=aarch64-linux-gnu-gcc make` or
 ## Bindings
 
 Prebuilt static libraries for linux amd64/arm64/riscv64, darwin arm64 and
-windows amd64 are in [`lib/`](lib/README.md). CI builds them on native
-runners and attests their provenance. All bindings link these libraries.
+windows amd64 are in [`lib/`](lib/README.md). They are built reproducibly
+in a pinned Docker image; CI verifies and attests them. All bindings link these libraries.
 
 - **Go** (`github.com/pk910/keccaktree`): `Hash(digests, chunks)` and
   `HashByteSlice`, with the same signatures and errors as hashtree-bindings,
@@ -176,11 +176,11 @@ table and the attestation (`#print axioms` of every theorem, `leanchecker` repla
 
 ## Contributing
 
-CI tests pull requests against the libraries committed in `lib/`, so a pull
-request that changes `src/` must commit rebuilt libraries. Run
-`.github/scripts/build-pr-libs.sh` to cross-compile all of them with zig.
-These are temporary: after the merge, CI rebuilds them on main with native
-toolchains and attests them.
+The libraries in `lib/` are built in a pinned Docker image, and CI fails
+unless its own build of `src/` is byte-identical to the committed `lib/`. A
+pull request that changes `src/` therefore runs
+`.github/scripts/build-libs.sh` (needs docker only) and commits the rebuilt
+`lib/`; see [`lib/README.md`](lib/README.md).
 
 `.github/workflows/bench.yml` runs `build/bench` on GitHub's x86-64, Neoverse
 N2 and Apple M1 runners. Start it by hand or push to a `bench/**` branch.

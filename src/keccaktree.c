@@ -10,7 +10,10 @@
 #include <sys/auxv.h>
 #endif
 #if defined(__aarch64__) && defined(__APPLE__)
-#include <sys/sysctl.h>
+/* declared here, not through <sys/sysctl.h>: the library then needs no
+ * macOS SDK to compile, only a compiler that targets arm64-apple-macos */
+#include <stddef.h>
+int sysctlbyname(const char*, void*, size_t*, void*, size_t);
 #endif
 
 /* Kernel selection reads what the CPU reports about itself and nothing
