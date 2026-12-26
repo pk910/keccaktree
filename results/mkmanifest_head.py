@@ -27,7 +27,7 @@ def axioms(text):
 head = {}
 hd = os.path.join(repo, 'results/attestation/head')
 for f in sorted(os.listdir(hd)):
-    if f.startswith('out_'):
+    if f.startswith('out_') and f.endswith('.txt'):
         t = open(os.path.join(hd, f)).read()
         if re.search(r'\berror\b', t) or 'sorryAx' in t:
             print('# WARNING: %s has errors' % f)
