@@ -63,3 +63,15 @@ Caps: `systemd-run --user --scope -p MemoryMax=…` per chain; `.c` outputs of t
 truncated as the builds go (no importer reads them).  Only the modules named in `results/STATUS.md`
 under "checked in this run" were elaborated here; the rest is carried over from the attestation of
 the first proofs, whose programs are byte-identical to today's.
+
+## Windows import: what is in the way (probe, 2026-12-26)
+`asm2lean.py` now reads COFF relocations (`IMAGE_REL_AMD64_REL32[_n]` against `.rdata`, tail calls by symbol).
+With that, of the 14 modelled kernels of `lib/windows_amd64` only **x86_x1** translates.  The others stop at
+importer guards that mirror limits of the x86 model:
+* every vector kernel restores `xmm6`–`xmm15` with `vmovdqu xmm, [rsp+…]` **after `vzeroupper`** — the
+  importer refuses any vector instruction after `vzeroupper` (`check_vzeroupper`);
+* avx2_x8 / x9 / x10 probe their large frame with `or qword ptr [rsp-0x1000], 0` (stack guard page), an
+  instruction form the model does not have.
+So Windows needs, besides a `Win64` entry convention (`rcx`/`rdx`/`r8`, callee-saved `rsi`/`rdi`/`xmm6`–`15`) next
+to `LibX86.Entry`: a 128-bit load after `vzeroupper` and the probe in the model (`Asm/X86.lean`, frozen: every
+x86 proof imports it), or an extended instruction set with a lifting lemma, and then a proof of each frame.

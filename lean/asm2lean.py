@@ -48,7 +48,7 @@ class X86:
         dis = subprocess.run(['objdump', '-d', '-r', '--no-show-raw-insn', '-M', 'intel', obj],
                              capture_output=True, text=True, check=True).stdout
         self.lines = dis.splitlines()
-        self.rodata = self.section(obj, '.rodata')
+        self.rodata = self.section(obj, '.rodata') or self.section(obj, '.rdata')
         # `.data` (the tail thresholds, `.quad` defaults; a setter the kernels never call
         # may change them at runtime): modelled as constants after the `.rodata` image
         self.data_base = (len(self.rodata) + 7) // 8 * 8
@@ -97,7 +97,7 @@ class X86:
             if m:
                 raw.append([int(m.group(1), 16), m.group(2).strip(), None])
                 continue
-            m = re.match(r'^\s+([0-9a-f]+): (R_X86_64_\w+)\t(.*)$', ln)
+            m = re.match(r'^\s+([0-9a-f]+): (R_X86_64_\w+|IMAGE_REL_AMD64_\w+)\t(.*)$', ln)
             if m and raw:
                 raw[-1][2] = (int(m.group(1), 16), m.group(2), m.group(3))
         raw = self.elide_pad(raw, symaddr[self.func], 'endbr64')
@@ -274,8 +274,15 @@ class X86:
                     raise ValueError('call after vzeroupper %d' % i)
                 todo.extend(self.succs(j))
 
-    def rodata_target(self, reloc, end):
+    def rodata_target(self, reloc, end, disp=None):
         off, typ, val = reloc
+        if typ.startswith('IMAGE_REL_AMD64_REL32'):
+            # COFF (lib/windows_amd64): the constants are in `.rdata` and the addend is the displacement stored
+            # in the instruction; REL32_<n> already accounts for the n bytes after the field
+            n = int(typ[len('IMAGE_REL_AMD64_REL32_'):]) if typ != 'IMAGE_REL_AMD64_REL32' else 0
+            if val != '.rdata' or disp is None or disp < 0 or end - off - 4 != n:
+                raise ValueError('reloc %s %s' % (typ, val))
+            return disp
         m = re.match(r'^(\.rodata|\.data)([+-]0x[0-9a-f]+)?$', val)
         if not m:
             raise ValueError('reloc ' + val)
@@ -292,7 +299,7 @@ class X86:
         if sign == '-':
             d = -d
         if base == 'rip':
-            return '(.rip %d)' % self.rodata_target(reloc, end)
+            return '(.rip %d)' % self.rodata_target(reloc, end, d)
         return '(.base %d (%d))' % (gpr(base), d)
 
     def src(self, s, reloc, end):
@@ -439,11 +446,11 @@ class X86:
             return '.btc %d %d' % (gpr(args[0]), imm(args[1]))
         if op in ('je', 'jne', 'jb', 'ja', 'jae', 'jbe', 'jz', 'jnz', 'jc', 'jnc'):
             c = {'je': 'e', 'jz': 'e', 'jne': 'ne', 'jnz': 'ne', 'jb': 'b', 'jc': 'b', 'ja': 'a', 'jae': 'ae', 'jnc': 'ae', 'jbe': 'be'}[op]
-            if reloc and 'PLT32' in reloc[1]:
+            if reloc and ('PLT32' in reloc[1] or (reloc[1] == 'IMAGE_REL_AMD64_REL32' and not reloc[2].startswith('.'))):
                 return '.jcct .%s "%s"' % (c, reloc[2].split('-')[0])
             return '.jcc .%s %d' % (c, self.target(args[0]))
         if op == 'jmp':
-            if reloc and 'PLT32' in reloc[1]:
+            if reloc and ('PLT32' in reloc[1] or (reloc[1] == 'IMAGE_REL_AMD64_REL32' and not reloc[2].startswith('.'))):
                 return '.tailcall "%s"' % reloc[2].split('-')[0]
             return '.jmp %d' % self.target(args[0])
         if op == 'call':
