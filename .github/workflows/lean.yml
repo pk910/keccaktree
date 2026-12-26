@@ -1,9 +1,9 @@
 name: Lean proofs
 on:
   push:
-    paths: ['lean/**', 'src/keccak256_generic.c', 'keccak256_1_generic.go', '.github/workflows/lean.yml']
+    paths: ['lean/**', 'lib/**', 'src/keccak256_generic.c', 'src/keccak_variant.h', 'src/keccaktree.c', 'keccak256_1_generic.go', 'keccak320_1_generic.go', '.github/workflows/lean.yml']
   pull_request:
-    paths: ['lean/**', 'src/keccak256_generic.c', 'keccak256_1_generic.go', '.github/workflows/lean.yml']
+    paths: ['lean/**', 'lib/**', 'src/keccak256_generic.c', 'src/keccak_variant.h', 'src/keccaktree.c', 'keccak256_1_generic.go', 'keccak320_1_generic.go', '.github/workflows/lean.yml']
   workflow_dispatch:
 jobs:
   verify:
@@ -17,3 +17,7 @@ jobs:
           build-args: "--wfail"
       - name: Model tables match the C and Go sources
         run: python3 lean/check_tables.py .
+      - name: Kernel programs correspond to the shipped libraries
+        run: |
+          sudo apt-get update && sudo apt-get install -y binutils-aarch64-linux-gnu binutils-riscv64-linux-gnu
+          python3 lean/import_lib.py check
