@@ -27,6 +27,7 @@ arm)
   else python3 gen_segments_arm.py "$k" build "$P"; python3 gen_all_arm.py "$k"; fi
   $LAKE build Keccaktree.Kernels.$ns.All 2>&1 | err
   if [ "$k" != scalar_x1 ]; then
+    $LAKE build Keccaktree.Asm.ArmAliasTrace 2>&1 | tail -1
     python3 gen_inplace.py $ns $(cd Keccaktree/Kernels/$ns && ls -d Gen* | tr '\n' ' ') --eval | tail -3
     python3 gen_inplace_arm.py "$k"
   fi
@@ -42,6 +43,7 @@ x86)
   kill $TR
   python3 x86_glue.py "$k" | tail -3
   $LAKE build Keccaktree.Kernels.$ns.Lib 2>&1 | err
+  $LAKE build Keccaktree.Asm.AliasTrace Keccaktree.Asm.X86AccFr Keccaktree.Asm.X86AnnAl 2>&1 | tail -1
   ./inplace_x86k.sh $ns "$k" 2>&1 | err
   ;;
 *) echo "no driver for $isa here"; exit 2 ;;
