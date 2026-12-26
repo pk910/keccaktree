@@ -15,8 +15,13 @@ KERNELS = {
     'neon_x3': ('x3', 'NeonX3', 'keccaktree_keccak256_neon_x3',
                 dict(SUB=6222, RET=6237, TSYM='keccaktree_keccak256_scalar_x1', TNS='ScalarX1')),
     'sha3_x3r': ('x3r', 'Sha3X3r', 'keccaktree_keccak256_sha3_x3r',
-                 dict(SUB=4629, RET=4646, TSYM='keccaktree_keccak256_sha3_x2', TNS='Sha3X2')),
+                 dict(SUB=4629, RET=4646, TSYM='keccaktree_keccak256_sha3_x2', TNS='Sha3X2')),    'sha3_x3s': ('x3', 'Sha3X3s', 'keccaktree_keccak256_sha3_x3s',
+                 dict(SUB=4654, RET=4669, TSYM='keccaktree_keccak256_scalar_x1', TNS='ScalarX1')),
+    'sha3_x3u': ('x3u', 'Sha3X3u', 'keccaktree_keccak256_sha3_x3u',
+                 dict(SUB=4075, RET=4093, TSYM='keccaktree_keccak256_scalar_x1', TNS='ScalarX1',
+                      TSYM2='keccaktree_keccak256_sha3_x2')),
 }
+
 
 FT = 'fT'
 
@@ -384,6 +389,8 @@ theorem all (off c : Nat) (input : Int → BitVec 64) (S : State (BitVec 64))
 
 
 ENTRY = {'scalar_x1': '1', 'sha3_x2': '2.1', 'neon_x2': '2.2.1', 'sha3_x3': '2.2.2.1', 'sha3_x3r': '2.2.2.2.1', 'neon_x3': '2.2.2.2.2'}
+# the kernels added after the first six have their flag annotations in Kernels/ArmFlags2.lean (`entries2`)
+ENTRY2 = {'sha3_x3u': '1', 'sha3_x3s': '2'}
 
 
 def lib(P):
@@ -394,7 +401,10 @@ def lib(P):
 
 def render(kernel):
     kind, ns, sym, P = KERNELS[kernel]
-    P = dict(P, SYM=sym, NS=ns, KER=kernel, ENTRY=ENTRY[kernel])
+    if kernel in ENTRY2:
+        P = dict(P, SYM=sym, NS=ns, KER=kernel, ENTRY=ENTRY2[kernel], EREF='entries2.' + ENTRY2[kernel], FLAGMOD='ArmFlags2')
+    else:
+        P = dict(P, SYM=sym, NS=ns, KER=kernel, ENTRY=ENTRY[kernel], EREF='entries.' + ENTRY[kernel], FLAGMOD='ArmFlags')
     # the number of slices of each body segment, from its plan (plans/<kernel>_<Gen>.json, written by
     # gen_segments_arm.py): the generated module's last cut is `ctl<K>`/`sc<K>`/`segAt<K>`/`Inv<K>`
     for g in ('GenSB', 'GenSBe', 'GenSBo'):
@@ -403,7 +413,7 @@ def render(kernel):
             f = os.path.join(HERE, 'plans_arm', f'{kernel}_{g}.json')
         if os.path.exists(f):
             P['K_' + g] = len(json.load(open(f))['cuts']) + 1
-    if kind in ('x3', 'x3r'):
+    if kind in ('x3', 'x3r', 'x3u'):
         import importlib
         mod = importlib.import_module('arm_' + kind)
         out = os.path.join(HERE, 'Keccaktree', 'Kernels', ns, 'All.lean')

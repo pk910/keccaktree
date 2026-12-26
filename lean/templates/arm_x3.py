@@ -5,7 +5,7 @@ import arm_common as C
 
 def render(P):
     NS, SYM, TSYM, TNS = P['NS'], P['SYM'], P['TSYM'], P['TNS']
-    KER = P['KER']; ENTRY = P['ENTRY']; KB = P['K_GenSB']
+    KER = P['KER']; EREF = P['EREF']; FLAGMOD = P['FLAGMOD']; KB = P['K_GenSB']
     SUB = P['SUB']; CMP = SUB + 1; BCS = SUB + 2; XS = SUB + 3; RET = P['RET']; CBZ2 = RET - 2; TAIL = RET - 1
     IT = (SUB - 12) + 3
     XLEN = CBZ2 - XS
@@ -18,7 +18,7 @@ import Keccaktree.Asm.ArmSteps
 import Keccaktree.Asm.ArmFlags
 import Keccaktree.Asm.Nodes
 import Keccaktree.Asm.ArmEntry
-import Keccaktree.Kernels.ArmFlags
+import Keccaktree.Kernels.{FLAGMOD}
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -469,6 +469,6 @@ theorem norm_thm : LibArm.NormThmArm rodata prog 0 (fun _ c => steps c) ["{TSYM}
 /-- `{SYM}` as a kernel of the library (rank 1: tail calls to `{TSYM}`; any flags at entry). -/
 def kernel : Library.KernelThm Arm.isa LibTable.EntryArm Digest :=
   LibArm.mkKernelArm "{SYM}" 1 ["{TSYM}"] rodata prog 0 (fun _ c => steps c) (Arm.flagAnn ArmFlags.{KER})
-    ArmFlags.{KER}_ok ArmFlags.entries.{ENTRY} norm_thm
+    ArmFlags.{KER}_ok ArmFlags.{EREF} norm_thm
 """
     return hdr + common + inv + body + main + lib + f'\nend Keccaktree.Kernels.{NS}.All\n'

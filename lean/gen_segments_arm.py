@@ -40,7 +40,8 @@ for k, ns, cbz, subs, ret in (('sha3_x2', 'Sha3X2', 4, 1597, 1603), ('neon_x2', 
         ('GenSE1', 2, 0, 4, False, ['@GenSH', '@GenSX'], STACK, '258:258', False, True),
     ])
 
-for k, ns, cell, sub, ret in (('sha3_x3', 'Sha3X3', 2097411, 4538, 4553), ('neon_x3', 'NeonX3', 2097379, 6222, 6237)):
+for k, ns, cell, sub, ret in (('sha3_x3', 'Sha3X3', 2097411, 4538, 4553), ('neon_x3', 'NeonX3', 2097379, 6222, 6237),
+                              ('sha3_x3s', 'Sha3X3s', 2097411, 4654, 4669)):
     KERNELS[k] = (ns, 2, f'258,{cell}', [
         ('GenSX', 3, sub + 3, ret - 2, False, [256, 257, 287], NONE, '258:258', False, True),
         ('GenSB', 3, 12, sub, True, ['@GenSX', 256, 257, 287], OUTW(3), '258:258', True, True),
@@ -54,6 +55,14 @@ KERNELS['sha3_x3r'] = ('Sha3X3r', 2, '258,2097411', [
 ])
 
 
+# sha3_x3u: as sha3_x3, with the pair tail (`cmp x2, #2; b.ne; b sha3_x2; b scalar_x1`) between `cbz` and `ret`
+KERNELS['sha3_x3u'] = ('Sha3X3u', 2, '258,2097411', [
+    ('GenSX', 3, 4078, 4088, False, [256, 257, 287], NONE, '258:258', False, True),
+    ('GenSB', 3, 12, 4075, True, ['@GenSX', 256, 257, 287], OUTW(3), '258:258', True, True),
+    ('GenSE1', 3, 2, 12, False, ['@GenSB'], STACK, '258:258', False, True),
+])
+
+
 # the common round cuts of the three-node kernels (gen_all.sh: round r of every node complete at step t_r)
 COMMON_CUTS = {
     'sha3_x3': [210, 403, 596, 789, 982, 1175, 1368, 1561, 1754, 1947, 2140, 2333, 2526, 2719, 2912, 3105, 3298, 3491,
@@ -61,6 +70,8 @@ COMMON_CUTS = {
     'neon_x3': [254, 520, 786, 1052, 1318, 1584, 1850, 2116, 2382, 2648, 2914, 3180, 3446, 3712, 3978, 4244, 4510, 4776,
                 5042, 5308, 5574, 5840, 6106],
     'sha3_x3r': [213 + 197 * r for r in range(23)],
+    'sha3_x3s': [215 + 198 * r for r in range(23)],
+    'sha3_x3u': [190 + 173 * r for r in range(23)],
 }
 
 
