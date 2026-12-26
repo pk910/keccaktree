@@ -1,0 +1,65 @@
+# Bringing the proofs to main (Docker-built `lib/`, main 072a0cf)
+
+Branch `lean-verification-head` = `lean-verification` (proofs of src/ at 2ecd734) + main.
+
+## What changed in the library since the proofs
+* PR #18: static kernel selection (no timing), the AVX2 runtime thresholds (`.data` words of avx2_x4 /
+  avx2_x10) removed; CET (`endbr64` under `__CET__`) and BTI (`bti c`) landing pads at every entry.
+* PR #19 x86_x1 fallback, #20 keccak320 twins of every kernel, #21 SHAKE domain byte for keccak320,
+  #23 selection by core class, sha3_x3u / sha3_x3s, avx2_x9 tail policy, avx2_hybrid.
+* PR #24: `lib/` is built in a pinned Docker image (Debian gcc 14.2, binutils 2.44; no `-fcf-protection`,
+  so the x86 objects have **no** `endbr64`; the AArch64 ones have `bti c`, which is in the source).
+
+## The import now starts from `lib/`
+`lean/import_lib.py` (`import`, `check`, `manifest`, `check-darwin`): objects come from
+`ar x lib/<platform>/libkeccaktree.a`; `results/objects.txt` records the archive and object sha256 and
+the class of every `Program.lean` (`exact` for all 26 programs at 072a0cf).  CI runs `check`
+(`.github/workflows/lean.yml`).  `lean/reprove.sh <kernel> [P]` re-imports and re-proves one kernel.
+
+`asm2lean.py` change (trusted): the landing pad at the entry symbol (`bti c`; `endbr64` if a build has
+it) is dropped and the Lean program starts at the next instruction.  It is a hint NOP for every piece of
+state the models have; a branch into it, or a landing pad anywhere else, makes the translation fail.
+Modelling it as `.nop` instead would shift every instruction index of the frame by one (all generator
+plans and the committed glue of every kernel).
+
+## Findings
+* Against the **Docker-built** libraries every program is `exact`: the 13 unchanged x86 kernels, the 4
+  RISC-V ones, and the re-imported ones.  (Against the Ubuntu-built libraries of ad1c249 the x86 objects
+  had `endbr64` at the entry, the six AArch64 programs of the first proofs differed in padding nops
+  after the code, and rvv / rvv_zvkb lacked one trailing padding nop.)
+* The six AArch64 programs of the first proofs differ from the shipped objects in padding after the
+  code (the `bti c` moves the alignment): they were re-imported (instruction indices of the code are
+  unchanged) and **all six proofs were rebuilt**; the generated segments regenerate byte-identically
+  (`results/gen_sha256.txt`).
+* `lib/darwin_arm64` (Mach-O, clang): the same instruction words and relocation targets as
+  `lib/linux_arm64` for all eight kernels (`import_lib.py check-darwin`), so the AArch64 programs are the
+  darwin code too.  Not covered there: the Mach-O container itself is not parsed by `asm2lean.py`.
+* `lib/windows_amd64` (COFF, Win64 ABI): **not covered.**  Every kernel has a different frame: `rsi`/`rdi`
+  and `xmm6`–`xmm15` saved and restored (20 `vmovdqu`, x86_x1: `push`/`pop`), the arguments moved from
+  `rcx`/`rdx`/`r8`, the constants in `.rdata`, other padding; 22–141 instructions per kernel are not in
+  the Linux object.  The batch routines are the same instructions.  It needs its own import (COFF
+  relocations in `asm2lean.py`), an `EntryWin64` calling convention next to `LibX86.Entry`, and a proof
+  of every frame.
+* `avx2_hybrid` (linux and windows): `rdpid`, `cpuid`, byte loads/stores of a writable table.  None of
+  this is in `Asm/X86.lean`; adding it changes the frozen x86 model (every x86 proof would be rebuilt).
+  Not imported, not verified; `Dispatch.lean` treats it as a call of avx2_x8 or avx2_x6.
+* keccak320: the portable C and Go kernels are proved (`Proof320.lean`); the assembly twins are not
+  imported.  They are a second object per kernel (other loads, stores, round 0 and frame offsets), i.e.
+  one more program and proof per kernel with a 80-byte-node `Entry`/`Digest`.
+
+## New / changed
+* `Asm/LibShapes.lean` (new): `x86Shape2`, `armShape2`, `lib_x86_2`, `lib_arm_2`.  `LibTable.lean` is
+  untouched (every AArch64 and RISC-V kernel imports it).
+* `Dispatch.lean` rewritten (static decision trees; `Impl.hybrid`).
+* AArch64: sha3_x3s (template `arm_x3`), sha3_x3u (`templates/arm_x3u.py`, `X3U` in
+  `gen_inplace_arm.py`: the pair tail `cmp x2, #2; b.ne; b sha3_x2; b scalar_x1`), `Kernels/ArmFlags2.lean`.
+* x86: avx2_x4 / x9 / x10 re-analysed and regenerated (`x86_all.py`, `x86_glue.py` read the shapes from
+  `LibShapes.lean`); `AllV` / `LibV` / `InPlaceAllV` (every threshold value) deleted with the thresholds.
+* `Spec320.lean`, `Spec320Vectors.lean`, `Generic320.lean`, `Proof320.lean`; `check_tables.py` extended.
+
+## Build machine
+One 32-core box, no earlier olean tree (the first proofs were built elsewhere).  Lean 4.35.0 via elan.
+Caps: `systemd-run --user --scope -p MemoryMax=…` per chain; `.c` outputs of the generated modules are
+truncated as the builds go (no importer reads them).  Only the modules named in `results/STATUS.md`
+under "checked in this run" were elaborated here; the rest is carried over from the attestation of
+the first proofs, whose programs are byte-identical to today's.
