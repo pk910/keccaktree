@@ -266,6 +266,50 @@ for node in ('keccak256_node', 'keccak320_node'):
     report('C %s round sequence' % node,
            [(x, y, z.lower()) for x, y, z in calls] == [(x, y, z.lower()) for x, y, z in want]
            and body.count('for (int r = 1; r < 23; r += 2) {') == 1)
+# C keccak320_node: the absorb (A0 .. A24 before round 0) and the stores = Generic320.absorbC320 / nodeC320
+def c320_absorb():
+    hdr = (repo / 'src/keccak_variant.h').read_text()
+    ds = re.search(r'#ifndef KT320_DS\n#define KT320_DS (0x[0-9a-f]+)', hdr).group(1)
+    rate = re.search(r'#ifndef KT320_RATE\n#define KT320_RATE (\d+)', hdr).group(1)
+    body = c_function('keccak320_node')
+    pre = body[:body.index('KECCAK_ROUND')]
+    # the preprocessor branch of the configured rate
+    m = re.search(r'#if KT320_RATE == 136\n(.*?)#else\n(.*?)#endif\n', pre, re.S)
+    pre = pre[:m.start()] + (m.group(1) if rate == '136' else m.group(2)) + pre[m.end():]
+    lanes = {}
+    for targets, rhs in re.findall(r'^\s*((?:A\d+ = )+)([^;=]+);', pre, re.M):
+        rhs = rhs.strip()
+        mm = re.match(r'^(~?)ld64\(input(?: \+ (\d+))?\)$', rhs)
+        if mm:
+            v = '%sld64 input %s' % ('~~~' if mm.group(1) else '', mm.group(2) or '0')
+        elif rhs == 'KT320_DS':
+            v = '%s#64' % ds
+        elif rhs == '0':
+            v = '0'
+        elif rhs == '~0ULL':
+            v = '~~~0#64'
+        elif rhs == '0x8000000000000000ULL':
+            v = '0x8000000000000000#64'
+        else:
+            raise SystemExit('keccak320_node: unexpected initialiser ' + rhs)
+        for t in re.findall(r'A(\d+)', targets):
+            assert int(t) not in lanes, t
+            lanes[int(t)] = v
+    return [lanes.get(i) for i in range(25)], body, ds, rate
+
+lean320 = (repo / 'lean/Keccaktree/Generic320.lean').read_text()
+c_init, c_body320, ds320, rate320 = c320_absorb()
+m = re.search(r'def absorbC320 \(input : Nat → BitVec 8\) : Lanes :=\n  #v\[(.*?)\]\n', lean320, re.S)
+lean_init = [x.strip() for x in m.group(1).replace('\n', ' ').split(',')]
+report('C keccak320_node absorb = absorbC320', c_init == lean_init and ds320 == '0x1f' and rate320 == '136')
+c_st = re.findall(r'st64\(output(?: \+ (\d+))?, (~?)A(\d)\);', c_body320)
+lean_st = re.findall(r'\| (\d|_) => st64 (\(~~~a\[(\d)\]\)|a\[(\d)\]) \(j.val % 8\)', lean320)
+report('C keccak320_node stores = nodeC320',
+       [(int(o or 0) // 8, bool(n), int(l)) for o, n, l in c_st] == [(i, True, i) if i in (1, 2) else (i, False, i) for i in range(5)]
+       and [(k, t.startswith('(~~~'), int(a or b)) for k, t, a, b in lean_st] ==
+           [('0', False, 0), ('1', True, 1), ('2', True, 2), ('3', False, 3), ('_', False, 4)]
+       and 'let e := roundC a (RC 0)\n  let e := loopC 1 e 11\n  let a := roundC e (RC 23)' in lean320
+       and 'keccak320_node(output + 40 * k, input + 80 * k)' in c_src)
 report('C: no other use of KECCAK_ROUND', len(re.findall(r'KECCAK_ROUND\(', c_src)) == 9)
 report('Lean nodeC / loopC round sequence',
        'let e := roundC a (RC 0)\n  let e := loopC 1 e 11\n  let a := roundC e (RC 23)' in lean_src
