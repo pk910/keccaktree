@@ -202,9 +202,9 @@ theorem afterBA_step (off c : Nat) (input : Int → BitVec 64) (S0 : State (BitV
     have f0x4 := f0x3.cmpi 2 (1) ((4 : Int) - 4) (by decide +kernel : prog.getD 753 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f0x5 := (f0x4.jcc .a 759 (by decide +kernel : prog.getD 754 .nop = .jcc .a 759)).pc_congr (pc' := 755) (by rw [if_neg (by fr_cond)])
     have f0x6 := f0x5.test 2 ((4 : Int) - 4) (by decide +kernel : prog.getD 755 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 789 (by decide +kernel : prog.getD 756 .nop = .jcc .e 789)).pc_congr (pc' := 789) (by rw [if_pos (by fr_cond)])
-    have f0x8 := f0x7.xorz 0 (by decide) (by decide +kernel : prog.getD 789 .nop = .xorz 0)
-    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 790 .nop = .vzeroupper))
+    have f0x7 := (f0x6.jcc .e 785 (by decide +kernel : prog.getD 756 .nop = .jcc .e 785)).pc_congr (pc' := 785) (by rw [if_pos (by fr_cond)])
+    have f0x8 := f0x7.xorz 0 (by decide) (by decide +kernel : prog.getD 785 .nop = .xorz 0)
+    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 786 .nop = .vzeroupper))
     have hx := Fr.cut (rho_ok (off + 4 * k)) (rho_ok 0) _ GenX2.facts.ctl0 _ GenX2.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x9.fr [(0, (0 : Int)), (2, (0 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
@@ -221,10 +221,10 @@ theorem afterBA_step (off c : Nat) (input : Int → BitVec 64) (S0 : State (BitV
     have f0x4 := f0x3.cmpi 2 (1) ((5 : Int) - 4) (by decide +kernel : prog.getD 753 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f0x5 := (f0x4.jcc .a 759 (by decide +kernel : prog.getD 754 .nop = .jcc .a 759)).pc_congr (pc' := 755) (by rw [if_neg (by fr_cond)])
     have f0x6 := f0x5.test 2 ((5 : Int) - 4) (by decide +kernel : prog.getD 755 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 789 (by decide +kernel : prog.getD 756 .nop = .jcc .e 789)).pc_congr (pc' := 757) (by rw [if_neg (by fr_cond)])
+    have f0x7 := (f0x6.jcc .e 785 (by decide +kernel : prog.getD 756 .nop = .jcc .e 785)).pc_congr (pc' := 757) (by rw [if_neg (by fr_cond)])
     have f0x8 := f0x7.movi 0 (by decide) (2) (by decide +kernel : prog.getD 757 .nop = .movi 0 (2))
-    have f0x9 := f0x8.jmp 790 (by decide +kernel : prog.getD 758 .nop = .jmp 790)
-    have f0x10 := f0x9.nop (Or.inr (by decide +kernel : prog.getD 790 .nop = .vzeroupper))
+    have f0x9 := f0x8.jmp 786 (by decide +kernel : prog.getD 758 .nop = .jmp 786)
+    have f0x10 := f0x9.nop (Or.inr (by decide +kernel : prog.getD 786 .nop = .vzeroupper))
     have hx := Fr.cut (rho_ok (off + 4 * k)) (rho_ok 0) _ GenX3.facts.ctl0 _ GenX3.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x10.fr [(0, (2 : Int)), (2, (1 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
@@ -241,17 +241,15 @@ theorem afterBA_step (off c : Nat) (input : Int → BitVec 64) (S0 : State (BitV
     have f0x4 := f0x3.cmpi 2 (1) ((6 : Int) - 4) (by decide +kernel : prog.getD 753 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f0x5 := (f0x4.jcc .a 759 (by decide +kernel : prog.getD 754 .nop = .jcc .a 759)).pc_congr (pc' := 759) (by rw [if_pos (by fr_cond)])
     have f0x6 := f0x5.test 2 ((6 : Int) - 4) (by decide +kernel : prog.getD 759 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 789 (by decide +kernel : prog.getD 760 .nop = .jcc .e 789)).pc_congr (pc' := 761) (by rw [if_neg (by fr_cond)])
-    have f0x8 := f0x7.cmprm 2 896 ((6 : Int) - 4) (by decide +kernel : prog.getD 761 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x9 := (f0x8.jcc .a 765 (by decide +kernel : prog.getD 762 .nop = .jcc .a 765)).pc_congr (pc' := 765) (by rw [if_pos (by fr_cond)])
-    have f0x10 := f0x9.mov 0 2 (by decide) ((6 : Int) - 4) (by decide +kernel : prog.getD 765 .nop = .mov 0 2) (by simp [setVal])
+    have f0x7 := (f0x6.jcc .e 785 (by decide +kernel : prog.getD 760 .nop = .jcc .e 785)).pc_congr (pc' := 761) (by rw [if_neg (by fr_cond)])
+    have f0x8 := f0x7.mov 0 2 (by decide) ((6 : Int) - 4) (by decide +kernel : prog.getD 761 .nop = .mov 0 2) (by simp [setVal])
     have hx := Fr.cut (rho_ok (off + 4 * k)) (rho_ok 4) _ GenX0.facts.ctl0 _ GenX0.facts.sc0
-      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x10.fr [(0, (2 : Int)), (2, (2 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
+      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x8.fr [(0, (2 : Int)), (2, (2 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exitA_X0 off c input S0 _ (4 * (k + 1)) _ hx (hI.fr f0x10.fr) (by omega) hb (by omega)
+    have hd := exitA_X0 off c input S0 _ (4 * (k + 1)) _ hx (hI.fr f0x8.fr) (by omega) hb (by omega)
     rw [len_X0] at hd
-    exact DoneA.mono (DoneA.run (f0x10.acc _) rfl hd (by omega)) (by unfold XM LI; omega)
+    exact DoneA.mono (DoneA.run (f0x8.acc _) rfl hd (by omega)) (by unfold XM LI; omega)
   · -- c - 4 * (k + 1) = 3
     have hv : ((c : Int) - 4 * (k : Int)) = (7 : Int) := by omega
     rw [hv] at f0
@@ -261,17 +259,15 @@ theorem afterBA_step (off c : Nat) (input : Int → BitVec 64) (S0 : State (BitV
     have f0x4 := f0x3.cmpi 2 (1) ((7 : Int) - 4) (by decide +kernel : prog.getD 753 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f0x5 := (f0x4.jcc .a 759 (by decide +kernel : prog.getD 754 .nop = .jcc .a 759)).pc_congr (pc' := 759) (by rw [if_pos (by fr_cond)])
     have f0x6 := f0x5.test 2 ((7 : Int) - 4) (by decide +kernel : prog.getD 759 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 789 (by decide +kernel : prog.getD 760 .nop = .jcc .e 789)).pc_congr (pc' := 761) (by rw [if_neg (by fr_cond)])
-    have f0x8 := f0x7.cmprm 2 896 ((7 : Int) - 4) (by decide +kernel : prog.getD 761 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x9 := (f0x8.jcc .a 765 (by decide +kernel : prog.getD 762 .nop = .jcc .a 765)).pc_congr (pc' := 765) (by rw [if_pos (by fr_cond)])
-    have f0x10 := f0x9.mov 0 2 (by decide) ((7 : Int) - 4) (by decide +kernel : prog.getD 765 .nop = .mov 0 2) (by simp [setVal])
+    have f0x7 := (f0x6.jcc .e 785 (by decide +kernel : prog.getD 760 .nop = .jcc .e 785)).pc_congr (pc' := 761) (by rw [if_neg (by fr_cond)])
+    have f0x8 := f0x7.mov 0 2 (by decide) ((7 : Int) - 4) (by decide +kernel : prog.getD 761 .nop = .mov 0 2) (by simp [setVal])
     have hx := Fr.cut (rho_ok (off + 4 * k)) (rho_ok 4) _ GenX1.facts.ctl0 _ GenX1.facts.sc0
-      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x10.fr [(0, (3 : Int)), (2, (3 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
+      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x8.fr [(0, (3 : Int)), (2, (3 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exitA_X1 off c input S0 _ (4 * (k + 1)) _ hx (hI.fr f0x10.fr) (by omega) hb (by omega)
+    have hd := exitA_X1 off c input S0 _ (4 * (k + 1)) _ hx (hI.fr f0x8.fr) (by omega) hb (by omega)
     rw [len_X1] at hd
-    exact DoneA.mono (DoneA.run (f0x10.acc _) rfl hd (by omega)) (by unfold XM LI; omega)
+    exact DoneA.mono (DoneA.run (f0x8.acc _) rfl hd (by omega)) (by unfold XM LI; omega)
   · -- 4 ≤ c - 4 * (k + 1)
     have f0x1 := f0.sub 2 (by decide) (4) ((c : Int) - 4 * (k : Int)) (by decide +kernel : prog.getD 750 .nop = .sub 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f0x2 := f0x1.cmpi 2 (4) (((c : Int) - 4 * (k : Int)) - 4) (by decide +kernel : prog.getD 751 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
@@ -345,34 +341,30 @@ theorem afterPA_Pff (off c : Nat) (input : Int → BitVec 64) (S0 T : State (Bit
     have f0x1 := f0.cmpi 2 (4) (2 : Int) (by decide +kernel : prog.getD 745 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f0x2 := (f0x1.jcc .b 759 (by decide +kernel : prog.getD 746 .nop = .jcc .b 759)).pc_congr (pc' := 759) (by rw [if_pos (by fr_cond)])
     have f0x3 := f0x2.test 2 (2 : Int) (by decide +kernel : prog.getD 759 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x4 := (f0x3.jcc .e 789 (by decide +kernel : prog.getD 760 .nop = .jcc .e 789)).pc_congr (pc' := 761) (by rw [if_neg (by fr_cond)])
-    have f0x5 := f0x4.cmprm 2 896 (2 : Int) (by decide +kernel : prog.getD 761 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x6 := (f0x5.jcc .a 765 (by decide +kernel : prog.getD 762 .nop = .jcc .a 765)).pc_congr (pc' := 765) (by rw [if_pos (by fr_cond)])
-    have f0x7 := f0x6.mov 0 2 (by decide) (2 : Int) (by decide +kernel : prog.getD 765 .nop = .mov 0 2) (by simp [setVal])
+    have f0x4 := (f0x3.jcc .e 785 (by decide +kernel : prog.getD 760 .nop = .jcc .e 785)).pc_congr (pc' := 761) (by rw [if_neg (by fr_cond)])
+    have f0x5 := f0x4.mov 0 2 (by decide) (2 : Int) (by decide +kernel : prog.getD 761 .nop = .mov 0 2) (by simp [setVal])
     have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX0.facts.ctl0 _ GenX0.facts.sc0
-      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x7.fr [(0, (2 : Int)), (2, (2 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
+      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x5.fr [(0, (2 : Int)), (2, (2 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exitA_X0 off c input S0 _ (0) _ hx (hI.fr f0x7.fr) (by omega) hb (by omega)
+    have hd := exitA_X0 off c input S0 _ (0) _ hx (hI.fr f0x5.fr) (by omega) hb (by omega)
     rw [len_X0] at hd
-    exact DoneA.mono (DoneA.run (f0x7.acc _) rfl hd (by omega)) (by unfold XM LI; omega)
+    exact DoneA.mono (DoneA.run (f0x5.acc _) rfl hd (by omega)) (by unfold XM LI; omega)
   · -- c = 3
     have hv : (c : Int) = (3 : Int) := by omega
     rw [hv] at f0
     have f0x1 := f0.cmpi 2 (4) (3 : Int) (by decide +kernel : prog.getD 745 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f0x2 := (f0x1.jcc .b 759 (by decide +kernel : prog.getD 746 .nop = .jcc .b 759)).pc_congr (pc' := 759) (by rw [if_pos (by fr_cond)])
     have f0x3 := f0x2.test 2 (3 : Int) (by decide +kernel : prog.getD 759 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x4 := (f0x3.jcc .e 789 (by decide +kernel : prog.getD 760 .nop = .jcc .e 789)).pc_congr (pc' := 761) (by rw [if_neg (by fr_cond)])
-    have f0x5 := f0x4.cmprm 2 896 (3 : Int) (by decide +kernel : prog.getD 761 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x6 := (f0x5.jcc .a 765 (by decide +kernel : prog.getD 762 .nop = .jcc .a 765)).pc_congr (pc' := 765) (by rw [if_pos (by fr_cond)])
-    have f0x7 := f0x6.mov 0 2 (by decide) (3 : Int) (by decide +kernel : prog.getD 765 .nop = .mov 0 2) (by simp [setVal])
+    have f0x4 := (f0x3.jcc .e 785 (by decide +kernel : prog.getD 760 .nop = .jcc .e 785)).pc_congr (pc' := 761) (by rw [if_neg (by fr_cond)])
+    have f0x5 := f0x4.mov 0 2 (by decide) (3 : Int) (by decide +kernel : prog.getD 761 .nop = .mov 0 2) (by simp [setVal])
     have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX1.facts.ctl0 _ GenX1.facts.sc0
-      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x7.fr [(0, (3 : Int)), (2, (3 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
+      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x5.fr [(0, (3 : Int)), (2, (3 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exitA_X1 off c input S0 _ (0) _ hx (hI.fr f0x7.fr) (by omega) hb (by omega)
+    have hd := exitA_X1 off c input S0 _ (0) _ hx (hI.fr f0x5.fr) (by omega) hb (by omega)
     rw [len_X1] at hd
-    exact DoneA.mono (DoneA.run (f0x7.acc _) rfl hd (by omega)) (by unfold XM LI; omega)
+    exact DoneA.mono (DoneA.run (f0x5.acc _) rfl hd (by omega)) (by unfold XM LI; omega)
   · -- 4 ≤ c
     have f0x1 := f0.cmpi 2 (4) (c : Int) (by decide +kernel : prog.getD 745 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f0x2 := (f0x1.jcc .b 759 (by decide +kernel : prog.getD 746 .nop = .jcc .b 759)).pc_congr (pc' := 747) (by rw [if_neg (by fr_cond)])
