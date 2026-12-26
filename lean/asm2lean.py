@@ -65,6 +65,25 @@ class X86:
                 data += bytes.fromhex(m.group(2).replace(' ', ''))
         return data
 
+    def elide_pad(self, raw, sym, pad):
+        """Drop the indirect-branch landing pad at the entry symbol (`endbr64`, Intel CET IBT).
+
+        It changes no architectural state the model has (a hint NOP; only `rip` advances), and the
+        Lean program then starts at the instruction after it.  Only the one at the entry symbol is
+        dropped, and only when it carries no relocation; its address leaves `addr2idx`, so a branch
+        into it makes the translation fail, as does a landing pad anywhere else (`translate`).
+        `self.pad` records the elision for the import manifest."""
+        self.pad = None
+        self.entry_addr = sym
+        for i, r in enumerate(raw):
+            if r[0] == sym and r[1] == pad:
+                if r[2] is not None or i + 1 >= len(raw):
+                    raise ValueError('landing pad at entry: unexpected form')
+                self.pad = pad
+                self.entry_addr = raw[i + 1][0]
+                return raw[:i] + raw[i + 1:]
+        return raw
+
     def parse(self):
         # pass 1: collect (addr, text, reloc) per instruction
         raw = []
@@ -81,11 +100,12 @@ class X86:
             m = re.match(r'^\s+([0-9a-f]+): (R_X86_64_\w+)\t(.*)$', ln)
             if m and raw:
                 raw[-1][2] = (int(m.group(1), 16), m.group(2), m.group(3))
+        raw = self.elide_pad(raw, symaddr[self.func], 'endbr64')
         # instruction end addresses
         for i, r in enumerate(raw):
             r.append(raw[i + 1][0] if i + 1 < len(raw) else None)
         self.addr2idx = {r[0]: i for i, r in enumerate(raw)}
-        self.entry = self.addr2idx[symaddr[self.func]]
+        self.entry = self.addr2idx[self.entry_addr]
         self.instrs = []
         self.texts = []
         for addr, text, reloc, end in raw:
@@ -495,8 +515,20 @@ class Arm:
                 mw = re.match(r'^\.word\s+0x([0-9a-f]+)', text)
                 if mw: words[addr] = int(mw.group(1), 16)
         self.words = words
+        # the landing pad at the entry symbol (`bti c`, hint #34: a NOP for every state the model has) is
+        # dropped; the Lean program starts after it.  A branch into it, or a `bti` elsewhere, fails below.
+        self.pad = None
+        entry_addr = symaddr[self.func]
+        for i, (a, t) in enumerate(raw):
+            if a == entry_addr and re.sub(r'\s+', ' ', t) == 'bti c':
+                if a in self.reloc or i + 1 >= len(raw):
+                    raise ValueError('landing pad at entry: unexpected form')
+                self.pad = 'bti c'
+                entry_addr = raw[i + 1][0]
+                del raw[i]
+                break
         self.addr2idx = {a: i for i, (a, _) in enumerate(raw)}
-        self.entry = self.addr2idx[symaddr[self.func]]
+        self.entry = self.addr2idx[entry_addr]
         self.instrs = [self.translate(a, t) for a, t in raw]
         self.check_dload()
 

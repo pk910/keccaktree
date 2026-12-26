@@ -4652,7 +4652,7 @@ def prog : Array Instr := #[
   .cbz 2 4646,  -- 4644
   .tailcall "keccaktree_keccak256_sha3_x2",  -- 4645
   .ret,  -- 4646
-  .nop,  -- 4647
+  .data,  -- 4647
   .data,  -- 4648
   .data,  -- 4649
   .data,  -- 4650
@@ -4755,8 +4755,7 @@ def prog : Array Instr := #[
   .data,  -- 4747
   .data,  -- 4748
   .data,  -- 4749
-  .data,  -- 4750
-  .data  -- 4751
+  .data  -- 4750
 ]
 
 /-- No separate constants section: literals are inlined. -/

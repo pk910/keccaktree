@@ -17,6 +17,8 @@ import Keccaktree.Kernels.NeonX2.Test
 import Keccaktree.Kernels.Sha3X2.Test
 import Keccaktree.Kernels.Sha3X3.Test
 import Keccaktree.Kernels.Sha3X3r.Test
+import Keccaktree.Kernels.Sha3X3u.Test
+import Keccaktree.Kernels.Sha3X3s.Test
 import Keccaktree.Kernels.ScalarX1.Test
 import Keccaktree.Kernels.Rv64X1.Test
 import Keccaktree.Kernels.ZbbX1.Test

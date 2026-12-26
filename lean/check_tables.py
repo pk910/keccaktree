@@ -251,12 +251,22 @@ c_round = c_like_stmts(m.group(1).split('\n'))
 compare('C KECCAK_ROUND', c_round, c_resolver('A', 'E', 'rc'), 'roundC', 25, 'rc')
 
 # C: the node uses RC[0] and RC[23] as literals and RC[r], RC[r + 1] in the loop
-calls = re.findall(r'KECCAK_ROUND\((\w), (\w), ([^)]*)\);', c_src)
+# (each node function on its own: keccak256_node, and keccak320_node, which shares the macro)
+def c_function(name):
+    m = re.search(r'static void %s\(unsigned char \*output, const unsigned char \*input\) \{(.*?)\n\}\n' % name,
+                  c_src, re.S)
+    assert m, name
+    return m.group(1)
+
 want = [('A', 'E', '0x%016xULL' % rc_c[0]), ('E', 'A', 'RC[r]'), ('A', 'E', 'RC[r + 1]'),
         ('E', 'A', '0x%016xULL' % rc_c[23])]
-report('C round sequence (RC 0, loop RC r / r+1, RC 23)',
-       [(x, y, z.lower()) for x, y, z in calls] == [(x, y, z.lower()) for x, y, z in want]
-       and 'for (int r = 1; r < 23; r += 2) {' in c_src)
+for node in ('keccak256_node', 'keccak320_node'):
+    body = c_function(node)
+    calls = re.findall(r'KECCAK_ROUND\((\w), (\w), ([^)]*)\);', body)
+    report('C %s round sequence' % node,
+           [(x, y, z.lower()) for x, y, z in calls] == [(x, y, z.lower()) for x, y, z in want]
+           and body.count('for (int r = 1; r < 23; r += 2) {') == 1)
+report('C: no other use of KECCAK_ROUND', len(re.findall(r'KECCAK_ROUND\(', c_src)) == 9)
 report('Lean nodeC / loopC round sequence',
        'let e := roundC a (RC 0)\n  let e := loopC 1 e 11\n  let a := roundC e (RC 23)' in lean_src
        and '| k + 1 => loopC (r + 2) (roundC (roundC e (RC r)) (RC (r + 1))) k' in lean_src)

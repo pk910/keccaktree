@@ -2456,7 +2456,7 @@ def prog : Array Instr := #[
   .ldp (.x 27) (.x 28) 31 (80) 0,  -- 2448
   .ldp (.x 29) (.x 30) 31 (128) 2,  -- 2449
   .ret,  -- 2450
-  .nop,  -- 2451
+  .data,  -- 2451
   .data,  -- 2452
   .data,  -- 2453
   .data,  -- 2454
@@ -2559,8 +2559,7 @@ def prog : Array Instr := #[
   .data,  -- 2551
   .data,  -- 2552
   .data,  -- 2553
-  .data,  -- 2554
-  .data  -- 2555
+  .data  -- 2554
 ]
 
 /-- No separate constants section: literals are inlined. -/

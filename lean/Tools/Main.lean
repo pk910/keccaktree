@@ -18,6 +18,8 @@ import Keccaktree.Kernels.NeonX2.Program
 import Keccaktree.Kernels.Sha3X2.Program
 import Keccaktree.Kernels.Sha3X3.Program
 import Keccaktree.Kernels.Sha3X3r.Program
+import Keccaktree.Kernels.Sha3X3u.Program
+import Keccaktree.Kernels.Sha3X3s.Program
 import Keccaktree.Kernels.ScalarX1.Program
 import Keccaktree.Kernels.Rv64X1.Program
 import Keccaktree.Kernels.ZbbX1.Program
@@ -57,6 +59,8 @@ def kernels : List (String × Kernel) :=
    ("sha3_x2", ⟨armTool, Keccaktree.Kernels.Sha3X2.prog, Keccaktree.Kernels.Sha3X2.rodata, Keccaktree.Kernels.Sha3X2.entry⟩),
    ("sha3_x3", ⟨armTool, Keccaktree.Kernels.Sha3X3.prog, Keccaktree.Kernels.Sha3X3.rodata, Keccaktree.Kernels.Sha3X3.entry⟩),
    ("sha3_x3r", ⟨armTool, Keccaktree.Kernels.Sha3X3r.prog, Keccaktree.Kernels.Sha3X3r.rodata, Keccaktree.Kernels.Sha3X3r.entry⟩),
+   ("sha3_x3u", ⟨armTool, Keccaktree.Kernels.Sha3X3u.prog, Keccaktree.Kernels.Sha3X3u.rodata, Keccaktree.Kernels.Sha3X3u.entry⟩),
+   ("sha3_x3s", ⟨armTool, Keccaktree.Kernels.Sha3X3s.prog, Keccaktree.Kernels.Sha3X3s.rodata, Keccaktree.Kernels.Sha3X3s.entry⟩),
    ("scalar_x1", ⟨armTool, Keccaktree.Kernels.ScalarX1.prog, Keccaktree.Kernels.ScalarX1.rodata, Keccaktree.Kernels.ScalarX1.entry⟩),
    ("rv64_x1", ⟨riscvTool 2, Keccaktree.Kernels.Rv64X1.prog, Keccaktree.Kernels.Rv64X1.rodata, Keccaktree.Kernels.Rv64X1.entry⟩),
    ("zbb_x1", ⟨riscvTool 2, Keccaktree.Kernels.ZbbX1.prog, Keccaktree.Kernels.ZbbX1.rodata, Keccaktree.Kernels.ZbbX1.entry⟩),

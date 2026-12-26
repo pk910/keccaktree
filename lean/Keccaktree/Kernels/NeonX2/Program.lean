@@ -3800,7 +3800,7 @@ def prog : Array Instr := #[
   .ret,  -- 3792
   .nop,  -- 3793
   .nop,  -- 3794
-  .nop,  -- 3795
+  .data,  -- 3795
   .data,  -- 3796
   .data,  -- 3797
   .data,  -- 3798
@@ -3911,8 +3911,7 @@ def prog : Array Instr := #[
   .data,  -- 3903
   .data,  -- 3904
   .data,  -- 3905
-  .data,  -- 3906
-  .data  -- 3907
+  .data  -- 3906
 ]
 
 /-- No separate constants section: literals are inlined. -/

@@ -1609,9 +1609,9 @@ def prog : Array Instr := #[
   .ldp (.d 14) (.d 15) 31 (48) 0,  -- 1601
   .ldp (.d 8) (.d 9) 31 (112) 2,  -- 1602
   .ret,  -- 1603
-  .data,  -- 1604
-  .data,  -- 1605
-  .data,  -- 1606
+  .nop,  -- 1604
+  .nop,  -- 1605
+  .nop,  -- 1606
   .data,  -- 1607
   .data,  -- 1608
   .data,  -- 1609
@@ -1712,7 +1712,10 @@ def prog : Array Instr := #[
   .data,  -- 1704
   .data,  -- 1705
   .data,  -- 1706
-  .data  -- 1707
+  .data,  -- 1707
+  .data,  -- 1708
+  .data,  -- 1709
+  .data  -- 1710
 ]
 
 /-- No separate constants section: literals are inlined. -/

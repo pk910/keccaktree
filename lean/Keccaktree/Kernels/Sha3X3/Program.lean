@@ -4560,7 +4560,7 @@ def prog : Array Instr := #[
   .tailcall "keccaktree_keccak256_scalar_x1",  -- 4552
   .ret,  -- 4553
   .nop,  -- 4554
-  .nop,  -- 4555
+  .data,  -- 4555
   .data,  -- 4556
   .data,  -- 4557
   .data,  -- 4558
@@ -4663,8 +4663,7 @@ def prog : Array Instr := #[
   .data,  -- 4655
   .data,  -- 4656
   .data,  -- 4657
-  .data,  -- 4658
-  .data  -- 4659
+  .data  -- 4658
 ]
 
 /-- No separate constants section: literals are inlined. -/
