@@ -1,2 +1,2 @@
 x86_64-w64-mingw32-gcc (GCC) 14-win32, GNU assembler (GNU Binutils) 2.44
-CFLAGS: -O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=.
+CFLAGS: -O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=. -march=x86-64 -mtune=generic

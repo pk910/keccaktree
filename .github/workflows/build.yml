@@ -25,19 +25,28 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - name: Pull the build image (published per Dockerfile by build-image.yml)
+        id: image
+        run: |
+          image="ghcr.io/pk910/keccaktree-build:$(sha256sum .github/docker/build.Dockerfile | cut -c1-12)"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          docker pull -q "$image" && echo "pulled=1" >> "$GITHUB_OUTPUT" || true
+      # a new Dockerfile (or a fork without access): build it here
       - uses: docker/setup-buildx-action@v3
-      - name: Build image (cached by its Dockerfile)
+        if: steps.image.outputs.pulled != '1'
+      - name: Build the image
+        if: steps.image.outputs.pulled != '1'
         uses: docker/build-push-action@v6
         with:
           context: .github/docker
           file: .github/docker/build.Dockerfile
           platforms: linux/amd64
           load: true
-          tags: keccaktree-build:ci
+          tags: ${{ steps.image.outputs.image }}
           cache-from: type=gha,scope=keccaktree-build
           cache-to: type=gha,scope=keccaktree-build,mode=max
-      - name: Build all libraries, run the Linux C tests (arm64, riscv64 under qemu)
-        run: KT_BUILD_IMAGE=keccaktree-build:ci .github/scripts/build-libs.sh --test --out out
+      - name: Build all libraries, audit the C objects, run the Linux C tests (arm64, riscv64 under qemu)
+        run: KT_BUILD_IMAGE=${{ steps.image.outputs.image }} .github/scripts/build-libs.sh --test --out out
       - name: lib/ is this build
         run: |
           rc=0

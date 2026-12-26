@@ -1,2 +1,2 @@
-zig cc 0.17.1 -target aarch64-macos.11.0, LLVM version 19.1.7 llvm-ar
-CFLAGS: -O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=.
+Debian clang version 19.1.7 (3+b1) -target arm64-apple-macos11.0 -ffreestanding, llvm-ar
+CFLAGS: -O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=. -mcpu=apple-m1

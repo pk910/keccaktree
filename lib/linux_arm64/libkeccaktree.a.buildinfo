@@ -1,2 +1,2 @@
 aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0, GNU assembler (GNU Binutils for Debian) 2.44
-CFLAGS: -O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=. -fno-plt
+CFLAGS: -O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=. -fno-plt -march=armv8-a

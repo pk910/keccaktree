@@ -14,12 +14,43 @@ mkdir -p /build/home
 rm -rf /build/src /build/obj
 cp -r /in/src /build/src
 export SOURCE_DATE_EPOCH=0 LC_ALL=C TZ=UTC
-export ZIG_GLOBAL_CACHE_DIR=/build/home/zig ZIG_LOCAL_CACHE_DIR=/build/home/zig
 
 cflags="-O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=."
-zig_target=aarch64-macos.11.0
-printf '#!/bin/sh\nexec zig cc -target %s "$@"\n' "$zig_target" > /build/zig-cc
-chmod +x /build/zig-cc
+# no macOS SDK in the image: -ffreestanding keeps the C files on the
+# compiler's own headers
+darwin_target=arm64-apple-macos11.0
+printf '#!/bin/sh\nexec clang -target %s -ffreestanding "$@"\n' "$darwin_target" > /build/darwin-cc
+chmod +x /build/darwin-cc
+
+# The C objects (dispatcher and portable kernel) run on every CPU of their
+# platform, before and without any feature check, so they are compiled for
+# the platform's baseline, stated explicitly below, and audit() fails the
+# build if they contain any instruction outside the lists here. Only the
+# assembly kernels use extensions, and only after keccaktree_detect has
+# seen the CPU report them. The three exceptions are guarded reads in
+# keccaktree.c: xgetbv (after CPUID OSXSAVE), mrs MIDR_EL1 (after
+# HWCAP_CPUID) and csrr vlenb (after hwprobe reports V).
+x86_ok='mov|movabs|movz[bw][lq]|movs[bwl][lq]|lea|xor|or|and|not|neg|add|addq|sub|imul|inc|dec|cmp|test|sh[lr]|sar|ro[lr]|bt|set[a-z]+|cmov[a-z]+|j[a-z]+|call|ret|push|pop|nop[lw]?|xchg|cltq|cpuid|xgetbv|cs|data16|rex\.W'
+arm_int='mov|movk|movz|movn|eor|eon|orr|orn|and|ands|bic|mvn|ror|lsl|lsr|asr|ubfx|add|adds|sub|subs|cmp|cmn|ccmp|tst|csel|cset|csinc|ldr|ldrb|ldur|ldp|str|strb|stur|stp|adrp|adr|b|b\.[a-z]+|bl|blr|br|ret|cbz|cbnz|tbz|tbnz|nop|bti|paciasp|autiasp'
+arm_linux_ok="$arm_int|mrs|fmov|ushr|shl|zip1|zip2|ins|dup|umov"  # NEON is part of the ARMv8.0 baseline
+riscv_ok='xor|xori|or|ori|and|andi|not|slli|srli|srai|sll|srl|add|addi|addw|addiw|sub|mv|li|lui|auipc|ld|sd|lbu|sb|lw|sw|ret|jalr|jr|j|jal|beq|bne|beqz|bnez|bltz|bgez|blt|bltu|bge|bgeu|csrr|nop|sext\.w|seqz|snez'
+
+audit() { # platform objdump allowed-mnemonics
+	local platform="$1" od="$2" ok="$3" dir="/build/obj/$1/audit" bad
+	mkdir -p "$dir"
+	(cd "$dir" && llvm-ar x "/out/$platform/libkeccaktree.a" keccak256_generic.o keccaktree.o)
+	bad="$($od -d --no-show-raw-insn "$dir/keccak256_generic.o" "$dir/keccaktree.o" |
+		sed -nE 's/^ *[0-9a-f]+:[ \t]+([a-z][a-zA-Z0-9.]*).*/\1/p' | sort -u | grep -vxE "$ok" || true)"
+	if [ -n "$bad" ]; then
+		echo "$platform: the C objects use instructions outside the baseline list:" $bad >&2
+		exit 1
+	fi
+	if [ "$platform" = linux_riscv64 ] &&
+		riscv64-linux-gnu-readelf -A "$dir/keccak256_generic.o" "$dir/keccaktree.o" | grep Tag_RISCV_arch | grep -qE '_(v|zb|zv)'; then
+		echo "$platform: the C objects are built for more than rv64gc" >&2
+		exit 1
+	fi
+}
 
 build() { # platform cc ar extra-cflags
 	local platform="$1" cc="$2" ar="$3" extra="$4" obj="/build/obj/$1" out="/out/$1"
@@ -31,8 +62,8 @@ build() { # platform cc ar extra-cflags
 	(
 		cd "$out"
 		{
-			if [ "$cc" = /build/zig-cc ]; then
-				echo "zig cc $(zig version) -target $zig_target, $(llvm-ar --version | grep -o 'LLVM version.*') llvm-ar"
+			if [ "$cc" = /build/darwin-cc ]; then
+				echo "$(clang --version | head -1) -target $darwin_target -ffreestanding, llvm-ar"
 			else
 				echo "$("$cc" --version | head -1), $("${cc%gcc}as" --version | head -1)"
 			fi
@@ -50,11 +81,18 @@ run_test() { # platform cc runner...
 	"$@" "/build/obj/$platform/test" | tail -1
 }
 
-build linux_amd64   x86_64-linux-gnu-gcc   x86_64-linux-gnu-ar   " -fno-plt"
-build linux_arm64   aarch64-linux-gnu-gcc  aarch64-linux-gnu-ar  " -fno-plt"
-build linux_riscv64 riscv64-linux-gnu-gcc  riscv64-linux-gnu-ar  " -fno-plt"
-build windows_amd64 x86_64-w64-mingw32-gcc x86_64-w64-mingw32-ar ""
-build darwin_arm64  /build/zig-cc          "llvm-ar --format=darwin" ""
+build linux_amd64   x86_64-linux-gnu-gcc   x86_64-linux-gnu-ar   " -fno-plt -march=x86-64 -mtune=generic"
+build linux_arm64   aarch64-linux-gnu-gcc  aarch64-linux-gnu-ar  " -fno-plt -march=armv8-a"
+build linux_riscv64 riscv64-linux-gnu-gcc  riscv64-linux-gnu-ar  " -fno-plt -march=rv64gc -mabi=lp64d"
+build windows_amd64 x86_64-w64-mingw32-gcc x86_64-w64-mingw32-ar " -march=x86-64 -mtune=generic"
+# every arm64 Mac is an M1 or newer
+build darwin_arm64  /build/darwin-cc "llvm-ar --format=darwin" " -mcpu=apple-m1"
+
+audit linux_amd64   x86_64-linux-gnu-objdump   "$x86_ok"
+audit windows_amd64 x86_64-w64-mingw32-objdump "$x86_ok"
+audit linux_arm64   aarch64-linux-gnu-objdump  "$arm_linux_ok"
+audit linux_riscv64 riscv64-linux-gnu-objdump  "$riscv_ok"
+audit darwin_arm64  llvm-objdump               "$arm_int"
 
 if [ "${KT_TEST:-}" = 1 ]; then
 	run_test linux_amd64 x86_64-linux-gnu-gcc env

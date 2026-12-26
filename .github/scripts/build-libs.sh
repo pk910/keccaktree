@@ -11,8 +11,7 @@
 #   .github/scripts/build-libs.sh --out DIR  write the libraries to DIR, leave lib/ alone
 #                                            (with --check: compare DIR with lib/)
 #
-# Needs docker only. KT_BUILD_IMAGE names an already built image to use
-# instead of building the Dockerfile (CI builds it with a layer cache).
+# Needs docker only. KT_BUILD_IMAGE names an image to use as it is.
 
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -30,11 +29,16 @@ while [ $# -gt 0 ]; do
 	shift
 done
 
+# The image is named after the hash of its Dockerfile. CI publishes each one
+# to ghcr.io (build-image.yml); it is pulled from there, and built from the
+# Dockerfile if it is not there (a new Dockerfile, or no network access to
+# ghcr.io). Both give the same toolchain.
 dockerfile=.github/docker/build.Dockerfile
 image="${KT_BUILD_IMAGE:-}"
 if [ -z "$image" ]; then
-	image="keccaktree-build:$(sha256sum "$dockerfile" | cut -c1-12)"
-	if ! docker image inspect "$image" >/dev/null 2>&1; then
+	image="${KT_BUILD_IMAGE_REPO:-ghcr.io/pk910/keccaktree-build}:$(sha256sum "$dockerfile" | cut -c1-12)"
+	if ! docker image inspect "$image" >/dev/null 2>&1 &&
+		! docker pull -q --platform linux/amd64 "$image" 2>/dev/null; then
 		echo ">> building $image"
 		DOCKER_BUILDKIT=1 docker build -q --platform linux/amd64 -t "$image" -f "$dockerfile" .github/docker
 	fi
