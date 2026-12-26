@@ -75,3 +75,25 @@ importer guards that mirror limits of the x86 model:
 So Windows needs, besides a `Win64` entry convention (`rcx`/`rdx`/`r8`, callee-saved `rsi`/`rdi`/`xmm6`–`15`) next
 to `LibX86.Entry`: a 128-bit load after `vzeroupper` and the probe in the model (`Asm/X86.lean`, frozen: every
 x86 proof imports it), or an extended instruction set with a lifting lemma, and then a proof of each frame.
+
+## keccak320 kernel twins: what is in the way (probe, 2026-12-26)
+`asm2lean.py` on the 26 `keccak320_<k>.o` of the Linux libraries: only the four scalar twins translate
+(x86_x1 666 instructions, scalar_x1 2595, rv64_x1 5438, zbb_x1 3506).  The 22 vector twins use instruction
+forms the models do not have, because a 80-byte node / 40-byte digest is not a multiple of the vector width:
+* AVX2 (x2 … x10): an `xmm` memory operand form (`mem xmm5`: the fifth digest lane / tenth input lane);
+* AVX-512: `vinserti32x4 …, xmmword ptr […], 1`;
+* AArch64: `st1 {v.d}[1], [x]` (lane store) in the two-node kernels, `stur q, [x0, #40]` in the three-node ones;
+* RVV: `vlsseg8e64.v` (strided segment load).
+Each needs semantics in `Asm/X86.lean` / `Arm.lean` / `Riscv.lean`, a differential test, and the footprint /
+alias / relocation lemmas of the model; and the library statement (`LibX86.Digest`, `Entry`, `Nodes.rho`) and the
+generators are written for 64-byte nodes and 32-byte digests.
+
+## Recommendation for a fully proved library
+Windows, avx2_hybrid and the keccak320 twins all need instructions the frozen models lack.  Changing a model
+file rebuilds every proof of that instruction set, so do it **once**: collect all additions (x86: `rdpid`,
+`cpuid`, byte load/store, `or m64, imm` probe, 128-bit load after `vzeroupper`, the xmm memory forms,
+`vinserti32x4`; AArch64: `st1` lane store, `stur q`; RISC-V: `vlsseg`), difftest them, parametrise node and
+digest size in `Lib*`/`Nodes` and the generators, add the Win64 entry convention, then regenerate and rebuild
+everything: 28 Linux programs × 2 hashes, 15 Windows programs × 2 hashes.  The first proofs took about 250 GB of
+oleans and several hundred CPU-hours for 24 programs; this is roughly four times that, on a machine with the
+disk for it (the library tables need all kernels of an instruction set present at once).
