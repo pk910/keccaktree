@@ -97,3 +97,15 @@ digest size in `Lib*`/`Nodes` and the generators, add the Win64 entry convention
 everything: 28 Linux programs × 2 hashes, 15 Windows programs × 2 hashes.  The first proofs took about 250 GB of
 oleans and several hundred CPU-hours for 24 programs; this is roughly four times that, on a machine with the
 disk for it (the library tables need all kernels of an instruction set present at once).
+
+## Regeneration findings of the rebuild (2026-12-26/27, build VMs)
+* avx512_x9 / avx512_x9d: today's `x86_all.py` gives a body plan with one extra cut (the scalar-node cut rule of
+  `window()` was restricted to `avx2_*` in 507bc5d; the proved bodies were generated with the rule for every
+  kernel).  `WINDOW_ALL=1` restores it; `PLAN_FILE=<json>` (+ `x86_mkplan.py`) reuses the cuts of a finished scan.
+  With `WINDOW_ALL=1 … ONLY=B` all 22 + 22 dirs equal `results/gen_sha256.txt` and the plans equal the committed ones.
+* x86_x1: the four recorded dir hashes are of `gen_plan_proof.py` at 970020d; today's generator only adds
+  `import …X86Kernel`, `facts`, `facts_rdx` to the four `Seg.lean` and `aat_0` to `GenSX/Batch.lean` (slices and
+  invariants byte-identical); the committed glue builds against them.
+* avx2_x6: 12 dirs differ in the proof text of `seg_frame` only (`SEGFRAME_RW=0` reproduces the recorded hashes).
+* Everything else (x86, AArch64, all 66 RISC-V dirs, all generated glue) regenerates byte-identically.
+* Sizes: an avx2_x10 body or batch-exit slice needs ~20 GB and ~40 min; `Lib` of avx512_x9 ~42 GB, avx2_x6 ~29 GB.

@@ -240,6 +240,10 @@ def analyze(kernel, patch=None):
 
 
 def find_plan(kernel, count, fuel=4000000, patch=None):
+    if os.environ.get('PLAN_FILE'):   # a saved plan of this kernel and count instead of a new scan
+        pf = json.load(open(os.environ['PLAN_FILE']))
+        assert pf['kernel'] == kernel and pf['count'] == count, (pf['kernel'], pf['count'])
+        return pf
     env = dict(os.environ)
     if patch: env['KT_PATCH'] = patch
     out = subprocess.run(['python3', os.path.join(HERE, 'find_plan.py'), kernel, str(count), str(lanes_of(kernel)), str(fuel)],
@@ -271,7 +275,7 @@ def window(plan, a, b, nodes):
         # registers, their rounds spread through the vector rounds): cut only where the whole batch is at one round
         # (a scalar node at round r next to vector lanes at r + 1 is mid-round; its partial outputs have no match)
         N = BATCH_N
-        if N and N % 4 and BATCH_KERNEL.startswith('avx2_'):
+        if N and N % 4 and (BATCH_KERNEL.startswith('avx2_') or os.environ.get('WINDOW_ALL')):   # WINDOW_ALL=1: the rule for every kernel (the proved avx512_x9/x9d bodies)
             for g in set(n // N for n in nodes):
                 grp = [n for n in nodes if n // N == g]
                 if any(n % N >= 4 * (N // 4) for n in grp) and len(set(row[n] for n in grp)) > 1:

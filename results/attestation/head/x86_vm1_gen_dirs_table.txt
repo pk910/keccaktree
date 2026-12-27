@@ -1,0 +1,161 @@
+gen X86X1/GenSB DIFFERS (ref 28 b1705ad401e082167dcd15ab0a187c971747bbb2cb89f91b430da12e13a080ae, now 28 875085b42701c429bd0d1cdc3568badd0c24eeb8e4c475e4e58c291ca21a418c)
+gen X86X1/GenSE1 DIFFERS (ref 4 8227a457431b436102d921adccbf1c82badd18b5ecb448acf6345704e44ca77e, now 4 e6cce9e13a02193b93fba705abbb9f24a0518a1a64327cc8c4f6a1474352a42e)
+gen X86X1/GenSE3 DIFFERS (ref 4 b58dbaee7e39df54a09def7e73fdadeb5f6992f660b02a187d390bb4be5139ab, now 4 5c3a15b5abf7d77de21f6d464f1a0c4db8ffe01b6bd1b31d4c25a76f3891b0ad)
+gen X86X1/GenSX DIFFERS (ref 4 daaf1bc5522c32038e46398b168529e90de92b500cb28a18bf9d77c26f66f10f, now 4 661581189354155aa8ee70aced6f3396df49d55aa013cfc9bb4b7a5af6f4e174)
+gen Avx2X2/GenBaf identical
+gen Avx2X2/GenBat identical
+gen Avx2X2/GenBb identical
+gen Avx2X2/GenPff identical
+gen Avx2X2/GenX0 identical
+gen Avx2X2/GenX1 identical
+gen Avx2X4/GenBaf DIFFERS (ref 8 4f7482c4889acf83b54891791fab6839a6e72c3ad8007a72af6d23747036d54d, now 7 0c7b9d605b07692b035577cf248ad36628b09a9cdd3a2a63b9de684df584de71)
+gen Avx2X4/GenBat DIFFERS (ref 8 fa057e9dedaa09a5af2670c5e60aa226e1ad56d167fa32d0d4724fcd4e42d254, now 7 ea123cd5373e1707acb985d1c71d7440f264b169d6383b67263a7bfc29338de4)
+gen Avx2X4/GenBb DIFFERS (ref 26 ad90ae394bab9deefd25df27130c044e777fba93345aa55b2ee4c6b2bfe65746, now 25 8f9e25349db7743bc0abece0d3db871e0199cd7959006c838e9d53192c70b70d)
+gen Avx2X4/GenPff DIFFERS (ref 5 a171124eb629a7bb43bc398540cebd75157c46447b87ca040d8900408412e761, now 4 1afe52ed88ceafc2208d3aa4657f15d120862b06c212cdcec11d7bb5f4700e15)
+gen Avx2X4/GenX0 DIFFERS (ref 29 3905b29308040995b6e0702188cf08dfd8f8f3fbadfc41776d2088960881ff83, now 28 354cda43828ffc87f2b890cb5caf716d32a1eef3529f380f58eda1161f548fe3)
+gen Avx2X4/GenX1 DIFFERS (ref 29 76a36349c12817ed80f8d0fbde9a85306ed1ffacbb57f2f31bb3c3ff0081a395, now 28 61380fe5e71f6dc5dee21028ae5b852fa08947c49cfdfada4920a0bd6d0c654d)
+gen Avx2X4/GenX2 DIFFERS (ref 5 a31f209428072ba61cff2559f7f48ae77c5dd93ee89386bdd5f5783045d94c38, now 4 d13d2a4184e113cddb855d16c636bd75d48127e185d3423d934e823b5ef114a7)
+gen Avx2X4/GenX3 DIFFERS (ref 5 6129ad5c270193fd4a7038f4c7c48d1b5bd3dbbe5f4895c65b04d95cff3bf7e3, now 4 98f0231fb35fa4cd83196c15f2fa546889417ceb661cbc6bdb2ae0dfbcbc5561)
+gen Avx2X5/GenBaf identical
+gen Avx2X5/GenBat identical
+gen Avx2X5/GenBb identical
+gen Avx2X5/GenPff identical
+gen Avx2X5/GenX0 identical
+gen Avx2X5/GenX1 identical
+gen Avx2X5/GenX2 identical
+gen Avx2X5/GenX3 identical
+gen Avx2X5/GenX4 identical
+gen Avx2X6/GenBaf DIFFERS (ref 7 58d5b232501cb4a528d737fdb777b2a662924af81230b03aefc481b4f7ca519c, now 7 36790cfe0142f782941d71259fc81ab0616da790a22dd6b0c595021cea9e6375)
+gen Avx2X6/GenBat DIFFERS (ref 7 baa5eda7d07dd5c9349fb2be1be15e2857dd14901b31c087ae0f891988c24456, now 7 7c9a52946ab57c836be97cffc8074b7f5e6bd9cd906035d7c999a7cd2b6ed04d)
+gen Avx2X6/GenBb identical
+gen Avx2X6/GenPff DIFFERS (ref 4 15c882f86fc3deaef9ebf0adec7bd87ba6c7b4965f9c6ed553a1aa32700a31fe, now 4 c89ba0df41ff96553bd7594023b0d86b8697e1fd357d435952b24a5081d0d8c6)
+gen Avx2X6/GenPtf DIFFERS (ref 4 87b8dea9b488fe5934c87b95ae4bbada4d791baa0b0179cca4fbd767c92a1121, now 4 9cfc4e73a7d4f3dc445a8077950c7d1485731dee89d75e27b2ce4a88c1b26b80)
+gen Avx2X6/GenX0 DIFFERS (ref 4 634c7adc8c02f15069e0a178bfb99736aa87948159cff0f23c92ee4c687c94d5, now 4 6d96ef589af4049e567e70b6404c96eab75a14562c572f3b60244d3e2cd39710)
+gen Avx2X6/GenX1 DIFFERS (ref 4 2736848e236fb445e59b9a1c34dc7455622a6d38a11e4e5ea473519271ec9ef7, now 4 705d48d667f41b5135ced07498f8f767df4d6df1e8bd1aecc46ff789a344116f)
+gen Avx2X6/GenX2 DIFFERS (ref 4 4d14860fde6086c27c12efaf286c292b680622fe03a10814f2c51ed85c5a20aa, now 4 28526fc1a808f17a4c5646774cb02083be24fdc92eeee78b54e350fddf03609f)
+gen Avx2X6/GenX3 DIFFERS (ref 4 f7499e4fbdf8de8ea4e7bd5b1804dd996c31309cec269a8cfd3dc869c03c0d07, now 4 e410ea10dc233c812576b356f02d69325d5b8fba189859a19e9e45af1d3cacbe)
+gen Avx2X6/GenX4 DIFFERS (ref 4 c982f101f1b9b99399db77adb85dc1d2abb5979996b911619610a257af15259a, now 4 ebbd9f392980a1cad7e11f2662909a2893242f960f8401d5651ece74231a3fdf)
+gen Avx2X6/GenX5 DIFFERS (ref 4 61d186e76a6b1a82f8b88506637de38bb523119d07469e18a5f3d7a96107ba91, now 4 4660545b6cc9f926a56e384ac7d04ed05a53e3f7d5672e781b2e3f460ae4ec8f)
+gen Avx2X6/GenX6 DIFFERS (ref 4 f9ce3ae836ee2aebc55976e489de592f5fb25086a81f10d316d48121c9a8bdc5, now 4 c0b5aa022ac5c03f3778f892473c69f93aaaa1431147a92a511bb8de12e00c53)
+gen Avx2X6/GenX7 DIFFERS (ref 4 997b90118be0c8a60835867e8c8eba0ee927e781178674c5b34356b99d043d73, now 4 bb66b2007e812e9a268e63866382cbba71d34e76c2c8e91e6928e4e0678b950a)
+gen Avx2X8/GenBaf identical
+gen Avx2X8/GenBat identical
+gen Avx2X8/GenBb identical
+gen Avx2X8/GenPff identical
+gen Avx2X8/GenPtf identical
+gen Avx2X8/GenX0 identical
+gen Avx2X8/GenX1 identical
+gen Avx2X8/GenX2 identical
+gen Avx2X8/GenX3 identical
+gen Avx2X8/GenX4 identical
+gen Avx2X8/GenX5 identical
+gen Avx2X8/GenX6 identical
+gen Avx2X8/GenX7 identical
+gen Avx512vlX4/GenBaf identical
+gen Avx512vlX4/GenBafm identical
+gen Avx512vlX4/GenBat identical
+gen Avx512vlX4/GenBatm identical
+gen Avx512vlX4/GenBb identical
+gen Avx512vlX4/GenPff identical
+gen Avx512vlX4/GenX0 identical
+gen Avx512vlX4/GenX1 identical
+gen Avx512vlX4/GenX2 identical
+gen Avx512vlX4/GenX3 identical
+gen Avx512vlX4/GenX4 identical
+gen Avx512vlX4/GenX5 identical
+gen Avx512vlX4d/GenBaf identical
+gen Avx512vlX4d/GenBafm identical
+gen Avx512vlX4d/GenBat identical
+gen Avx512vlX4d/GenBatm identical
+gen Avx512vlX4d/GenBb identical
+gen Avx512vlX4d/GenPff identical
+gen Avx512vlX4d/GenX0 identical
+gen Avx512vlX4d/GenX1 identical
+gen Avx512vlX4d/GenX2 identical
+gen Avx512vlX4d/GenX3 identical
+gen Avx512vlX4d/GenX4 identical
+gen Avx512vlX4d/GenX5 identical
+gen Avx512X8/GenBaf identical
+gen Avx512X8/GenBafm identical
+gen Avx512X8/GenBat identical
+gen Avx512X8/GenBatm identical
+gen Avx512X8/GenBb identical
+gen Avx512X8/GenPff identical
+gen Avx512X8/GenX0 identical
+gen Avx512X8/GenX1 identical
+gen Avx512X8/GenX10 identical
+gen Avx512X8/GenX11 identical
+gen Avx512X8/GenX12 identical
+gen Avx512X8/GenX13 identical
+gen Avx512X8/GenX2 identical
+gen Avx512X8/GenX3 identical
+gen Avx512X8/GenX4 identical
+gen Avx512X8/GenX5 identical
+gen Avx512X8/GenX6 identical
+gen Avx512X8/GenX7 identical
+gen Avx512X8/GenX8 identical
+gen Avx512X8/GenX9 identical
+gen Avx512X8d/GenBaf identical
+gen Avx512X8d/GenBafm identical
+gen Avx512X8d/GenBat identical
+gen Avx512X8d/GenBatm identical
+gen Avx512X8d/GenBb identical
+gen Avx512X8d/GenPff identical
+gen Avx512X8d/GenX0 identical
+gen Avx512X8d/GenX1 identical
+gen Avx512X8d/GenX10 identical
+gen Avx512X8d/GenX11 identical
+gen Avx512X8d/GenX12 identical
+gen Avx512X8d/GenX13 identical
+gen Avx512X8d/GenX2 identical
+gen Avx512X8d/GenX3 identical
+gen Avx512X8d/GenX4 identical
+gen Avx512X8d/GenX5 identical
+gen Avx512X8d/GenX6 identical
+gen Avx512X8d/GenX7 identical
+gen Avx512X8d/GenX8 identical
+gen Avx512X8d/GenX9 identical
+gen Avx512X9/GenBaf identical
+gen Avx512X9/GenBafm identical
+gen Avx512X9/GenBat identical
+gen Avx512X9/GenBatm identical
+gen Avx512X9/GenBb identical
+gen Avx512X9/GenPff identical
+gen Avx512X9/GenPtf identical
+gen Avx512X9/GenX0 identical
+gen Avx512X9/GenX1 identical
+gen Avx512X9/GenX10 identical
+gen Avx512X9/GenX11 identical
+gen Avx512X9/GenX12 identical
+gen Avx512X9/GenX13 identical
+gen Avx512X9/GenX14 identical
+gen Avx512X9/GenX2 identical
+gen Avx512X9/GenX3 identical
+gen Avx512X9/GenX4 identical
+gen Avx512X9/GenX5 identical
+gen Avx512X9/GenX6 identical
+gen Avx512X9/GenX7 identical
+gen Avx512X9/GenX8 identical
+gen Avx512X9/GenX9 identical
+gen Avx512X9d/GenBaf identical
+gen Avx512X9d/GenBafm identical
+gen Avx512X9d/GenBat identical
+gen Avx512X9d/GenBatm identical
+gen Avx512X9d/GenBb identical
+gen Avx512X9d/GenPff identical
+gen Avx512X9d/GenPtf identical
+gen Avx512X9d/GenX0 identical
+gen Avx512X9d/GenX1 identical
+gen Avx512X9d/GenX10 identical
+gen Avx512X9d/GenX11 identical
+gen Avx512X9d/GenX12 identical
+gen Avx512X9d/GenX13 identical
+gen Avx512X9d/GenX14 identical
+gen Avx512X9d/GenX2 identical
+gen Avx512X9d/GenX3 identical
+gen Avx512X9d/GenX4 identical
+gen Avx512X9d/GenX5 identical
+gen Avx512X9d/GenX6 identical
+gen Avx512X9d/GenX7 identical
+gen Avx512X9d/GenX8 identical
+gen Avx512X9d/GenX9 identical
