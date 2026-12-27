@@ -51,11 +51,19 @@ func detectX86() x86Features {
 	// opmask registers and the ZMM state.
 	var osYMM, osZMM bool
 
-	if ecx&(1<<27) != 0 {
+	const (
+		xsave   = 1 << 26
+		osxsave = 1 << 27
+		avx     = 1 << 28
+	)
+
+	if ecx&(xsave|osxsave) == xsave|osxsave {
 		xcr0 := xgetbv0()
 		osYMM = xcr0&0x6 == 0x6
 		osZMM = xcr0&0xe6 == 0xe6
 	}
+
+	hasAVX := osYMM && ecx&avx != 0
 
 	_, ebx, _, _ = cpuidex(7, 0)
 
@@ -69,7 +77,7 @@ func detectX86() x86Features {
 	)
 
 	f.bmi = ebx&(bmi1|bmi2) == bmi1|bmi2
-	f.avx2 = osYMM && ebx&avx2 != 0
+	f.avx2 = hasAVX && ebx&avx2 != 0
 	f.avx512 = osZMM && ebx&(avx512f|avx512bw|avx512vl) == avx512f|avx512bw|avx512vl
 
 	return f
