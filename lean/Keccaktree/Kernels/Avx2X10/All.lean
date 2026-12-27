@@ -5,7 +5,6 @@ import Keccaktree.Kernels.Avx2X10.GenPff.Seg
 import Keccaktree.Kernels.Avx2X10.GenPtf.Seg
 import Keccaktree.Kernels.Avx2X10.GenX0.Seg
 import Keccaktree.Kernels.Avx2X10.GenX1.Seg
-import Keccaktree.Kernels.Avx2X10.GenX10.Seg
 import Keccaktree.Kernels.Avx2X10.GenX2.Seg
 import Keccaktree.Kernels.Avx2X10.GenX3.Seg
 import Keccaktree.Kernels.Avx2X10.GenX4.Seg
@@ -29,7 +28,7 @@ open Keccaktree.Asm Keccaktree.Asm.X86 Keccaktree.Asm.X86K Keccaktree.Asm.LibX86
 open Keccaktree.Kernels.Avx2X10 (prog rodata)
 
 /-- The kernels it may hand over to. -/
-def targets : List String := ["keccaktree_keccak256_avx2_x4", "keccaktree_keccak256_avx2_x5", "keccaktree_keccak256_avx2_x8", "keccaktree_keccak256_x86_x1"]
+def targets : List String := ["keccaktree_keccak256_avx2_x2", "keccaktree_keccak256_avx2_x4", "keccaktree_keccak256_avx2_x5", "keccaktree_keccak256_avx2_x8", "keccaktree_keccak256_x86_x1"]
 
 macro "fr_lo" : tactic => `(tactic| first | decide | omega)
 macro "fr_hi" : tactic => `(tactic| first | decide | (rw [show (2 : Int) ^ 55 = 36028797018963968 from rfl]; omega))
@@ -46,192 +45,6 @@ theorem inv0_X0 (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (h
     GenX0.Inv0 (fun i => envOf S ((rho m).var i)) (fun n => absorbNode (nodeWords input (m + n.val))) := by
   have key : ∀ q : Int, envOf S ((rho m).var (memVar rInput q)) = input (q + 8 * (m : Int)) := by
     intro q; rw [rho_var_in, envOf_mem, hin]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _⟩
-  all_goals
-    show envOf S ((rho m).var (memVar rInput _)) = _
-    rw [key]
-    simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub, Nat.reduceDiv,
-      Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, absorbNode_lane0, absorbNode_lane1, absorbNode_lane2,
-      absorbNode_lane3, absorbNode_lane4, absorbNode_lane5, absorbNode_lane6, absorbNode_lane7, nodeWords, rotl0]
-    congr 1
-    simp only [Int.ofNat_eq_coe]
-    omega
-
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 40000000 in
-/-- The digests at the end of `GenX0`. -/
-theorem digest_X0 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) (A : Fin 15 → Spec.State) (hX : ∀ n : Fin 15, A n = absorbNode (nodeWords input (m + n.val)))
-    (h : GenX0.Inv27 (fun i => envOf T ((rho m).var i)) (GenX0.AAt A 27)) :
-    ∀ n, n < 5 → Digest input T (m + 10 + n) := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ := h
-  have key : ∀ n w : Nat, envOf T ((rho m).var (memVar rOutput (Int.ofNat (4 * n + w)))) =
-      T.mem rOutput (Int.ofNat (4 * (m + n) + w)) := by
-    intro n w; rw [rho_var_out, envOf_mem]; congr 1; simp only [Int.ofNat_eq_coe]; omega
-  intro n hn
-  by_cases e0 : n = 0
-  · subst e0
-    show Digest input T (m + 10)
-    have hr : GenX0.AAt A 27 ⟨10, by decide⟩ = Spec.rounds 24 (A ⟨10, by decide⟩) := GenX0.aat_10 A
-    have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 10) + w)) =
-        L (GenX0.AAt A 27 ⟨10, by decide⟩) w := by
-      intro w hw
-      rw [← key 10 w]
-      rcases w with _ | _ | _ | _ | w
-      · have := h0; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h1; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h2; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h3; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · omega
-    intro w i hw' hi
-    rw [hw w hw', hr, hX, absorbNode_keccak, squeezeByte_eq]
-    have e1 : (8 * w + i) / 8 = w := by omega
-    have e2 : (8 * w + i) % 8 = i := by omega
-    rw [e1, e2]
-    simp only [Spec.keccakF, Fin.val_mk]
-  by_cases e1 : n = 1
-  · subst e1
-    show Digest input T (m + 11)
-    have hr : GenX0.AAt A 27 ⟨11, by decide⟩ = Spec.rounds 24 (A ⟨11, by decide⟩) := GenX0.aat_11 A
-    have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 11) + w)) =
-        L (GenX0.AAt A 27 ⟨11, by decide⟩) w := by
-      intro w hw
-      rw [← key 11 w]
-      rcases w with _ | _ | _ | _ | w
-      · have := h4; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h5; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h6; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h7; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · omega
-    intro w i hw' hi
-    rw [hw w hw', hr, hX, absorbNode_keccak, squeezeByte_eq]
-    have e1 : (8 * w + i) / 8 = w := by omega
-    have e2 : (8 * w + i) % 8 = i := by omega
-    rw [e1, e2]
-    simp only [Spec.keccakF, Fin.val_mk]
-  by_cases e2 : n = 2
-  · subst e2
-    show Digest input T (m + 12)
-    have hr : GenX0.AAt A 27 ⟨12, by decide⟩ = Spec.rounds 24 (A ⟨12, by decide⟩) := GenX0.aat_12 A
-    have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 12) + w)) =
-        L (GenX0.AAt A 27 ⟨12, by decide⟩) w := by
-      intro w hw
-      rw [← key 12 w]
-      rcases w with _ | _ | _ | _ | w
-      · have := h8; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h9; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h10; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h11; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · omega
-    intro w i hw' hi
-    rw [hw w hw', hr, hX, absorbNode_keccak, squeezeByte_eq]
-    have e1 : (8 * w + i) / 8 = w := by omega
-    have e2 : (8 * w + i) % 8 = i := by omega
-    rw [e1, e2]
-    simp only [Spec.keccakF, Fin.val_mk]
-  by_cases e3 : n = 3
-  · subst e3
-    show Digest input T (m + 13)
-    have hr : GenX0.AAt A 27 ⟨13, by decide⟩ = Spec.rounds 24 (A ⟨13, by decide⟩) := GenX0.aat_13 A
-    have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 13) + w)) =
-        L (GenX0.AAt A 27 ⟨13, by decide⟩) w := by
-      intro w hw
-      rw [← key 13 w]
-      rcases w with _ | _ | _ | _ | w
-      · have := h12; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h13; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h14; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h15; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · omega
-    intro w i hw' hi
-    rw [hw w hw', hr, hX, absorbNode_keccak, squeezeByte_eq]
-    have e1 : (8 * w + i) / 8 = w := by omega
-    have e2 : (8 * w + i) % 8 = i := by omega
-    rw [e1, e2]
-    simp only [Spec.keccakF, Fin.val_mk]
-  by_cases e4 : n = 4
-  · subst e4
-    show Digest input T (m + 14)
-    have hr : GenX0.AAt A 27 ⟨14, by decide⟩ = Spec.rounds 24 (A ⟨14, by decide⟩) := GenX0.aat_14 A
-    have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 14) + w)) =
-        L (GenX0.AAt A 27 ⟨14, by decide⟩) w := by
-      intro w hw
-      rw [← key 14 w]
-      rcases w with _ | _ | _ | _ | w
-      · have := h16; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h17; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h18; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · have := h19; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
-          Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-      · omega
-    intro w i hw' hi
-    rw [hw w hw', hr, hX, absorbNode_keccak, squeezeByte_eq]
-    have e1 : (8 * w + i) / 8 = w := by omega
-    have e2 : (8 * w + i) % 8 = i := by omega
-    rw [e1, e2]
-    simp only [Spec.keccakF, Fin.val_mk]
-  omega
-
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 40000000 in
-/-- Exit `X0` (from instruction 1889): its segment, then `ret` at depth 0; every node is done. -/
-theorem exit_X0 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
-    (hcut : relocState (rho m) (cutOf GenX0.facts.ctl0 GenX0.facts.sc0) = cutOf GenX0.facts.ctl0 U)
-    (hI : Inv off c input S0 U done) (hmd : off + done = m + 10) (hb : 64 * (off + c) ≤ 2 ^ 54) (hc : done + 5 = c) :
-    DoneK off c input S0 U (GenX0.facts.len + 1) := by
-  have hmb : 64 * m ≤ 2 ^ 54 := by omega
-  obtain ⟨hok, hcutK⟩ := GenX0.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have sr := GenX0.seg_run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have dx := GenX0.seg_data (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok _ (inv0_X0 input U m hI.inp)
-  rw [← sr.1] at dx
-  have dg := digest_X0 input _ m (fun n => absorbNode (nodeWords input (m + n.val))) (fun _ => rfl) (by exact dx)
-  have hI' := hI.seg' GenX0.facts m 10 (by omega) hmb hcut (by wok_in) (by wok_out GenX0.facts)
-  have hdig : ∀ n, n < done + 5 → Digest input (X86.isa.run rodata prog GenX0.facts.len U) (off + n) := by
-    intro n hn
-    by_cases hn' : n < done
-    · exact hI'.dig n hn'
-    · have := dg (n - done) (by omega)
-      rw [show m + 10 + (n - done) = off + n by omega] at this
-      exact this
-  have fK := cut_fields _ _ _ _ hcutK
-  have hr := run_ret0 rodata prog _ hok.2.1 (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel)
-    (fK.2.2.2.2.2.2.2.2.trans (by decide +kernel))
-  have hr2 : X86.isa.run rodata prog (GenX0.facts.len + 1) U =
-      { X86.isa.run rodata prog GenX0.facts.len U with halted := true } := by rw [Isa.run_add, hr]
-  apply Done.mono (k := GenX0.facts.len + 1 + 0) _ (by omega)
-  apply Done.run hr2
-  intro n _
-  rw [Isa.run_halted _ _ _ _ _ rfl]
-  exact ⟨rfl, hok.1, fun q hq => hI'.pre q hq, Or.inl ⟨hok.2.2, fun n hn => hdig n (by omega)⟩⟩
-
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 40000000 in
-/-- The input invariant of `GenX1` at node `m`, from the message. -/
-theorem inv0_X1 (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (hin : ∀ q, S.mem rInput q = input q) :
-    GenX1.Inv0 (fun i => envOf S ((rho m).var i)) (fun n => absorbNode (nodeWords input (m + n.val))) := by
-  have key : ∀ q : Int, envOf S ((rho m).var (memVar rInput q)) = input (q + 8 * (m : Int)) := by
-    intro q; rw [rho_var_in, envOf_mem, hin]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _⟩
   all_goals
     show envOf S ((rho m).var (memVar rInput _)) = _
@@ -246,9 +59,9 @@ theorem inv0_X1 (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (h
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- The digests at the end of `GenX1`. -/
-theorem digest_X1 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) (A : Fin 26 → Spec.State) (hX : ∀ n : Fin 26, A n = absorbNode (nodeWords input (m + n.val)))
-    (h : GenX1.Inv27 (fun i => envOf T ((rho m).var i)) (GenX1.AAt A 27)) :
+/-- The digests at the end of `GenX0`. -/
+theorem digest_X0 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) (A : Fin 26 → Spec.State) (hX : ∀ n : Fin 26, A n = absorbNode (nodeWords input (m + n.val)))
+    (h : GenX0.Inv27 (fun i => envOf T ((rho m).var i)) (GenX0.AAt A 27)) :
     ∀ n, n < 6 → Digest input T (m + 20 + n) := by
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23⟩ := h
   have key : ∀ n w : Nat, envOf T ((rho m).var (memVar rOutput (Int.ofNat (4 * n + w)))) =
@@ -258,9 +71,9 @@ theorem digest_X1 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e0 : n = 0
   · subst e0
     show Digest input T (m + 20)
-    have hr : GenX1.AAt A 27 ⟨20, by decide⟩ = Spec.rounds 24 (A ⟨20, by decide⟩) := GenX1.aat_20 A
+    have hr : GenX0.AAt A 27 ⟨20, by decide⟩ = Spec.rounds 24 (A ⟨20, by decide⟩) := GenX0.aat_20 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 20) + w)) =
-        L (GenX1.AAt A 27 ⟨20, by decide⟩) w := by
+        L (GenX0.AAt A 27 ⟨20, by decide⟩) w := by
       intro w hw
       rw [← key 20 w]
       rcases w with _ | _ | _ | _ | w
@@ -282,9 +95,9 @@ theorem digest_X1 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e1 : n = 1
   · subst e1
     show Digest input T (m + 21)
-    have hr : GenX1.AAt A 27 ⟨21, by decide⟩ = Spec.rounds 24 (A ⟨21, by decide⟩) := GenX1.aat_21 A
+    have hr : GenX0.AAt A 27 ⟨21, by decide⟩ = Spec.rounds 24 (A ⟨21, by decide⟩) := GenX0.aat_21 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 21) + w)) =
-        L (GenX1.AAt A 27 ⟨21, by decide⟩) w := by
+        L (GenX0.AAt A 27 ⟨21, by decide⟩) w := by
       intro w hw
       rw [← key 21 w]
       rcases w with _ | _ | _ | _ | w
@@ -306,9 +119,9 @@ theorem digest_X1 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e2 : n = 2
   · subst e2
     show Digest input T (m + 22)
-    have hr : GenX1.AAt A 27 ⟨22, by decide⟩ = Spec.rounds 24 (A ⟨22, by decide⟩) := GenX1.aat_22 A
+    have hr : GenX0.AAt A 27 ⟨22, by decide⟩ = Spec.rounds 24 (A ⟨22, by decide⟩) := GenX0.aat_22 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 22) + w)) =
-        L (GenX1.AAt A 27 ⟨22, by decide⟩) w := by
+        L (GenX0.AAt A 27 ⟨22, by decide⟩) w := by
       intro w hw
       rw [← key 22 w]
       rcases w with _ | _ | _ | _ | w
@@ -330,9 +143,9 @@ theorem digest_X1 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e3 : n = 3
   · subst e3
     show Digest input T (m + 23)
-    have hr : GenX1.AAt A 27 ⟨23, by decide⟩ = Spec.rounds 24 (A ⟨23, by decide⟩) := GenX1.aat_23 A
+    have hr : GenX0.AAt A 27 ⟨23, by decide⟩ = Spec.rounds 24 (A ⟨23, by decide⟩) := GenX0.aat_23 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 23) + w)) =
-        L (GenX1.AAt A 27 ⟨23, by decide⟩) w := by
+        L (GenX0.AAt A 27 ⟨23, by decide⟩) w := by
       intro w hw
       rw [← key 23 w]
       rcases w with _ | _ | _ | _ | w
@@ -354,9 +167,9 @@ theorem digest_X1 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e4 : n = 4
   · subst e4
     show Digest input T (m + 24)
-    have hr : GenX1.AAt A 27 ⟨24, by decide⟩ = Spec.rounds 24 (A ⟨24, by decide⟩) := GenX1.aat_24 A
+    have hr : GenX0.AAt A 27 ⟨24, by decide⟩ = Spec.rounds 24 (A ⟨24, by decide⟩) := GenX0.aat_24 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 24) + w)) =
-        L (GenX1.AAt A 27 ⟨24, by decide⟩) w := by
+        L (GenX0.AAt A 27 ⟨24, by decide⟩) w := by
       intro w hw
       rw [← key 24 w]
       rcases w with _ | _ | _ | _ | w
@@ -378,9 +191,9 @@ theorem digest_X1 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e5 : n = 5
   · subst e5
     show Digest input T (m + 25)
-    have hr : GenX1.AAt A 27 ⟨25, by decide⟩ = Spec.rounds 24 (A ⟨25, by decide⟩) := GenX1.aat_25 A
+    have hr : GenX0.AAt A 27 ⟨25, by decide⟩ = Spec.rounds 24 (A ⟨25, by decide⟩) := GenX0.aat_25 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 25) + w)) =
-        L (GenX1.AAt A 27 ⟨25, by decide⟩) w := by
+        L (GenX0.AAt A 27 ⟨25, by decide⟩) w := by
       intro w hw
       rw [← key 25 w]
       rcases w with _ | _ | _ | _ | w
@@ -404,19 +217,19 @@ theorem digest_X1 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- Exit `X1` (from instruction 1889): its segment, then `ret` at depth 0; every node is done. -/
-theorem exit_X1 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
-    (hcut : relocState (rho m) (cutOf GenX1.facts.ctl0 GenX1.facts.sc0) = cutOf GenX1.facts.ctl0 U)
+/-- Exit `X0` (from instruction 1892): its segment, then `ret` at depth 0; every node is done. -/
+theorem exit_X0 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
+    (hcut : relocState (rho m) (cutOf GenX0.facts.ctl0 GenX0.facts.sc0) = cutOf GenX0.facts.ctl0 U)
     (hI : Inv off c input S0 U done) (hmd : off + done = m + 20) (hb : 64 * (off + c) ≤ 2 ^ 54) (hc : done + 6 = c) :
-    DoneK off c input S0 U (GenX1.facts.len + 1) := by
+    DoneK off c input S0 U (GenX0.facts.len + 1) := by
   have hmb : 64 * m ≤ 2 ^ 54 := by omega
-  obtain ⟨hok, hcutK⟩ := GenX1.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have sr := GenX1.seg_run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have dx := GenX1.seg_data (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok _ (inv0_X1 input U m hI.inp)
+  obtain ⟨hok, hcutK⟩ := GenX0.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
+  have sr := GenX0.seg_run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
+  have dx := GenX0.seg_data (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok _ (inv0_X0 input U m hI.inp)
   rw [← sr.1] at dx
-  have dg := digest_X1 input _ m (fun n => absorbNode (nodeWords input (m + n.val))) (fun _ => rfl) (by exact dx)
-  have hI' := hI.seg' GenX1.facts m 20 (by omega) hmb hcut (by wok_in) (by wok_out GenX1.facts)
-  have hdig : ∀ n, n < done + 6 → Digest input (X86.isa.run rodata prog GenX1.facts.len U) (off + n) := by
+  have dg := digest_X0 input _ m (fun n => absorbNode (nodeWords input (m + n.val))) (fun _ => rfl) (by exact dx)
+  have hI' := hI.seg' GenX0.facts m 20 (by omega) hmb hcut (by wok_in) (by wok_out GenX0.facts)
+  have hdig : ∀ n, n < done + 6 → Digest input (X86.isa.run rodata prog GenX0.facts.len U) (off + n) := by
     intro n hn
     by_cases hn' : n < done
     · exact hI'.dig n hn'
@@ -426,9 +239,9 @@ theorem exit_X1 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 
   have fK := cut_fields _ _ _ _ hcutK
   have hr := run_ret0 rodata prog _ hok.2.1 (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel)
     (fK.2.2.2.2.2.2.2.2.trans (by decide +kernel))
-  have hr2 : X86.isa.run rodata prog (GenX1.facts.len + 1) U =
-      { X86.isa.run rodata prog GenX1.facts.len U with halted := true } := by rw [Isa.run_add, hr]
-  apply Done.mono (k := GenX1.facts.len + 1 + 0) _ (by omega)
+  have hr2 : X86.isa.run rodata prog (GenX0.facts.len + 1) U =
+      { X86.isa.run rodata prog GenX0.facts.len U with halted := true } := by rw [Isa.run_add, hr]
+  apply Done.mono (k := GenX0.facts.len + 1 + 0) _ (by omega)
   apply Done.run hr2
   intro n _
   rw [Isa.run_halted _ _ _ _ _ rfl]
@@ -437,9 +250,9 @@ theorem exit_X1 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- The input invariant of `GenX2` at node `m`, from the message. -/
-theorem inv0_X2 (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (hin : ∀ q, S.mem rInput q = input q) :
-    GenX2.Inv0 (fun i => envOf S ((rho m).var i)) (fun n => absorbNode (nodeWords input (m + n.val))) := by
+/-- The input invariant of `GenX1` at node `m`, from the message. -/
+theorem inv0_X1 (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (hin : ∀ q, S.mem rInput q = input q) :
+    GenX1.Inv0 (fun i => envOf S ((rho m).var i)) (fun n => absorbNode (nodeWords input (m + n.val))) := by
   have key : ∀ q : Int, envOf S ((rho m).var (memVar rInput q)) = input (q + 8 * (m : Int)) := by
     intro q; rw [rho_var_in, envOf_mem, hin]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _⟩
@@ -456,9 +269,9 @@ theorem inv0_X2 (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (h
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- The digests at the end of `GenX2`. -/
-theorem digest_X2 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) (A : Fin 7 → Spec.State) (hX : ∀ n : Fin 7, A n = absorbNode (nodeWords input (m + n.val)))
-    (h : GenX2.Inv27 (fun i => envOf T ((rho m).var i)) (GenX2.AAt A 27)) :
+/-- The digests at the end of `GenX1`. -/
+theorem digest_X1 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) (A : Fin 7 → Spec.State) (hX : ∀ n : Fin 7, A n = absorbNode (nodeWords input (m + n.val)))
+    (h : GenX1.Inv27 (fun i => envOf T ((rho m).var i)) (GenX1.AAt A 27)) :
     ∀ n, n < 7 → Digest input T (m + 0 + n) := by
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27⟩ := h
   have key : ∀ n w : Nat, envOf T ((rho m).var (memVar rOutput (Int.ofNat (4 * n + w)))) =
@@ -468,9 +281,9 @@ theorem digest_X2 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e0 : n = 0
   · subst e0
     show Digest input T (m + 0)
-    have hr : GenX2.AAt A 27 ⟨0, by decide⟩ = Spec.rounds 24 (A ⟨0, by decide⟩) := GenX2.aat_0 A
+    have hr : GenX1.AAt A 27 ⟨0, by decide⟩ = Spec.rounds 24 (A ⟨0, by decide⟩) := GenX1.aat_0 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 0) + w)) =
-        L (GenX2.AAt A 27 ⟨0, by decide⟩) w := by
+        L (GenX1.AAt A 27 ⟨0, by decide⟩) w := by
       intro w hw
       rw [← key 0 w]
       rcases w with _ | _ | _ | _ | w
@@ -492,9 +305,9 @@ theorem digest_X2 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e1 : n = 1
   · subst e1
     show Digest input T (m + 1)
-    have hr : GenX2.AAt A 27 ⟨1, by decide⟩ = Spec.rounds 24 (A ⟨1, by decide⟩) := GenX2.aat_1 A
+    have hr : GenX1.AAt A 27 ⟨1, by decide⟩ = Spec.rounds 24 (A ⟨1, by decide⟩) := GenX1.aat_1 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 1) + w)) =
-        L (GenX2.AAt A 27 ⟨1, by decide⟩) w := by
+        L (GenX1.AAt A 27 ⟨1, by decide⟩) w := by
       intro w hw
       rw [← key 1 w]
       rcases w with _ | _ | _ | _ | w
@@ -516,9 +329,9 @@ theorem digest_X2 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e2 : n = 2
   · subst e2
     show Digest input T (m + 2)
-    have hr : GenX2.AAt A 27 ⟨2, by decide⟩ = Spec.rounds 24 (A ⟨2, by decide⟩) := GenX2.aat_2 A
+    have hr : GenX1.AAt A 27 ⟨2, by decide⟩ = Spec.rounds 24 (A ⟨2, by decide⟩) := GenX1.aat_2 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 2) + w)) =
-        L (GenX2.AAt A 27 ⟨2, by decide⟩) w := by
+        L (GenX1.AAt A 27 ⟨2, by decide⟩) w := by
       intro w hw
       rw [← key 2 w]
       rcases w with _ | _ | _ | _ | w
@@ -540,9 +353,9 @@ theorem digest_X2 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e3 : n = 3
   · subst e3
     show Digest input T (m + 3)
-    have hr : GenX2.AAt A 27 ⟨3, by decide⟩ = Spec.rounds 24 (A ⟨3, by decide⟩) := GenX2.aat_3 A
+    have hr : GenX1.AAt A 27 ⟨3, by decide⟩ = Spec.rounds 24 (A ⟨3, by decide⟩) := GenX1.aat_3 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 3) + w)) =
-        L (GenX2.AAt A 27 ⟨3, by decide⟩) w := by
+        L (GenX1.AAt A 27 ⟨3, by decide⟩) w := by
       intro w hw
       rw [← key 3 w]
       rcases w with _ | _ | _ | _ | w
@@ -564,9 +377,9 @@ theorem digest_X2 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e4 : n = 4
   · subst e4
     show Digest input T (m + 4)
-    have hr : GenX2.AAt A 27 ⟨4, by decide⟩ = Spec.rounds 24 (A ⟨4, by decide⟩) := GenX2.aat_4 A
+    have hr : GenX1.AAt A 27 ⟨4, by decide⟩ = Spec.rounds 24 (A ⟨4, by decide⟩) := GenX1.aat_4 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 4) + w)) =
-        L (GenX2.AAt A 27 ⟨4, by decide⟩) w := by
+        L (GenX1.AAt A 27 ⟨4, by decide⟩) w := by
       intro w hw
       rw [← key 4 w]
       rcases w with _ | _ | _ | _ | w
@@ -588,9 +401,9 @@ theorem digest_X2 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e5 : n = 5
   · subst e5
     show Digest input T (m + 5)
-    have hr : GenX2.AAt A 27 ⟨5, by decide⟩ = Spec.rounds 24 (A ⟨5, by decide⟩) := GenX2.aat_5 A
+    have hr : GenX1.AAt A 27 ⟨5, by decide⟩ = Spec.rounds 24 (A ⟨5, by decide⟩) := GenX1.aat_5 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 5) + w)) =
-        L (GenX2.AAt A 27 ⟨5, by decide⟩) w := by
+        L (GenX1.AAt A 27 ⟨5, by decide⟩) w := by
       intro w hw
       rw [← key 5 w]
       rcases w with _ | _ | _ | _ | w
@@ -612,9 +425,9 @@ theorem digest_X2 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e6 : n = 6
   · subst e6
     show Digest input T (m + 6)
-    have hr : GenX2.AAt A 27 ⟨6, by decide⟩ = Spec.rounds 24 (A ⟨6, by decide⟩) := GenX2.aat_6 A
+    have hr : GenX1.AAt A 27 ⟨6, by decide⟩ = Spec.rounds 24 (A ⟨6, by decide⟩) := GenX1.aat_6 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 6) + w)) =
-        L (GenX2.AAt A 27 ⟨6, by decide⟩) w := by
+        L (GenX1.AAt A 27 ⟨6, by decide⟩) w := by
       intro w hw
       rw [← key 6 w]
       rcases w with _ | _ | _ | _ | w
@@ -638,19 +451,19 @@ theorem digest_X2 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- Exit `X2` (from instruction 1889): its segment, then `ret` at depth 0; every node is done. -/
-theorem exit_X2 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
-    (hcut : relocState (rho m) (cutOf GenX2.facts.ctl0 GenX2.facts.sc0) = cutOf GenX2.facts.ctl0 U)
+/-- Exit `X1` (from instruction 1892): its segment, then `ret` at depth 0; every node is done. -/
+theorem exit_X1 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
+    (hcut : relocState (rho m) (cutOf GenX1.facts.ctl0 GenX1.facts.sc0) = cutOf GenX1.facts.ctl0 U)
     (hI : Inv off c input S0 U done) (hmd : off + done = m + 0) (hb : 64 * (off + c) ≤ 2 ^ 54) (hc : done + 7 = c) :
-    DoneK off c input S0 U (GenX2.facts.len + 1) := by
+    DoneK off c input S0 U (GenX1.facts.len + 1) := by
   have hmb : 64 * m ≤ 2 ^ 54 := by omega
-  obtain ⟨hok, hcutK⟩ := GenX2.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have sr := GenX2.seg_run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have dx := GenX2.seg_data (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok _ (inv0_X2 input U m hI.inp)
+  obtain ⟨hok, hcutK⟩ := GenX1.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
+  have sr := GenX1.seg_run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
+  have dx := GenX1.seg_data (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok _ (inv0_X1 input U m hI.inp)
   rw [← sr.1] at dx
-  have dg := digest_X2 input _ m (fun n => absorbNode (nodeWords input (m + n.val))) (fun _ => rfl) (by exact dx)
-  have hI' := hI.seg' GenX2.facts m 0 (by omega) hmb hcut (by wok_in) (by wok_out GenX2.facts)
-  have hdig : ∀ n, n < done + 7 → Digest input (X86.isa.run rodata prog GenX2.facts.len U) (off + n) := by
+  have dg := digest_X1 input _ m (fun n => absorbNode (nodeWords input (m + n.val))) (fun _ => rfl) (by exact dx)
+  have hI' := hI.seg' GenX1.facts m 0 (by omega) hmb hcut (by wok_in) (by wok_out GenX1.facts)
+  have hdig : ∀ n, n < done + 7 → Digest input (X86.isa.run rodata prog GenX1.facts.len U) (off + n) := by
     intro n hn
     by_cases hn' : n < done
     · exact hI'.dig n hn'
@@ -660,9 +473,9 @@ theorem exit_X2 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 
   have fK := cut_fields _ _ _ _ hcutK
   have hr := run_ret0 rodata prog _ hok.2.1 (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel)
     (fK.2.2.2.2.2.2.2.2.trans (by decide +kernel))
-  have hr2 : X86.isa.run rodata prog (GenX2.facts.len + 1) U =
-      { X86.isa.run rodata prog GenX2.facts.len U with halted := true } := by rw [Isa.run_add, hr]
-  apply Done.mono (k := GenX2.facts.len + 1 + 0) _ (by omega)
+  have hr2 : X86.isa.run rodata prog (GenX1.facts.len + 1) U =
+      { X86.isa.run rodata prog GenX1.facts.len U with halted := true } := by rw [Isa.run_add, hr]
+  apply Done.mono (k := GenX1.facts.len + 1 + 0) _ (by omega)
   apply Done.run hr2
   intro n _
   rw [Isa.run_halted _ _ _ _ _ rfl]
@@ -671,9 +484,9 @@ theorem exit_X2 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- The input invariant of `GenX3` at node `m`, from the message. -/
-theorem inv0_X3 (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (hin : ∀ q, S.mem rInput q = input q) :
-    GenX3.Inv0 (fun i => envOf S ((rho m).var i)) (fun n => absorbNode (nodeWords input (m + n.val))) := by
+/-- The input invariant of `GenX2` at node `m`, from the message. -/
+theorem inv0_X2 (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (hin : ∀ q, S.mem rInput q = input q) :
+    GenX2.Inv0 (fun i => envOf S ((rho m).var i)) (fun n => absorbNode (nodeWords input (m + n.val))) := by
   have key : ∀ q : Int, envOf S ((rho m).var (memVar rInput q)) = input (q + 8 * (m : Int)) := by
     intro q; rw [rho_var_in, envOf_mem, hin]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _⟩
@@ -690,9 +503,9 @@ theorem inv0_X3 (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (h
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- The digests at the end of `GenX3`. -/
-theorem digest_X3 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) (A : Fin 18 → Spec.State) (hX : ∀ n : Fin 18, A n = absorbNode (nodeWords input (m + n.val)))
-    (h : GenX3.Inv27 (fun i => envOf T ((rho m).var i)) (GenX3.AAt A 27)) :
+/-- The digests at the end of `GenX2`. -/
+theorem digest_X2 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) (A : Fin 18 → Spec.State) (hX : ∀ n : Fin 18, A n = absorbNode (nodeWords input (m + n.val)))
+    (h : GenX2.Inv27 (fun i => envOf T ((rho m).var i)) (GenX2.AAt A 27)) :
     ∀ n, n < 8 → Digest input T (m + 10 + n) := by
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31⟩ := h
   have key : ∀ n w : Nat, envOf T ((rho m).var (memVar rOutput (Int.ofNat (4 * n + w)))) =
@@ -702,9 +515,9 @@ theorem digest_X3 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e0 : n = 0
   · subst e0
     show Digest input T (m + 10)
-    have hr : GenX3.AAt A 27 ⟨10, by decide⟩ = Spec.rounds 24 (A ⟨10, by decide⟩) := GenX3.aat_10 A
+    have hr : GenX2.AAt A 27 ⟨10, by decide⟩ = Spec.rounds 24 (A ⟨10, by decide⟩) := GenX2.aat_10 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 10) + w)) =
-        L (GenX3.AAt A 27 ⟨10, by decide⟩) w := by
+        L (GenX2.AAt A 27 ⟨10, by decide⟩) w := by
       intro w hw
       rw [← key 10 w]
       rcases w with _ | _ | _ | _ | w
@@ -726,9 +539,9 @@ theorem digest_X3 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e1 : n = 1
   · subst e1
     show Digest input T (m + 11)
-    have hr : GenX3.AAt A 27 ⟨11, by decide⟩ = Spec.rounds 24 (A ⟨11, by decide⟩) := GenX3.aat_11 A
+    have hr : GenX2.AAt A 27 ⟨11, by decide⟩ = Spec.rounds 24 (A ⟨11, by decide⟩) := GenX2.aat_11 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 11) + w)) =
-        L (GenX3.AAt A 27 ⟨11, by decide⟩) w := by
+        L (GenX2.AAt A 27 ⟨11, by decide⟩) w := by
       intro w hw
       rw [← key 11 w]
       rcases w with _ | _ | _ | _ | w
@@ -750,9 +563,9 @@ theorem digest_X3 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e2 : n = 2
   · subst e2
     show Digest input T (m + 12)
-    have hr : GenX3.AAt A 27 ⟨12, by decide⟩ = Spec.rounds 24 (A ⟨12, by decide⟩) := GenX3.aat_12 A
+    have hr : GenX2.AAt A 27 ⟨12, by decide⟩ = Spec.rounds 24 (A ⟨12, by decide⟩) := GenX2.aat_12 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 12) + w)) =
-        L (GenX3.AAt A 27 ⟨12, by decide⟩) w := by
+        L (GenX2.AAt A 27 ⟨12, by decide⟩) w := by
       intro w hw
       rw [← key 12 w]
       rcases w with _ | _ | _ | _ | w
@@ -774,9 +587,9 @@ theorem digest_X3 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e3 : n = 3
   · subst e3
     show Digest input T (m + 13)
-    have hr : GenX3.AAt A 27 ⟨13, by decide⟩ = Spec.rounds 24 (A ⟨13, by decide⟩) := GenX3.aat_13 A
+    have hr : GenX2.AAt A 27 ⟨13, by decide⟩ = Spec.rounds 24 (A ⟨13, by decide⟩) := GenX2.aat_13 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 13) + w)) =
-        L (GenX3.AAt A 27 ⟨13, by decide⟩) w := by
+        L (GenX2.AAt A 27 ⟨13, by decide⟩) w := by
       intro w hw
       rw [← key 13 w]
       rcases w with _ | _ | _ | _ | w
@@ -798,9 +611,9 @@ theorem digest_X3 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e4 : n = 4
   · subst e4
     show Digest input T (m + 14)
-    have hr : GenX3.AAt A 27 ⟨14, by decide⟩ = Spec.rounds 24 (A ⟨14, by decide⟩) := GenX3.aat_14 A
+    have hr : GenX2.AAt A 27 ⟨14, by decide⟩ = Spec.rounds 24 (A ⟨14, by decide⟩) := GenX2.aat_14 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 14) + w)) =
-        L (GenX3.AAt A 27 ⟨14, by decide⟩) w := by
+        L (GenX2.AAt A 27 ⟨14, by decide⟩) w := by
       intro w hw
       rw [← key 14 w]
       rcases w with _ | _ | _ | _ | w
@@ -822,9 +635,9 @@ theorem digest_X3 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e5 : n = 5
   · subst e5
     show Digest input T (m + 15)
-    have hr : GenX3.AAt A 27 ⟨15, by decide⟩ = Spec.rounds 24 (A ⟨15, by decide⟩) := GenX3.aat_15 A
+    have hr : GenX2.AAt A 27 ⟨15, by decide⟩ = Spec.rounds 24 (A ⟨15, by decide⟩) := GenX2.aat_15 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 15) + w)) =
-        L (GenX3.AAt A 27 ⟨15, by decide⟩) w := by
+        L (GenX2.AAt A 27 ⟨15, by decide⟩) w := by
       intro w hw
       rw [← key 15 w]
       rcases w with _ | _ | _ | _ | w
@@ -846,9 +659,9 @@ theorem digest_X3 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e6 : n = 6
   · subst e6
     show Digest input T (m + 16)
-    have hr : GenX3.AAt A 27 ⟨16, by decide⟩ = Spec.rounds 24 (A ⟨16, by decide⟩) := GenX3.aat_16 A
+    have hr : GenX2.AAt A 27 ⟨16, by decide⟩ = Spec.rounds 24 (A ⟨16, by decide⟩) := GenX2.aat_16 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 16) + w)) =
-        L (GenX3.AAt A 27 ⟨16, by decide⟩) w := by
+        L (GenX2.AAt A 27 ⟨16, by decide⟩) w := by
       intro w hw
       rw [← key 16 w]
       rcases w with _ | _ | _ | _ | w
@@ -870,9 +683,9 @@ theorem digest_X3 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e7 : n = 7
   · subst e7
     show Digest input T (m + 17)
-    have hr : GenX3.AAt A 27 ⟨17, by decide⟩ = Spec.rounds 24 (A ⟨17, by decide⟩) := GenX3.aat_17 A
+    have hr : GenX2.AAt A 27 ⟨17, by decide⟩ = Spec.rounds 24 (A ⟨17, by decide⟩) := GenX2.aat_17 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 17) + w)) =
-        L (GenX3.AAt A 27 ⟨17, by decide⟩) w := by
+        L (GenX2.AAt A 27 ⟨17, by decide⟩) w := by
       intro w hw
       rw [← key 17 w]
       rcases w with _ | _ | _ | _ | w
@@ -896,19 +709,19 @@ theorem digest_X3 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- Exit `X3` (from instruction 1889): its segment, then `ret` at depth 0; every node is done. -/
-theorem exit_X3 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
-    (hcut : relocState (rho m) (cutOf GenX3.facts.ctl0 GenX3.facts.sc0) = cutOf GenX3.facts.ctl0 U)
+/-- Exit `X2` (from instruction 1892): its segment, then `ret` at depth 0; every node is done. -/
+theorem exit_X2 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
+    (hcut : relocState (rho m) (cutOf GenX2.facts.ctl0 GenX2.facts.sc0) = cutOf GenX2.facts.ctl0 U)
     (hI : Inv off c input S0 U done) (hmd : off + done = m + 10) (hb : 64 * (off + c) ≤ 2 ^ 54) (hc : done + 8 = c) :
-    DoneK off c input S0 U (GenX3.facts.len + 1) := by
+    DoneK off c input S0 U (GenX2.facts.len + 1) := by
   have hmb : 64 * m ≤ 2 ^ 54 := by omega
-  obtain ⟨hok, hcutK⟩ := GenX3.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have sr := GenX3.seg_run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have dx := GenX3.seg_data (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok _ (inv0_X3 input U m hI.inp)
+  obtain ⟨hok, hcutK⟩ := GenX2.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
+  have sr := GenX2.seg_run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
+  have dx := GenX2.seg_data (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok _ (inv0_X2 input U m hI.inp)
   rw [← sr.1] at dx
-  have dg := digest_X3 input _ m (fun n => absorbNode (nodeWords input (m + n.val))) (fun _ => rfl) (by exact dx)
-  have hI' := hI.seg' GenX3.facts m 10 (by omega) hmb hcut (by wok_in) (by wok_out GenX3.facts)
-  have hdig : ∀ n, n < done + 8 → Digest input (X86.isa.run rodata prog GenX3.facts.len U) (off + n) := by
+  have dg := digest_X2 input _ m (fun n => absorbNode (nodeWords input (m + n.val))) (fun _ => rfl) (by exact dx)
+  have hI' := hI.seg' GenX2.facts m 10 (by omega) hmb hcut (by wok_in) (by wok_out GenX2.facts)
+  have hdig : ∀ n, n < done + 8 → Digest input (X86.isa.run rodata prog GenX2.facts.len U) (off + n) := by
     intro n hn
     by_cases hn' : n < done
     · exact hI'.dig n hn'
@@ -918,9 +731,9 @@ theorem exit_X3 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 
   have fK := cut_fields _ _ _ _ hcutK
   have hr := run_ret0 rodata prog _ hok.2.1 (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel)
     (fK.2.2.2.2.2.2.2.2.trans (by decide +kernel))
-  have hr2 : X86.isa.run rodata prog (GenX3.facts.len + 1) U =
-      { X86.isa.run rodata prog GenX3.facts.len U with halted := true } := by rw [Isa.run_add, hr]
-  apply Done.mono (k := GenX3.facts.len + 1 + 0) _ (by omega)
+  have hr2 : X86.isa.run rodata prog (GenX2.facts.len + 1) U =
+      { X86.isa.run rodata prog GenX2.facts.len U with halted := true } := by rw [Isa.run_add, hr]
+  apply Done.mono (k := GenX2.facts.len + 1 + 0) _ (by omega)
   apply Done.run hr2
   intro n _
   rw [Isa.run_halted _ _ _ _ _ rfl]
@@ -929,9 +742,9 @@ theorem exit_X3 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- The input invariant of `GenX4` at node `m`, from the message. -/
-theorem inv0_X4 (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (hin : ∀ q, S.mem rInput q = input q) :
-    GenX4.Inv0 (fun i => envOf S ((rho m).var i)) (fun n => absorbNode (nodeWords input (m + n.val))) := by
+/-- The input invariant of `GenX3` at node `m`, from the message. -/
+theorem inv0_X3 (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (hin : ∀ q, S.mem rInput q = input q) :
+    GenX3.Inv0 (fun i => envOf S ((rho m).var i)) (fun n => absorbNode (nodeWords input (m + n.val))) := by
   have key : ∀ q : Int, envOf S ((rho m).var (memVar rInput q)) = input (q + 8 * (m : Int)) := by
     intro q; rw [rho_var_in, envOf_mem, hin]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _, absorbNode_lane8 _, absorbNode_lane9 _, absorbNode_lane10 _, absorbNode_lane11 _, absorbNode_lane12 _, absorbNode_lane13 _, absorbNode_lane14 _, absorbNode_lane15 _, absorbNode_lane16 _, absorbNode_lane17 _, absorbNode_lane18 _, absorbNode_lane19 _, absorbNode_lane20 _, absorbNode_lane21 _, absorbNode_lane22 _, absorbNode_lane23 _, absorbNode_lane24 _⟩
@@ -948,9 +761,9 @@ theorem inv0_X4 (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (h
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- The digests at the end of `GenX4`. -/
-theorem digest_X4 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) (A : Fin 9 → Spec.State) (hX : ∀ n : Fin 9, A n = absorbNode (nodeWords input (m + n.val)))
-    (h : GenX4.Inv25 (fun i => envOf T ((rho m).var i)) (GenX4.AAt A 25)) :
+/-- The digests at the end of `GenX3`. -/
+theorem digest_X3 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) (A : Fin 9 → Spec.State) (hX : ∀ n : Fin 9, A n = absorbNode (nodeWords input (m + n.val)))
+    (h : GenX3.Inv25 (fun i => envOf T ((rho m).var i)) (GenX3.AAt A 25)) :
     ∀ n, n < 9 → Digest input T (m + 0 + n) := by
   obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22, h23, h24, h25, h26, h27, h28, h29, h30, h31, h32, h33, h34, h35⟩ := h
   have key : ∀ n w : Nat, envOf T ((rho m).var (memVar rOutput (Int.ofNat (4 * n + w)))) =
@@ -960,9 +773,9 @@ theorem digest_X4 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e0 : n = 0
   · subst e0
     show Digest input T (m + 0)
-    have hr : GenX4.AAt A 25 ⟨0, by decide⟩ = Spec.rounds 24 (A ⟨0, by decide⟩) := GenX4.aat_0 A
+    have hr : GenX3.AAt A 25 ⟨0, by decide⟩ = Spec.rounds 24 (A ⟨0, by decide⟩) := GenX3.aat_0 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 0) + w)) =
-        L (GenX4.AAt A 25 ⟨0, by decide⟩) w := by
+        L (GenX3.AAt A 25 ⟨0, by decide⟩) w := by
       intro w hw
       rw [← key 0 w]
       rcases w with _ | _ | _ | _ | w
@@ -984,9 +797,9 @@ theorem digest_X4 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e1 : n = 1
   · subst e1
     show Digest input T (m + 1)
-    have hr : GenX4.AAt A 25 ⟨1, by decide⟩ = Spec.rounds 24 (A ⟨1, by decide⟩) := GenX4.aat_1 A
+    have hr : GenX3.AAt A 25 ⟨1, by decide⟩ = Spec.rounds 24 (A ⟨1, by decide⟩) := GenX3.aat_1 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 1) + w)) =
-        L (GenX4.AAt A 25 ⟨1, by decide⟩) w := by
+        L (GenX3.AAt A 25 ⟨1, by decide⟩) w := by
       intro w hw
       rw [← key 1 w]
       rcases w with _ | _ | _ | _ | w
@@ -1008,9 +821,9 @@ theorem digest_X4 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e2 : n = 2
   · subst e2
     show Digest input T (m + 2)
-    have hr : GenX4.AAt A 25 ⟨2, by decide⟩ = Spec.rounds 24 (A ⟨2, by decide⟩) := GenX4.aat_2 A
+    have hr : GenX3.AAt A 25 ⟨2, by decide⟩ = Spec.rounds 24 (A ⟨2, by decide⟩) := GenX3.aat_2 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 2) + w)) =
-        L (GenX4.AAt A 25 ⟨2, by decide⟩) w := by
+        L (GenX3.AAt A 25 ⟨2, by decide⟩) w := by
       intro w hw
       rw [← key 2 w]
       rcases w with _ | _ | _ | _ | w
@@ -1032,9 +845,9 @@ theorem digest_X4 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e3 : n = 3
   · subst e3
     show Digest input T (m + 3)
-    have hr : GenX4.AAt A 25 ⟨3, by decide⟩ = Spec.rounds 24 (A ⟨3, by decide⟩) := GenX4.aat_3 A
+    have hr : GenX3.AAt A 25 ⟨3, by decide⟩ = Spec.rounds 24 (A ⟨3, by decide⟩) := GenX3.aat_3 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 3) + w)) =
-        L (GenX4.AAt A 25 ⟨3, by decide⟩) w := by
+        L (GenX3.AAt A 25 ⟨3, by decide⟩) w := by
       intro w hw
       rw [← key 3 w]
       rcases w with _ | _ | _ | _ | w
@@ -1056,9 +869,9 @@ theorem digest_X4 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e4 : n = 4
   · subst e4
     show Digest input T (m + 4)
-    have hr : GenX4.AAt A 25 ⟨4, by decide⟩ = Spec.rounds 24 (A ⟨4, by decide⟩) := GenX4.aat_4 A
+    have hr : GenX3.AAt A 25 ⟨4, by decide⟩ = Spec.rounds 24 (A ⟨4, by decide⟩) := GenX3.aat_4 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 4) + w)) =
-        L (GenX4.AAt A 25 ⟨4, by decide⟩) w := by
+        L (GenX3.AAt A 25 ⟨4, by decide⟩) w := by
       intro w hw
       rw [← key 4 w]
       rcases w with _ | _ | _ | _ | w
@@ -1080,9 +893,9 @@ theorem digest_X4 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e5 : n = 5
   · subst e5
     show Digest input T (m + 5)
-    have hr : GenX4.AAt A 25 ⟨5, by decide⟩ = Spec.rounds 24 (A ⟨5, by decide⟩) := GenX4.aat_5 A
+    have hr : GenX3.AAt A 25 ⟨5, by decide⟩ = Spec.rounds 24 (A ⟨5, by decide⟩) := GenX3.aat_5 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 5) + w)) =
-        L (GenX4.AAt A 25 ⟨5, by decide⟩) w := by
+        L (GenX3.AAt A 25 ⟨5, by decide⟩) w := by
       intro w hw
       rw [← key 5 w]
       rcases w with _ | _ | _ | _ | w
@@ -1104,9 +917,9 @@ theorem digest_X4 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e6 : n = 6
   · subst e6
     show Digest input T (m + 6)
-    have hr : GenX4.AAt A 25 ⟨6, by decide⟩ = Spec.rounds 24 (A ⟨6, by decide⟩) := GenX4.aat_6 A
+    have hr : GenX3.AAt A 25 ⟨6, by decide⟩ = Spec.rounds 24 (A ⟨6, by decide⟩) := GenX3.aat_6 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 6) + w)) =
-        L (GenX4.AAt A 25 ⟨6, by decide⟩) w := by
+        L (GenX3.AAt A 25 ⟨6, by decide⟩) w := by
       intro w hw
       rw [← key 6 w]
       rcases w with _ | _ | _ | _ | w
@@ -1128,9 +941,9 @@ theorem digest_X4 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e7 : n = 7
   · subst e7
     show Digest input T (m + 7)
-    have hr : GenX4.AAt A 25 ⟨7, by decide⟩ = Spec.rounds 24 (A ⟨7, by decide⟩) := GenX4.aat_7 A
+    have hr : GenX3.AAt A 25 ⟨7, by decide⟩ = Spec.rounds 24 (A ⟨7, by decide⟩) := GenX3.aat_7 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 7) + w)) =
-        L (GenX4.AAt A 25 ⟨7, by decide⟩) w := by
+        L (GenX3.AAt A 25 ⟨7, by decide⟩) w := by
       intro w hw
       rw [← key 7 w]
       rcases w with _ | _ | _ | _ | w
@@ -1152,9 +965,9 @@ theorem digest_X4 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
   by_cases e8 : n = 8
   · subst e8
     show Digest input T (m + 8)
-    have hr : GenX4.AAt A 25 ⟨8, by decide⟩ = Spec.rounds 24 (A ⟨8, by decide⟩) := GenX4.aat_8 A
+    have hr : GenX3.AAt A 25 ⟨8, by decide⟩ = Spec.rounds 24 (A ⟨8, by decide⟩) := GenX3.aat_8 A
     have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + 8) + w)) =
-        L (GenX4.AAt A 25 ⟨8, by decide⟩) w := by
+        L (GenX3.AAt A 25 ⟨8, by decide⟩) w := by
       intro w hw
       rw [← key 8 w]
       rcases w with _ | _ | _ | _ | w
@@ -1178,25 +991,49 @@ theorem digest_X4 (input : Int → BitVec 64) (T : State (BitVec 64)) (m : Nat) 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- Exit `X4` (from instruction 1889): its segment, then `ret` at depth 0; every node is done. -/
-theorem exit_X4 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
-    (hcut : relocState (rho m) (cutOf GenX4.facts.ctl0 GenX4.facts.sc0) = cutOf GenX4.facts.ctl0 U)
+/-- Exit `X3` (from instruction 1892): its segment, then `ret` at depth 0; every node is done. -/
+theorem exit_X3 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
+    (hcut : relocState (rho m) (cutOf GenX3.facts.ctl0 GenX3.facts.sc0) = cutOf GenX3.facts.ctl0 U)
     (hI : Inv off c input S0 U done) (hmd : off + done = m + 0) (hb : 64 * (off + c) ≤ 2 ^ 54) (hc : done + 9 = c) :
-    DoneK off c input S0 U (GenX4.facts.len + 1) := by
+    DoneK off c input S0 U (GenX3.facts.len + 1) := by
   have hmb : 64 * m ≤ 2 ^ 54 := by omega
-  obtain ⟨hok, hcutK⟩ := GenX4.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have sr := GenX4.seg_run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have dx := GenX4.seg_data (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok _ (inv0_X4 input U m hI.inp)
+  obtain ⟨hok, hcutK⟩ := GenX3.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
+  have sr := GenX3.seg_run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
+  have dx := GenX3.seg_data (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok _ (inv0_X3 input U m hI.inp)
   rw [← sr.1] at dx
-  have dg := digest_X4 input _ m (fun n => absorbNode (nodeWords input (m + n.val))) (fun _ => rfl) (by exact dx)
-  have hI' := hI.seg' GenX4.facts m 0 (by omega) hmb hcut (by wok_in) (by wok_out GenX4.facts)
-  have hdig : ∀ n, n < done + 9 → Digest input (X86.isa.run rodata prog GenX4.facts.len U) (off + n) := by
+  have dg := digest_X3 input _ m (fun n => absorbNode (nodeWords input (m + n.val))) (fun _ => rfl) (by exact dx)
+  have hI' := hI.seg' GenX3.facts m 0 (by omega) hmb hcut (by wok_in) (by wok_out GenX3.facts)
+  have hdig : ∀ n, n < done + 9 → Digest input (X86.isa.run rodata prog GenX3.facts.len U) (off + n) := by
     intro n hn
     by_cases hn' : n < done
     · exact hI'.dig n hn'
     · have := dg (n - done) (by omega)
       rw [show m + 0 + (n - done) = off + n by omega] at this
       exact this
+  have fK := cut_fields _ _ _ _ hcutK
+  have hr := run_ret0 rodata prog _ hok.2.1 (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel)
+    (fK.2.2.2.2.2.2.2.2.trans (by decide +kernel))
+  have hr2 : X86.isa.run rodata prog (GenX3.facts.len + 1) U =
+      { X86.isa.run rodata prog GenX3.facts.len U with halted := true } := by rw [Isa.run_add, hr]
+  apply Done.mono (k := GenX3.facts.len + 1 + 0) _ (by omega)
+  apply Done.run hr2
+  intro n _
+  rw [Isa.run_halted _ _ _ _ _ rfl]
+  exact ⟨rfl, hok.1, fun q hq => hI'.pre q hq, Or.inl ⟨hok.2.2, fun n hn => hdig n (by omega)⟩⟩
+
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 40000000 in
+/-- Exit `X4` (from instruction 1917): its segment, then `ret` at depth 0; every node is done. -/
+theorem exit_X4 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
+    (hcut : relocState (rho m) (cutOf GenX4.facts.ctl0 GenX4.facts.sc0) = cutOf GenX4.facts.ctl0 U)
+    (hI : Inv off c input S0 U done) (hmd : off + done = m + 10) (hb : 64 * (off + c) ≤ 2 ^ 54) (hc : done + 0 = c) :
+    DoneK off c input S0 U (GenX4.facts.len + 1) := by
+  have hmb : 64 * m ≤ 2 ^ 54 := by omega
+  obtain ⟨hok, hcutK⟩ := GenX4.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
+  have hI' := hI.seg' GenX4.facts m 10 (by omega) hmb hcut (by wok_in) (by wok_out GenX4.facts)
+  have hdig : ∀ n, n < done + 0 → Digest input (X86.isa.run rodata prog GenX4.facts.len U) (off + n) :=
+    fun n hn => hI'.dig n (by omega)
   have fK := cut_fields _ _ _ _ hcutK
   have hr := run_ret0 rodata prog _ hok.2.1 (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel)
     (fK.2.2.2.2.2.2.2.2.trans (by decide +kernel))
@@ -1211,35 +1048,42 @@ theorem exit_X4 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- Exit `X5` (from instruction 1914): its segment, then `ret` at depth 0; every node is done. -/
+/-- Exit `X5` (from instruction 1917): its segment, then the tail call to `keccaktree_keccak256_avx2_x4` with 3 nodes. -/
 theorem exit_X5 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
     (hcut : relocState (rho m) (cutOf GenX5.facts.ctl0 GenX5.facts.sc0) = cutOf GenX5.facts.ctl0 U)
-    (hI : Inv off c input S0 U done) (hmd : off + done = m + 10) (hb : 64 * (off + c) ≤ 2 ^ 54) (hc : done + 0 = c) :
+    (hI : Inv off c input S0 U done) (hmd : off + done = m + 0) (hb : 64 * (off + c) ≤ 2 ^ 54)
+    (hc : done + 0 + 3 = c) :
     DoneK off c input S0 U (GenX5.facts.len + 1) := by
   have hmb : 64 * m ≤ 2 ^ 54 := by omega
   obtain ⟨hok, hcutK⟩ := GenX5.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have hI' := hI.seg' GenX5.facts m 10 (by omega) hmb hcut (by wok_in) (by wok_out GenX5.facts)
+  have hI' := hI.seg' GenX5.facts m 0 (by omega) hmb hcut (by wok_in) (by wok_out GenX5.facts)
   have hdig : ∀ n, n < done + 0 → Digest input (X86.isa.run rodata prog GenX5.facts.len U) (off + n) :=
     fun n hn => hI'.dig n (by omega)
   have fK := cut_fields _ _ _ _ hcutK
-  have hr := run_ret0 rodata prog _ hok.2.1 (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel)
-    (fK.2.2.2.2.2.2.2.2.trans (by decide +kernel))
+  have hr := run_tail rodata prog _ hok.2.1 "keccaktree_keccak256_avx2_x4" (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel)
   have hr2 : X86.isa.run rodata prog (GenX5.facts.len + 1) U =
-      { X86.isa.run rodata prog GenX5.facts.len U with halted := true } := by rw [Isa.run_add, hr]
+      { X86.isa.run rodata prog GenX5.facts.len U with halted := true, tail := some "keccaktree_keccak256_avx2_x4" } := by rw [Isa.run_add, hr]
   apply Done.mono (k := GenX5.facts.len + 1 + 0) _ (by omega)
   apply Done.run hr2
   intro n _
   rw [Isa.run_halted _ _ _ _ _ rfl]
-  exact ⟨rfl, hok.1, fun q hq => hI'.pre q hq, Or.inl ⟨hok.2.2, fun n hn => hdig n (by omega)⟩⟩
+  refine ⟨rfl, hok.1, fun q hq => hI'.pre q hq, Or.inr ⟨"keccaktree_keccak256_avx2_x4", done + 0, rfl, by decide, by omega,
+    fun n hn => hdig n (by omega), ?_⟩⟩
+  · have he := handover m GenX5.facts.ctlK GenX5.facts.scK (X86.isa.run rodata prog GenX5.facts.len U)
+      { { X86.isa.run rodata prog GenX5.facts.len U with halted := true, tail := some "keccaktree_keccak256_avx2_x4" } with halted := false, tail := none }
+      input hcutK 3 0
+      (by decide +kernel) ⟨rfl, rfl, rfl, rfl, hok.1, rfl, rfl⟩ hI'.inp
+    rw [show m + 0 = off + (done + 0) by omega, show 3 = c - (done + 0) by omega] at he
+    exact ⟨he, by omega⟩
 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- Exit `X6` (from instruction 1914): its segment, then the tail call to `keccaktree_keccak256_avx2_x4` with 2 nodes. -/
+/-- Exit `X6` (from instruction 1917): its segment, then the tail call to `keccaktree_keccak256_avx2_x4` with 4 nodes. -/
 theorem exit_X6 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
     (hcut : relocState (rho m) (cutOf GenX6.facts.ctl0 GenX6.facts.sc0) = cutOf GenX6.facts.ctl0 U)
     (hI : Inv off c input S0 U done) (hmd : off + done = m + 0) (hb : 64 * (off + c) ≤ 2 ^ 54)
-    (hc : done + 0 + 2 = c) :
+    (hc : done + 0 + 4 = c) :
     DoneK off c input S0 U (GenX6.facts.len + 1) := by
   have hmb : 64 * m ≤ 2 ^ 54 := by omega
   obtain ⟨hok, hcutK⟩ := GenX6.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
@@ -1258,68 +1102,6 @@ theorem exit_X6 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 
     fun n hn => hdig n (by omega), ?_⟩⟩
   · have he := handover m GenX6.facts.ctlK GenX6.facts.scK (X86.isa.run rodata prog GenX6.facts.len U)
       { { X86.isa.run rodata prog GenX6.facts.len U with halted := true, tail := some "keccaktree_keccak256_avx2_x4" } with halted := false, tail := none }
-      input hcutK 2 0
-      (by decide +kernel) ⟨rfl, rfl, rfl, rfl, hok.1, rfl, rfl⟩ hI'.inp
-    rw [show m + 0 = off + (done + 0) by omega, show 2 = c - (done + 0) by omega] at he
-    exact ⟨he, by omega⟩
-
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 40000000 in
-/-- Exit `X7` (from instruction 1914): its segment, then the tail call to `keccaktree_keccak256_avx2_x4` with 3 nodes. -/
-theorem exit_X7 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
-    (hcut : relocState (rho m) (cutOf GenX7.facts.ctl0 GenX7.facts.sc0) = cutOf GenX7.facts.ctl0 U)
-    (hI : Inv off c input S0 U done) (hmd : off + done = m + 0) (hb : 64 * (off + c) ≤ 2 ^ 54)
-    (hc : done + 0 + 3 = c) :
-    DoneK off c input S0 U (GenX7.facts.len + 1) := by
-  have hmb : 64 * m ≤ 2 ^ 54 := by omega
-  obtain ⟨hok, hcutK⟩ := GenX7.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have hI' := hI.seg' GenX7.facts m 0 (by omega) hmb hcut (by wok_in) (by wok_out GenX7.facts)
-  have hdig : ∀ n, n < done + 0 → Digest input (X86.isa.run rodata prog GenX7.facts.len U) (off + n) :=
-    fun n hn => hI'.dig n (by omega)
-  have fK := cut_fields _ _ _ _ hcutK
-  have hr := run_tail rodata prog _ hok.2.1 "keccaktree_keccak256_avx2_x4" (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel)
-  have hr2 : X86.isa.run rodata prog (GenX7.facts.len + 1) U =
-      { X86.isa.run rodata prog GenX7.facts.len U with halted := true, tail := some "keccaktree_keccak256_avx2_x4" } := by rw [Isa.run_add, hr]
-  apply Done.mono (k := GenX7.facts.len + 1 + 0) _ (by omega)
-  apply Done.run hr2
-  intro n _
-  rw [Isa.run_halted _ _ _ _ _ rfl]
-  refine ⟨rfl, hok.1, fun q hq => hI'.pre q hq, Or.inr ⟨"keccaktree_keccak256_avx2_x4", done + 0, rfl, by decide, by omega,
-    fun n hn => hdig n (by omega), ?_⟩⟩
-  · have he := handover m GenX7.facts.ctlK GenX7.facts.scK (X86.isa.run rodata prog GenX7.facts.len U)
-      { { X86.isa.run rodata prog GenX7.facts.len U with halted := true, tail := some "keccaktree_keccak256_avx2_x4" } with halted := false, tail := none }
-      input hcutK 3 0
-      (by decide +kernel) ⟨rfl, rfl, rfl, rfl, hok.1, rfl, rfl⟩ hI'.inp
-    rw [show m + 0 = off + (done + 0) by omega, show 3 = c - (done + 0) by omega] at he
-    exact ⟨he, by omega⟩
-
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 40000000 in
-/-- Exit `X8` (from instruction 1914): its segment, then the tail call to `keccaktree_keccak256_avx2_x4` with 4 nodes. -/
-theorem exit_X8 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
-    (hcut : relocState (rho m) (cutOf GenX8.facts.ctl0 GenX8.facts.sc0) = cutOf GenX8.facts.ctl0 U)
-    (hI : Inv off c input S0 U done) (hmd : off + done = m + 0) (hb : 64 * (off + c) ≤ 2 ^ 54)
-    (hc : done + 0 + 4 = c) :
-    DoneK off c input S0 U (GenX8.facts.len + 1) := by
-  have hmb : 64 * m ≤ 2 ^ 54 := by omega
-  obtain ⟨hok, hcutK⟩ := GenX8.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have hI' := hI.seg' GenX8.facts m 0 (by omega) hmb hcut (by wok_in) (by wok_out GenX8.facts)
-  have hdig : ∀ n, n < done + 0 → Digest input (X86.isa.run rodata prog GenX8.facts.len U) (off + n) :=
-    fun n hn => hI'.dig n (by omega)
-  have fK := cut_fields _ _ _ _ hcutK
-  have hr := run_tail rodata prog _ hok.2.1 "keccaktree_keccak256_avx2_x4" (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel)
-  have hr2 : X86.isa.run rodata prog (GenX8.facts.len + 1) U =
-      { X86.isa.run rodata prog GenX8.facts.len U with halted := true, tail := some "keccaktree_keccak256_avx2_x4" } := by rw [Isa.run_add, hr]
-  apply Done.mono (k := GenX8.facts.len + 1 + 0) _ (by omega)
-  apply Done.run hr2
-  intro n _
-  rw [Isa.run_halted _ _ _ _ _ rfl]
-  refine ⟨rfl, hok.1, fun q hq => hI'.pre q hq, Or.inr ⟨"keccaktree_keccak256_avx2_x4", done + 0, rfl, by decide, by omega,
-    fun n hn => hdig n (by omega), ?_⟩⟩
-  · have he := handover m GenX8.facts.ctlK GenX8.facts.scK (X86.isa.run rodata prog GenX8.facts.len U)
-      { { X86.isa.run rodata prog GenX8.facts.len U with halted := true, tail := some "keccaktree_keccak256_avx2_x4" } with halted := false, tail := none }
       input hcutK 4 0
       (by decide +kernel) ⟨rfl, rfl, rfl, rfl, hok.1, rfl, rfl⟩ hI'.inp
     rw [show m + 0 = off + (done + 0) by omega, show 4 = c - (done + 0) by omega] at he
@@ -1328,29 +1110,29 @@ theorem exit_X8 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- Exit `X9` (from instruction 1914): its segment, then the tail call to `keccaktree_keccak256_x86_x1` with 1 nodes. -/
-theorem exit_X9 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
-    (hcut : relocState (rho m) (cutOf GenX9.facts.ctl0 GenX9.facts.sc0) = cutOf GenX9.facts.ctl0 U)
+/-- Exit `X7` (from instruction 1917): its segment, then the tail call to `keccaktree_keccak256_x86_x1` with 1 nodes. -/
+theorem exit_X7 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
+    (hcut : relocState (rho m) (cutOf GenX7.facts.ctl0 GenX7.facts.sc0) = cutOf GenX7.facts.ctl0 U)
     (hI : Inv off c input S0 U done) (hmd : off + done = m + 10) (hb : 64 * (off + c) ≤ 2 ^ 54)
     (hc : done + 0 + 1 = c) :
-    DoneK off c input S0 U (GenX9.facts.len + 1) := by
+    DoneK off c input S0 U (GenX7.facts.len + 1) := by
   have hmb : 64 * m ≤ 2 ^ 54 := by omega
-  obtain ⟨hok, hcutK⟩ := GenX9.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have hI' := hI.seg' GenX9.facts m 10 (by omega) hmb hcut (by wok_in) (by wok_out GenX9.facts)
-  have hdig : ∀ n, n < done + 0 → Digest input (X86.isa.run rodata prog GenX9.facts.len U) (off + n) :=
+  obtain ⟨hok, hcutK⟩ := GenX7.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
+  have hI' := hI.seg' GenX7.facts m 10 (by omega) hmb hcut (by wok_in) (by wok_out GenX7.facts)
+  have hdig : ∀ n, n < done + 0 → Digest input (X86.isa.run rodata prog GenX7.facts.len U) (off + n) :=
     fun n hn => hI'.dig n (by omega)
   have fK := cut_fields _ _ _ _ hcutK
   have hr := run_jcct rodata prog _ hok.2.1 .e "keccaktree_keccak256_x86_x1" (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel) (by rw [fK.2.2.1, fK.2.2.2.1]; decide +kernel)
-  have hr2 : X86.isa.run rodata prog (GenX9.facts.len + 1) U =
-      { X86.isa.run rodata prog GenX9.facts.len U with halted := true, tail := some "keccaktree_keccak256_x86_x1" } := by rw [Isa.run_add, hr]
-  apply Done.mono (k := GenX9.facts.len + 1 + 0) _ (by omega)
+  have hr2 : X86.isa.run rodata prog (GenX7.facts.len + 1) U =
+      { X86.isa.run rodata prog GenX7.facts.len U with halted := true, tail := some "keccaktree_keccak256_x86_x1" } := by rw [Isa.run_add, hr]
+  apply Done.mono (k := GenX7.facts.len + 1 + 0) _ (by omega)
   apply Done.run hr2
   intro n _
   rw [Isa.run_halted _ _ _ _ _ rfl]
   refine ⟨rfl, hok.1, fun q hq => hI'.pre q hq, Or.inr ⟨"keccaktree_keccak256_x86_x1", done + 0, rfl, by decide, by omega,
     fun n hn => hdig n (by omega), ?_⟩⟩
-  · have he := handover m GenX9.facts.ctlK GenX9.facts.scK (X86.isa.run rodata prog GenX9.facts.len U)
-      { { X86.isa.run rodata prog GenX9.facts.len U with halted := true, tail := some "keccaktree_keccak256_x86_x1" } with halted := false, tail := none }
+  · have he := handover m GenX7.facts.ctlK GenX7.facts.scK (X86.isa.run rodata prog GenX7.facts.len U)
+      { { X86.isa.run rodata prog GenX7.facts.len U with halted := true, tail := some "keccaktree_keccak256_x86_x1" } with halted := false, tail := none }
       input hcutK 1 10
       (by decide +kernel) ⟨rfl, rfl, rfl, rfl, hok.1, rfl, rfl⟩ hI'.inp
     rw [show m + 10 = off + (done + 0) by omega, show 1 = c - (done + 0) by omega] at he
@@ -1359,32 +1141,63 @@ theorem exit_X9 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- Exit `X10` (from instruction 1914): its segment, then the tail call to `keccaktree_keccak256_x86_x1` with 2 nodes. -/
-theorem exit_X10 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
-    (hcut : relocState (rho m) (cutOf GenX10.facts.ctl0 GenX10.facts.sc0) = cutOf GenX10.facts.ctl0 U)
+/-- Exit `X8` (from instruction 1917): its segment, then the tail call to `keccaktree_keccak256_x86_x1` with 2 nodes. -/
+theorem exit_X8 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
+    (hcut : relocState (rho m) (cutOf GenX8.facts.ctl0 GenX8.facts.sc0) = cutOf GenX8.facts.ctl0 U)
     (hI : Inv off c input S0 U done) (hmd : off + done = m + 20) (hb : 64 * (off + c) ≤ 2 ^ 54)
     (hc : done + 0 + 2 = c) :
-    DoneK off c input S0 U (GenX10.facts.len + 1) := by
+    DoneK off c input S0 U (GenX8.facts.len + 1) := by
   have hmb : 64 * m ≤ 2 ^ 54 := by omega
-  obtain ⟨hok, hcutK⟩ := GenX10.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
-  have hI' := hI.seg' GenX10.facts m 20 (by omega) hmb hcut (by wok_in) (by wok_out GenX10.facts)
-  have hdig : ∀ n, n < done + 0 → Digest input (X86.isa.run rodata prog GenX10.facts.len U) (off + n) :=
+  obtain ⟨hok, hcutK⟩ := GenX8.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
+  have hI' := hI.seg' GenX8.facts m 20 (by omega) hmb hcut (by wok_in) (by wok_out GenX8.facts)
+  have hdig : ∀ n, n < done + 0 → Digest input (X86.isa.run rodata prog GenX8.facts.len U) (off + n) :=
     fun n hn => hI'.dig n (by omega)
   have fK := cut_fields _ _ _ _ hcutK
   have hr := run_jcct rodata prog _ hok.2.1 .e "keccaktree_keccak256_x86_x1" (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel) (by rw [fK.2.2.1, fK.2.2.2.1]; decide +kernel)
-  have hr2 : X86.isa.run rodata prog (GenX10.facts.len + 1) U =
-      { X86.isa.run rodata prog GenX10.facts.len U with halted := true, tail := some "keccaktree_keccak256_x86_x1" } := by rw [Isa.run_add, hr]
-  apply Done.mono (k := GenX10.facts.len + 1 + 0) _ (by omega)
+  have hr2 : X86.isa.run rodata prog (GenX8.facts.len + 1) U =
+      { X86.isa.run rodata prog GenX8.facts.len U with halted := true, tail := some "keccaktree_keccak256_x86_x1" } := by rw [Isa.run_add, hr]
+  apply Done.mono (k := GenX8.facts.len + 1 + 0) _ (by omega)
   apply Done.run hr2
   intro n _
   rw [Isa.run_halted _ _ _ _ _ rfl]
   refine ⟨rfl, hok.1, fun q hq => hI'.pre q hq, Or.inr ⟨"keccaktree_keccak256_x86_x1", done + 0, rfl, by decide, by omega,
     fun n hn => hdig n (by omega), ?_⟩⟩
-  · have he := handover m GenX10.facts.ctlK GenX10.facts.scK (X86.isa.run rodata prog GenX10.facts.len U)
-      { { X86.isa.run rodata prog GenX10.facts.len U with halted := true, tail := some "keccaktree_keccak256_x86_x1" } with halted := false, tail := none }
+  · have he := handover m GenX8.facts.ctlK GenX8.facts.scK (X86.isa.run rodata prog GenX8.facts.len U)
+      { { X86.isa.run rodata prog GenX8.facts.len U with halted := true, tail := some "keccaktree_keccak256_x86_x1" } with halted := false, tail := none }
       input hcutK 2 20
       (by decide +kernel) ⟨rfl, rfl, rfl, rfl, hok.1, rfl, rfl⟩ hI'.inp
     rw [show m + 20 = off + (done + 0) by omega, show 2 = c - (done + 0) by omega] at he
+    exact ⟨he, by omega⟩
+
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 40000000 in
+/-- Exit `X9` (from instruction 1917): its segment, then the tail call to `keccaktree_keccak256_avx2_x5` with 5 nodes. -/
+theorem exit_X9 (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
+    (hcut : relocState (rho m) (cutOf GenX9.facts.ctl0 GenX9.facts.sc0) = cutOf GenX9.facts.ctl0 U)
+    (hI : Inv off c input S0 U done) (hmd : off + done = m + 10) (hb : 64 * (off + c) ≤ 2 ^ 54)
+    (hc : done + 0 + 5 = c) :
+    DoneK off c input S0 U (GenX9.facts.len + 1) := by
+  have hmb : 64 * m ≤ 2 ^ 54 := by omega
+  obtain ⟨hok, hcutK⟩ := GenX9.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
+  have hI' := hI.seg' GenX9.facts m 10 (by omega) hmb hcut (by wok_in) (by wok_out GenX9.facts)
+  have hdig : ∀ n, n < done + 0 → Digest input (X86.isa.run rodata prog GenX9.facts.len U) (off + n) :=
+    fun n hn => hI'.dig n (by omega)
+  have fK := cut_fields _ _ _ _ hcutK
+  have hr := run_jcct rodata prog _ hok.2.1 .e "keccaktree_keccak256_avx2_x5" (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel) (by rw [fK.2.2.1, fK.2.2.2.1]; decide +kernel)
+  have hr2 : X86.isa.run rodata prog (GenX9.facts.len + 1) U =
+      { X86.isa.run rodata prog GenX9.facts.len U with halted := true, tail := some "keccaktree_keccak256_avx2_x5" } := by rw [Isa.run_add, hr]
+  apply Done.mono (k := GenX9.facts.len + 1 + 0) _ (by omega)
+  apply Done.run hr2
+  intro n _
+  rw [Isa.run_halted _ _ _ _ _ rfl]
+  refine ⟨rfl, hok.1, fun q hq => hI'.pre q hq, Or.inr ⟨"keccaktree_keccak256_avx2_x5", done + 0, rfl, by decide, by omega,
+    fun n hn => hdig n (by omega), ?_⟩⟩
+  · have he := handover m GenX9.facts.ctlK GenX9.facts.scK (X86.isa.run rodata prog GenX9.facts.len U)
+      { { X86.isa.run rodata prog GenX9.facts.len U with halted := true, tail := some "keccaktree_keccak256_avx2_x5" } with halted := false, tail := none }
+      input hcutK 5 10
+      (by decide +kernel) ⟨rfl, rfl, rfl, rfl, hok.1, rfl, rfl⟩ hI'.inp
+    rw [show m + 10 = off + (done + 0) by omega, show 5 = c - (done + 0) by omega] at he
     exact ⟨he, by omega⟩
 
 
@@ -1787,27 +1600,25 @@ theorem len_Pff : GenPff.facts.len = 12 := by decide +kernel
 
 theorem len_Ptf : GenPtf.facts.len = 12 := by decide +kernel
 
-theorem len_X0 : GenX0.facts.len = 17974 := by decide +kernel
+theorem len_X0 : GenX0.facts.len = 17988 := by decide +kernel
 
-theorem len_X1 : GenX1.facts.len = 17988 := by decide +kernel
+theorem len_X1 : GenX1.facts.len = 18002 := by decide +kernel
 
-theorem len_X10 : GenX10.facts.len = 13 := by decide +kernel
+theorem len_X2 : GenX2.facts.len = 18016 := by decide +kernel
 
-theorem len_X2 : GenX2.facts.len = 18002 := by decide +kernel
+theorem len_X3 : GenX3.facts.len = 18030 := by decide +kernel
 
-theorem len_X3 : GenX3.facts.len = 18016 := by decide +kernel
+theorem len_X4 : GenX4.facts.len = 9 := by decide +kernel
 
-theorem len_X4 : GenX4.facts.len = 18030 := by decide +kernel
-
-theorem len_X5 : GenX5.facts.len = 9 := by decide +kernel
+theorem len_X5 : GenX5.facts.len = 16 := by decide +kernel
 
 theorem len_X6 : GenX6.facts.len = 16 := by decide +kernel
 
-theorem len_X7 : GenX7.facts.len = 16 := by decide +kernel
+theorem len_X7 : GenX7.facts.len = 13 := by decide +kernel
 
-theorem len_X8 : GenX8.facts.len = 16 := by decide +kernel
+theorem len_X8 : GenX8.facts.len = 13 := by decide +kernel
 
-theorem len_X9 : GenX9.facts.len = 13 := by decide +kernel
+theorem len_X9 : GenX9.facts.len = 15 := by decide +kernel
 
 
 /-- Steps per loop iteration (control, body). -/
@@ -1834,238 +1645,240 @@ theorem afterB_step (off c : Nat) (input : Int → BitVec 64) (S0 : State (BitVe
     Fr.start T _ ((cut_fields _ _ _ _ hcut).1.trans (by decide +kernel))
       (by intro p hp; simp only [List.mem_cons, List.mem_nil_iff, or_false] at hp; subst hp; exact hrdx)
       hI.ok.1 hI.ok.2.1 hI.ok.2.2
-  have f0 := f0.pc_congr (pc' := 1869) ((cut_fields _ _ _ _ hcut).2.2.2.2.2.2.2.1.trans (by decide +kernel))
+  have f0 := f0.pc_congr (pc' := 1872) ((cut_fields _ _ _ _ hcut).2.2.2.2.2.2.2.1.trans (by decide +kernel))
   have hcs : c - 10 * (k + 1) = 0 ∨ c - 10 * (k + 1) = 1 ∨ c - 10 * (k + 1) = 2 ∨ c - 10 * (k + 1) = 3 ∨ c - 10 * (k + 1) = 4 ∨ c - 10 * (k + 1) = 5 ∨ c - 10 * (k + 1) = 6 ∨ c - 10 * (k + 1) = 7 ∨ c - 10 * (k + 1) = 8 ∨ c - 10 * (k + 1) = 9 ∨ 10 ≤ c - 10 * (k + 1) := by omega
   rcases hcs with hy | hy | hy | hy | hy | hy | hy | hy | hy | hy | hy
   · -- c - 10 * (k + 1) = 0
     have hv : ((c : Int) - 10 * (k : Int)) = (10 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.sub 2 (by decide) (10) (10 : Int) (by decide +kernel : prog.getD 1869 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := f0x1.cmpi 2 (10) ((10 : Int) - 10) (by decide +kernel : prog.getD 1870 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x3 := (f0x2.jcc .ae 1866 (by decide +kernel : prog.getD 1871 .nop = .jcc .ae 1866)).pc_congr (pc' := 1872) (by rw [if_neg (by fr_cond)])
-    have f0x4 := f0x3.cmpi 2 (2) ((10 : Int) - 10) (by decide +kernel : prog.getD 1872 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x5 := (f0x4.jcc .a 1878 (by decide +kernel : prog.getD 1873 .nop = .jcc .a 1878)).pc_congr (pc' := 1874) (by rw [if_neg (by fr_cond)])
-    have f0x6 := f0x5.test 2 ((10 : Int) - 10) (by decide +kernel : prog.getD 1874 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 1912 (by decide +kernel : prog.getD 1875 .nop = .jcc .e 1912)).pc_congr (pc' := 1912) (by rw [if_pos (by fr_cond)])
-    have f0x8 := f0x7.xorz 0 (by decide) (by decide +kernel : prog.getD 1912 .nop = .xorz 0)
-    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 1913 .nop = .vzeroupper))
-    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 0) _ GenX5.facts.ctl0 _ GenX5.facts.sc0
+    have f0x1 := f0.sub 2 (by decide) (10) (10 : Int) (by decide +kernel : prog.getD 1872 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := f0x1.cmpi 2 (10) ((10 : Int) - 10) (by decide +kernel : prog.getD 1873 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x3 := (f0x2.jcc .ae 1869 (by decide +kernel : prog.getD 1874 .nop = .jcc .ae 1869)).pc_congr (pc' := 1875) (by rw [if_neg (by fr_cond)])
+    have f0x4 := f0x3.cmpi 2 (2) ((10 : Int) - 10) (by decide +kernel : prog.getD 1875 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x5 := (f0x4.jcc .a 1881 (by decide +kernel : prog.getD 1876 .nop = .jcc .a 1881)).pc_congr (pc' := 1877) (by rw [if_neg (by fr_cond)])
+    have f0x6 := f0x5.test 2 ((10 : Int) - 10) (by decide +kernel : prog.getD 1877 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x7 := (f0x6.jcc .e 1915 (by decide +kernel : prog.getD 1878 .nop = .jcc .e 1915)).pc_congr (pc' := 1915) (by rw [if_pos (by fr_cond)])
+    have f0x8 := f0x7.xorz 0 (by decide) (by decide +kernel : prog.getD 1915 .nop = .xorz 0)
+    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 1916 .nop = .vzeroupper))
+    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 0) _ GenX4.facts.ctl0 _ GenX4.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x9 [(0, (0 : Int)), (2, (0 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X5 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x9) (by omega) hb (by omega)
-    rw [len_X5] at hd
+    have hd := exit_X4 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x9) (by omega) hb (by omega)
+    rw [len_X4] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- c - 10 * (k + 1) = 1
     have hv : ((c : Int) - 10 * (k : Int)) = (11 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.sub 2 (by decide) (10) (11 : Int) (by decide +kernel : prog.getD 1869 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := f0x1.cmpi 2 (10) ((11 : Int) - 10) (by decide +kernel : prog.getD 1870 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x3 := (f0x2.jcc .ae 1866 (by decide +kernel : prog.getD 1871 .nop = .jcc .ae 1866)).pc_congr (pc' := 1872) (by rw [if_neg (by fr_cond)])
-    have f0x4 := f0x3.cmpi 2 (2) ((11 : Int) - 10) (by decide +kernel : prog.getD 1872 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x5 := (f0x4.jcc .a 1878 (by decide +kernel : prog.getD 1873 .nop = .jcc .a 1878)).pc_congr (pc' := 1874) (by rw [if_neg (by fr_cond)])
-    have f0x6 := f0x5.test 2 ((11 : Int) - 10) (by decide +kernel : prog.getD 1874 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 1912 (by decide +kernel : prog.getD 1875 .nop = .jcc .e 1912)).pc_congr (pc' := 1876) (by rw [if_neg (by fr_cond)])
-    have f0x8 := f0x7.movi 0 (by decide) (2) (by decide +kernel : prog.getD 1876 .nop = .movi 0 (2))
-    have f0x9 := f0x8.jmp 1913 (by decide +kernel : prog.getD 1877 .nop = .jmp 1913)
-    have f0x10 := f0x9.nop (Or.inr (by decide +kernel : prog.getD 1913 .nop = .vzeroupper))
-    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 0) _ GenX9.facts.ctl0 _ GenX9.facts.sc0
+    have f0x1 := f0.sub 2 (by decide) (10) (11 : Int) (by decide +kernel : prog.getD 1872 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := f0x1.cmpi 2 (10) ((11 : Int) - 10) (by decide +kernel : prog.getD 1873 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x3 := (f0x2.jcc .ae 1869 (by decide +kernel : prog.getD 1874 .nop = .jcc .ae 1869)).pc_congr (pc' := 1875) (by rw [if_neg (by fr_cond)])
+    have f0x4 := f0x3.cmpi 2 (2) ((11 : Int) - 10) (by decide +kernel : prog.getD 1875 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x5 := (f0x4.jcc .a 1881 (by decide +kernel : prog.getD 1876 .nop = .jcc .a 1881)).pc_congr (pc' := 1877) (by rw [if_neg (by fr_cond)])
+    have f0x6 := f0x5.test 2 ((11 : Int) - 10) (by decide +kernel : prog.getD 1877 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x7 := (f0x6.jcc .e 1915 (by decide +kernel : prog.getD 1878 .nop = .jcc .e 1915)).pc_congr (pc' := 1879) (by rw [if_neg (by fr_cond)])
+    have f0x8 := f0x7.movi 0 (by decide) (2) (by decide +kernel : prog.getD 1879 .nop = .movi 0 (2))
+    have f0x9 := f0x8.jmp 1916 (by decide +kernel : prog.getD 1880 .nop = .jmp 1916)
+    have f0x10 := f0x9.nop (Or.inr (by decide +kernel : prog.getD 1916 .nop = .vzeroupper))
+    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 0) _ GenX7.facts.ctl0 _ GenX7.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x10 [(0, (2 : Int)), (2, (1 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X9 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x10) (by omega) hb (by omega)
-    rw [len_X9] at hd
+    have hd := exit_X7 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x10) (by omega) hb (by omega)
+    rw [len_X7] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- c - 10 * (k + 1) = 2
     have hv : ((c : Int) - 10 * (k : Int)) = (12 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.sub 2 (by decide) (10) (12 : Int) (by decide +kernel : prog.getD 1869 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := f0x1.cmpi 2 (10) ((12 : Int) - 10) (by decide +kernel : prog.getD 1870 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x3 := (f0x2.jcc .ae 1866 (by decide +kernel : prog.getD 1871 .nop = .jcc .ae 1866)).pc_congr (pc' := 1872) (by rw [if_neg (by fr_cond)])
-    have f0x4 := f0x3.cmpi 2 (2) ((12 : Int) - 10) (by decide +kernel : prog.getD 1872 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x5 := (f0x4.jcc .a 1878 (by decide +kernel : prog.getD 1873 .nop = .jcc .a 1878)).pc_congr (pc' := 1874) (by rw [if_neg (by fr_cond)])
-    have f0x6 := f0x5.test 2 ((12 : Int) - 10) (by decide +kernel : prog.getD 1874 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 1912 (by decide +kernel : prog.getD 1875 .nop = .jcc .e 1912)).pc_congr (pc' := 1876) (by rw [if_neg (by fr_cond)])
-    have f0x8 := f0x7.movi 0 (by decide) (2) (by decide +kernel : prog.getD 1876 .nop = .movi 0 (2))
-    have f0x9 := f0x8.jmp 1913 (by decide +kernel : prog.getD 1877 .nop = .jmp 1913)
-    have f0x10 := f0x9.nop (Or.inr (by decide +kernel : prog.getD 1913 .nop = .vzeroupper))
+    have f0x1 := f0.sub 2 (by decide) (10) (12 : Int) (by decide +kernel : prog.getD 1872 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := f0x1.cmpi 2 (10) ((12 : Int) - 10) (by decide +kernel : prog.getD 1873 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x3 := (f0x2.jcc .ae 1869 (by decide +kernel : prog.getD 1874 .nop = .jcc .ae 1869)).pc_congr (pc' := 1875) (by rw [if_neg (by fr_cond)])
+    have f0x4 := f0x3.cmpi 2 (2) ((12 : Int) - 10) (by decide +kernel : prog.getD 1875 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x5 := (f0x4.jcc .a 1881 (by decide +kernel : prog.getD 1876 .nop = .jcc .a 1881)).pc_congr (pc' := 1877) (by rw [if_neg (by fr_cond)])
+    have f0x6 := f0x5.test 2 ((12 : Int) - 10) (by decide +kernel : prog.getD 1877 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x7 := (f0x6.jcc .e 1915 (by decide +kernel : prog.getD 1878 .nop = .jcc .e 1915)).pc_congr (pc' := 1879) (by rw [if_neg (by fr_cond)])
+    have f0x8 := f0x7.movi 0 (by decide) (2) (by decide +kernel : prog.getD 1879 .nop = .movi 0 (2))
+    have f0x9 := f0x8.jmp 1916 (by decide +kernel : prog.getD 1880 .nop = .jmp 1916)
+    have f0x10 := f0x9.nop (Or.inr (by decide +kernel : prog.getD 1916 .nop = .vzeroupper))
     have hkj : 1 ≤ k := by omega
-    have hrj := relocState_cutOf (rho 10) GenBb.facts.ctlK GenBb.facts.scK ({ GenBb.facts.scK with gd := #v[0x60#64, 0xcf482ce4912a5a94#64, 0x14#64, 0x7e80e4a89f7d1a90#64, 0x3000000000fe900#64, 0x3000000000ffff8#64, 0x4000000000002c0#64, 0x200000000000000#64, 0xa0e94b60dd0a9ec8#64, 0x3000000000fe900#64, 0x100000000000500#64, 0x200000000000280#64, 0xbf528b78d1c073c7#64, 0xca8b3b85fac6f064#64, 0x3a32c3643dccac14#64, 0xa3dcec0d91dea020#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64] })
+    have hrj := relocState_cutOf (rho 10) GenBb.facts.ctlK GenBb.facts.scK ({ GenBb.facts.scK with gd := #v[0x4#64, 0xcf482ce4912a5a94#64, 0x14#64, 0x7e80e4a89f7d1a90#64, 0x3000000000fe900#64, 0x3000000000ffff8#64, 0x4000000000002c0#64, 0x200000000000000#64, 0xa0e94b60dd0a9ec8#64, 0x3000000000fe900#64, 0x100000000000500#64, 0x200000000000280#64, 0xbf528b78d1c073c7#64, 0xca8b3b85fac6f064#64, 0x3a32c3643dccac14#64, 0xa3dcec0d91dea020#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64] })
       (by decide +kernel) (by decide +kernel) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    have hcutj : relocState (rho (off + 10 * (k - 1))) (cutOf GenBb.facts.ctlK ({ GenBb.facts.scK with gd := #v[0x60#64, 0xcf482ce4912a5a94#64, 0x14#64, 0x7e80e4a89f7d1a90#64, 0x3000000000fe900#64, 0x3000000000ffff8#64, 0x4000000000002c0#64, 0x200000000000000#64, 0xa0e94b60dd0a9ec8#64, 0x3000000000fe900#64, 0x100000000000500#64, 0x200000000000280#64, 0xbf528b78d1c073c7#64, 0xca8b3b85fac6f064#64, 0x3a32c3643dccac14#64, 0xa3dcec0d91dea020#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64] })) = cutOf GenBb.facts.ctlK T := by
+    have hcutj : relocState (rho (off + 10 * (k - 1))) (cutOf GenBb.facts.ctlK ({ GenBb.facts.scK with gd := #v[0x4#64, 0xcf482ce4912a5a94#64, 0x14#64, 0x7e80e4a89f7d1a90#64, 0x3000000000fe900#64, 0x3000000000ffff8#64, 0x4000000000002c0#64, 0x200000000000000#64, 0xa0e94b60dd0a9ec8#64, 0x3000000000fe900#64, 0x100000000000500#64, 0x200000000000280#64, 0xbf528b78d1c073c7#64, 0xca8b3b85fac6f064#64, 0x3a32c3643dccac14#64, 0xa3dcec0d91dea020#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64] })) = cutOf GenBb.facts.ctlK T := by
       rw [← hrj, relocState_add _ _ (rho_ok _) (rho_ok _), rho_add, show off + 10 * (k - 1) + 10 = off + 10 * k by omega]
       exact hcut
-    have hx := Fr.cut (rho_ok (off + 10 * (k - 1))) (rho_ok 0) _ GenX10.facts.ctl0 _ GenX10.facts.sc0
+    have hx := Fr.cut (rho_ok (off + 10 * (k - 1))) (rho_ok 0) _ GenX8.facts.ctl0 _ GenX8.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcutj) f0x10 [(0, (2 : Int)), (2, (2 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X10 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x10) (by omega) hb (by omega)
-    rw [len_X10] at hd
+    have hd := exit_X8 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x10) (by omega) hb (by omega)
+    rw [len_X8] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- c - 10 * (k + 1) = 3
     have hv : ((c : Int) - 10 * (k : Int)) = (13 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.sub 2 (by decide) (10) (13 : Int) (by decide +kernel : prog.getD 1869 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := f0x1.cmpi 2 (10) ((13 : Int) - 10) (by decide +kernel : prog.getD 1870 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x3 := (f0x2.jcc .ae 1866 (by decide +kernel : prog.getD 1871 .nop = .jcc .ae 1866)).pc_congr (pc' := 1872) (by rw [if_neg (by fr_cond)])
-    have f0x4 := f0x3.cmpi 2 (2) ((13 : Int) - 10) (by decide +kernel : prog.getD 1872 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x5 := (f0x4.jcc .a 1878 (by decide +kernel : prog.getD 1873 .nop = .jcc .a 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x6 := f0x5.test 2 ((13 : Int) - 10) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x8 := f0x7.cmpi 2 (4) ((13 : Int) - 10) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x9 := (f0x8.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1882) (by rw [if_neg (by fr_cond)])
-    have f0x10 := f0x9.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1882 .nop = .movi 0 (1))
-    have f0x11 := f0x10.jmp 1913 (by decide +kernel : prog.getD 1883 .nop = .jmp 1913)
-    have f0x12 := f0x11.nop (Or.inr (by decide +kernel : prog.getD 1913 .nop = .vzeroupper))
-    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 10) _ GenX7.facts.ctl0 _ GenX7.facts.sc0
+    have f0x1 := f0.sub 2 (by decide) (10) (13 : Int) (by decide +kernel : prog.getD 1872 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := f0x1.cmpi 2 (10) ((13 : Int) - 10) (by decide +kernel : prog.getD 1873 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x3 := (f0x2.jcc .ae 1869 (by decide +kernel : prog.getD 1874 .nop = .jcc .ae 1869)).pc_congr (pc' := 1875) (by rw [if_neg (by fr_cond)])
+    have f0x4 := f0x3.cmpi 2 (2) ((13 : Int) - 10) (by decide +kernel : prog.getD 1875 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x5 := (f0x4.jcc .a 1881 (by decide +kernel : prog.getD 1876 .nop = .jcc .a 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x6 := f0x5.test 2 ((13 : Int) - 10) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x7 := (f0x6.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x8 := f0x7.cmpi 2 (4) ((13 : Int) - 10) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x9 := (f0x8.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1885) (by rw [if_neg (by fr_cond)])
+    have f0x10 := f0x9.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1885 .nop = .movi 0 (1))
+    have f0x11 := f0x10.jmp 1916 (by decide +kernel : prog.getD 1886 .nop = .jmp 1916)
+    have f0x12 := f0x11.nop (Or.inr (by decide +kernel : prog.getD 1916 .nop = .vzeroupper))
+    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 10) _ GenX5.facts.ctl0 _ GenX5.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x12 [(0, (1 : Int)), (2, (3 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X7 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x12) (by omega) hb (by omega)
-    rw [len_X7] at hd
+    have hd := exit_X5 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x12) (by omega) hb (by omega)
+    rw [len_X5] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- c - 10 * (k + 1) = 4
     have hv : ((c : Int) - 10 * (k : Int)) = (14 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.sub 2 (by decide) (10) (14 : Int) (by decide +kernel : prog.getD 1869 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := f0x1.cmpi 2 (10) ((14 : Int) - 10) (by decide +kernel : prog.getD 1870 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x3 := (f0x2.jcc .ae 1866 (by decide +kernel : prog.getD 1871 .nop = .jcc .ae 1866)).pc_congr (pc' := 1872) (by rw [if_neg (by fr_cond)])
-    have f0x4 := f0x3.cmpi 2 (2) ((14 : Int) - 10) (by decide +kernel : prog.getD 1872 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x5 := (f0x4.jcc .a 1878 (by decide +kernel : prog.getD 1873 .nop = .jcc .a 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x6 := f0x5.test 2 ((14 : Int) - 10) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x8 := f0x7.cmpi 2 (4) ((14 : Int) - 10) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x9 := (f0x8.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1882) (by rw [if_neg (by fr_cond)])
-    have f0x10 := f0x9.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1882 .nop = .movi 0 (1))
-    have f0x11 := f0x10.jmp 1913 (by decide +kernel : prog.getD 1883 .nop = .jmp 1913)
-    have f0x12 := f0x11.nop (Or.inr (by decide +kernel : prog.getD 1913 .nop = .vzeroupper))
-    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 10) _ GenX8.facts.ctl0 _ GenX8.facts.sc0
+    have f0x1 := f0.sub 2 (by decide) (10) (14 : Int) (by decide +kernel : prog.getD 1872 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := f0x1.cmpi 2 (10) ((14 : Int) - 10) (by decide +kernel : prog.getD 1873 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x3 := (f0x2.jcc .ae 1869 (by decide +kernel : prog.getD 1874 .nop = .jcc .ae 1869)).pc_congr (pc' := 1875) (by rw [if_neg (by fr_cond)])
+    have f0x4 := f0x3.cmpi 2 (2) ((14 : Int) - 10) (by decide +kernel : prog.getD 1875 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x5 := (f0x4.jcc .a 1881 (by decide +kernel : prog.getD 1876 .nop = .jcc .a 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x6 := f0x5.test 2 ((14 : Int) - 10) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x7 := (f0x6.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x8 := f0x7.cmpi 2 (4) ((14 : Int) - 10) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x9 := (f0x8.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1885) (by rw [if_neg (by fr_cond)])
+    have f0x10 := f0x9.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1885 .nop = .movi 0 (1))
+    have f0x11 := f0x10.jmp 1916 (by decide +kernel : prog.getD 1886 .nop = .jmp 1916)
+    have f0x12 := f0x11.nop (Or.inr (by decide +kernel : prog.getD 1916 .nop = .vzeroupper))
+    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 10) _ GenX6.facts.ctl0 _ GenX6.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x12 [(0, (1 : Int)), (2, (4 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X8 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x12) (by omega) hb (by omega)
-    rw [len_X8] at hd
+    have hd := exit_X6 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x12) (by omega) hb (by omega)
+    rw [len_X6] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- c - 10 * (k + 1) = 5
     have hv : ((c : Int) - 10 * (k : Int)) = (15 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.sub 2 (by decide) (10) (15 : Int) (by decide +kernel : prog.getD 1869 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := f0x1.cmpi 2 (10) ((15 : Int) - 10) (by decide +kernel : prog.getD 1870 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x3 := (f0x2.jcc .ae 1866 (by decide +kernel : prog.getD 1871 .nop = .jcc .ae 1866)).pc_congr (pc' := 1872) (by rw [if_neg (by fr_cond)])
-    have f0x4 := f0x3.cmpi 2 (2) ((15 : Int) - 10) (by decide +kernel : prog.getD 1872 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x5 := (f0x4.jcc .a 1878 (by decide +kernel : prog.getD 1873 .nop = .jcc .a 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x6 := f0x5.test 2 ((15 : Int) - 10) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x8 := f0x7.cmpi 2 (4) ((15 : Int) - 10) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x9 := (f0x8.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1884) (by rw [if_pos (by fr_cond)])
-    have f0x10 := f0x9.cmprm 2 896 ((15 : Int) - 10) (by decide +kernel : prog.getD 1884 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x11 := (f0x10.jcc .a 1888 (by decide +kernel : prog.getD 1885 .nop = .jcc .a 1888)).pc_congr (pc' := 1888) (by rw [if_pos (by fr_cond)])
-    have f0x12 := f0x11.mov 0 2 (by decide) ((15 : Int) - 10) (by decide +kernel : prog.getD 1888 .nop = .mov 0 2) (by simp [setVal])
-    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 0) _ GenX0.facts.ctl0 _ GenX0.facts.sc0
-      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x12 [(0, (5 : Int)), (2, (5 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
+    have f0x1 := f0.sub 2 (by decide) (10) (15 : Int) (by decide +kernel : prog.getD 1872 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := f0x1.cmpi 2 (10) ((15 : Int) - 10) (by decide +kernel : prog.getD 1873 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x3 := (f0x2.jcc .ae 1869 (by decide +kernel : prog.getD 1874 .nop = .jcc .ae 1869)).pc_congr (pc' := 1875) (by rw [if_neg (by fr_cond)])
+    have f0x4 := f0x3.cmpi 2 (2) ((15 : Int) - 10) (by decide +kernel : prog.getD 1875 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x5 := (f0x4.jcc .a 1881 (by decide +kernel : prog.getD 1876 .nop = .jcc .a 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x6 := f0x5.test 2 ((15 : Int) - 10) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x7 := (f0x6.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x8 := f0x7.cmpi 2 (4) ((15 : Int) - 10) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x9 := (f0x8.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1887) (by rw [if_pos (by fr_cond)])
+    have f0x10 := f0x9.cmpi 2 (5) ((15 : Int) - 10) (by decide +kernel : prog.getD 1887 .nop = .cmpi 2 (5)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x11 := (f0x10.jcc .a 1891 (by decide +kernel : prog.getD 1888 .nop = .jcc .a 1891)).pc_congr (pc' := 1889) (by rw [if_neg (by fr_cond)])
+    have f0x12 := f0x11.movi 0 (by decide) (3) (by decide +kernel : prog.getD 1889 .nop = .movi 0 (3))
+    have f0x13 := f0x12.jmp 1916 (by decide +kernel : prog.getD 1890 .nop = .jmp 1916)
+    have f0x14 := f0x13.nop (Or.inr (by decide +kernel : prog.getD 1916 .nop = .vzeroupper))
+    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 0) _ GenX9.facts.ctl0 _ GenX9.facts.sc0
+      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x14 [(0, (3 : Int)), (2, (5 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
+      (by fr_eq) (by fr_eq) (by decide +kernel)
+    rw [rho_add] at hx
+    have hd := exit_X9 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x14) (by omega) hb (by omega)
+    rw [len_X9] at hd
+    exact (Done.run rfl hd).mono (by unfold XM LI; omega)
+  · -- c - 10 * (k + 1) = 6
+    have hv : ((c : Int) - 10 * (k : Int)) = (16 : Int) := by omega
+    rw [hv] at f0
+    have f0x1 := f0.sub 2 (by decide) (10) (16 : Int) (by decide +kernel : prog.getD 1872 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := f0x1.cmpi 2 (10) ((16 : Int) - 10) (by decide +kernel : prog.getD 1873 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x3 := (f0x2.jcc .ae 1869 (by decide +kernel : prog.getD 1874 .nop = .jcc .ae 1869)).pc_congr (pc' := 1875) (by rw [if_neg (by fr_cond)])
+    have f0x4 := f0x3.cmpi 2 (2) ((16 : Int) - 10) (by decide +kernel : prog.getD 1875 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x5 := (f0x4.jcc .a 1881 (by decide +kernel : prog.getD 1876 .nop = .jcc .a 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x6 := f0x5.test 2 ((16 : Int) - 10) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x7 := (f0x6.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x8 := f0x7.cmpi 2 (4) ((16 : Int) - 10) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x9 := (f0x8.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1887) (by rw [if_pos (by fr_cond)])
+    have f0x10 := f0x9.cmpi 2 (5) ((16 : Int) - 10) (by decide +kernel : prog.getD 1887 .nop = .cmpi 2 (5)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x11 := (f0x10.jcc .a 1891 (by decide +kernel : prog.getD 1888 .nop = .jcc .a 1891)).pc_congr (pc' := 1891) (by rw [if_pos (by fr_cond)])
+    have f0x12 := f0x11.mov 0 2 (by decide) ((16 : Int) - 10) (by decide +kernel : prog.getD 1891 .nop = .mov 0 2) (by simp [setVal])
+    have hkj : 1 ≤ k := by omega
+    have hrj := relocState_cutOf (rho 10) GenBb.facts.ctlK GenBb.facts.scK ({ GenBb.facts.scK with gd := #v[0x4#64, 0xcf482ce4912a5a94#64, 0x14#64, 0x7e80e4a89f7d1a90#64, 0x3000000000fe900#64, 0x3000000000ffff8#64, 0x4000000000002c0#64, 0x200000000000000#64, 0xa0e94b60dd0a9ec8#64, 0x3000000000fe900#64, 0x100000000000500#64, 0x200000000000280#64, 0xbf528b78d1c073c7#64, 0xca8b3b85fac6f064#64, 0x3a32c3643dccac14#64, 0xa3dcec0d91dea020#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64] })
+      (by decide +kernel) (by decide +kernel) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+    have hcutj : relocState (rho (off + 10 * (k - 1))) (cutOf GenBb.facts.ctlK ({ GenBb.facts.scK with gd := #v[0x4#64, 0xcf482ce4912a5a94#64, 0x14#64, 0x7e80e4a89f7d1a90#64, 0x3000000000fe900#64, 0x3000000000ffff8#64, 0x4000000000002c0#64, 0x200000000000000#64, 0xa0e94b60dd0a9ec8#64, 0x3000000000fe900#64, 0x100000000000500#64, 0x200000000000280#64, 0xbf528b78d1c073c7#64, 0xca8b3b85fac6f064#64, 0x3a32c3643dccac14#64, 0xa3dcec0d91dea020#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64] })) = cutOf GenBb.facts.ctlK T := by
+      rw [← hrj, relocState_add _ _ (rho_ok _) (rho_ok _), rho_add, show off + 10 * (k - 1) + 10 = off + 10 * k by omega]
+      exact hcut
+    have hx := Fr.cut (rho_ok (off + 10 * (k - 1))) (rho_ok 0) _ GenX0.facts.ctl0 _ GenX0.facts.sc0
+      (PreCut.of_cut _ (rho_ok _) _ _ _ hcutj) f0x12 [(0, (6 : Int)), (2, (6 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
     have hd := exit_X0 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x12) (by omega) hb (by omega)
     rw [len_X0] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
-  · -- c - 10 * (k + 1) = 6
-    have hv : ((c : Int) - 10 * (k : Int)) = (16 : Int) := by omega
+  · -- c - 10 * (k + 1) = 7
+    have hv : ((c : Int) - 10 * (k : Int)) = (17 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.sub 2 (by decide) (10) (16 : Int) (by decide +kernel : prog.getD 1869 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := f0x1.cmpi 2 (10) ((16 : Int) - 10) (by decide +kernel : prog.getD 1870 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x3 := (f0x2.jcc .ae 1866 (by decide +kernel : prog.getD 1871 .nop = .jcc .ae 1866)).pc_congr (pc' := 1872) (by rw [if_neg (by fr_cond)])
-    have f0x4 := f0x3.cmpi 2 (2) ((16 : Int) - 10) (by decide +kernel : prog.getD 1872 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x5 := (f0x4.jcc .a 1878 (by decide +kernel : prog.getD 1873 .nop = .jcc .a 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x6 := f0x5.test 2 ((16 : Int) - 10) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x8 := f0x7.cmpi 2 (4) ((16 : Int) - 10) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x9 := (f0x8.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1884) (by rw [if_pos (by fr_cond)])
-    have f0x10 := f0x9.cmprm 2 896 ((16 : Int) - 10) (by decide +kernel : prog.getD 1884 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x11 := (f0x10.jcc .a 1888 (by decide +kernel : prog.getD 1885 .nop = .jcc .a 1888)).pc_congr (pc' := 1888) (by rw [if_pos (by fr_cond)])
-    have f0x12 := f0x11.mov 0 2 (by decide) ((16 : Int) - 10) (by decide +kernel : prog.getD 1888 .nop = .mov 0 2) (by simp [setVal])
-    have hkj : 1 ≤ k := by omega
-    have hrj := relocState_cutOf (rho 10) GenBb.facts.ctlK GenBb.facts.scK ({ GenBb.facts.scK with gd := #v[0x60#64, 0xcf482ce4912a5a94#64, 0x14#64, 0x7e80e4a89f7d1a90#64, 0x3000000000fe900#64, 0x3000000000ffff8#64, 0x4000000000002c0#64, 0x200000000000000#64, 0xa0e94b60dd0a9ec8#64, 0x3000000000fe900#64, 0x100000000000500#64, 0x200000000000280#64, 0xbf528b78d1c073c7#64, 0xca8b3b85fac6f064#64, 0x3a32c3643dccac14#64, 0xa3dcec0d91dea020#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64] })
-      (by decide +kernel) (by decide +kernel) ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-    have hcutj : relocState (rho (off + 10 * (k - 1))) (cutOf GenBb.facts.ctlK ({ GenBb.facts.scK with gd := #v[0x60#64, 0xcf482ce4912a5a94#64, 0x14#64, 0x7e80e4a89f7d1a90#64, 0x3000000000fe900#64, 0x3000000000ffff8#64, 0x4000000000002c0#64, 0x200000000000000#64, 0xa0e94b60dd0a9ec8#64, 0x3000000000fe900#64, 0x100000000000500#64, 0x200000000000280#64, 0xbf528b78d1c073c7#64, 0xca8b3b85fac6f064#64, 0x3a32c3643dccac14#64, 0xa3dcec0d91dea020#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64, 0x0#64] })) = cutOf GenBb.facts.ctlK T := by
-      rw [← hrj, relocState_add _ _ (rho_ok _) (rho_ok _), rho_add, show off + 10 * (k - 1) + 10 = off + 10 * k by omega]
-      exact hcut
-    have hx := Fr.cut (rho_ok (off + 10 * (k - 1))) (rho_ok 0) _ GenX1.facts.ctl0 _ GenX1.facts.sc0
-      (PreCut.of_cut _ (rho_ok _) _ _ _ hcutj) f0x12 [(0, (6 : Int)), (2, (6 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
+    have f0x1 := f0.sub 2 (by decide) (10) (17 : Int) (by decide +kernel : prog.getD 1872 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := f0x1.cmpi 2 (10) ((17 : Int) - 10) (by decide +kernel : prog.getD 1873 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x3 := (f0x2.jcc .ae 1869 (by decide +kernel : prog.getD 1874 .nop = .jcc .ae 1869)).pc_congr (pc' := 1875) (by rw [if_neg (by fr_cond)])
+    have f0x4 := f0x3.cmpi 2 (2) ((17 : Int) - 10) (by decide +kernel : prog.getD 1875 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x5 := (f0x4.jcc .a 1881 (by decide +kernel : prog.getD 1876 .nop = .jcc .a 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x6 := f0x5.test 2 ((17 : Int) - 10) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x7 := (f0x6.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x8 := f0x7.cmpi 2 (4) ((17 : Int) - 10) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x9 := (f0x8.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1887) (by rw [if_pos (by fr_cond)])
+    have f0x10 := f0x9.cmpi 2 (5) ((17 : Int) - 10) (by decide +kernel : prog.getD 1887 .nop = .cmpi 2 (5)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x11 := (f0x10.jcc .a 1891 (by decide +kernel : prog.getD 1888 .nop = .jcc .a 1891)).pc_congr (pc' := 1891) (by rw [if_pos (by fr_cond)])
+    have f0x12 := f0x11.mov 0 2 (by decide) ((17 : Int) - 10) (by decide +kernel : prog.getD 1891 .nop = .mov 0 2) (by simp [setVal])
+    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 10) _ GenX1.facts.ctl0 _ GenX1.facts.sc0
+      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x12 [(0, (7 : Int)), (2, (7 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
     have hd := exit_X1 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x12) (by omega) hb (by omega)
     rw [len_X1] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
-  · -- c - 10 * (k + 1) = 7
-    have hv : ((c : Int) - 10 * (k : Int)) = (17 : Int) := by omega
+  · -- c - 10 * (k + 1) = 8
+    have hv : ((c : Int) - 10 * (k : Int)) = (18 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.sub 2 (by decide) (10) (17 : Int) (by decide +kernel : prog.getD 1869 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := f0x1.cmpi 2 (10) ((17 : Int) - 10) (by decide +kernel : prog.getD 1870 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x3 := (f0x2.jcc .ae 1866 (by decide +kernel : prog.getD 1871 .nop = .jcc .ae 1866)).pc_congr (pc' := 1872) (by rw [if_neg (by fr_cond)])
-    have f0x4 := f0x3.cmpi 2 (2) ((17 : Int) - 10) (by decide +kernel : prog.getD 1872 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x5 := (f0x4.jcc .a 1878 (by decide +kernel : prog.getD 1873 .nop = .jcc .a 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x6 := f0x5.test 2 ((17 : Int) - 10) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x8 := f0x7.cmpi 2 (4) ((17 : Int) - 10) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x9 := (f0x8.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1884) (by rw [if_pos (by fr_cond)])
-    have f0x10 := f0x9.cmprm 2 896 ((17 : Int) - 10) (by decide +kernel : prog.getD 1884 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x11 := (f0x10.jcc .a 1888 (by decide +kernel : prog.getD 1885 .nop = .jcc .a 1888)).pc_congr (pc' := 1888) (by rw [if_pos (by fr_cond)])
-    have f0x12 := f0x11.mov 0 2 (by decide) ((17 : Int) - 10) (by decide +kernel : prog.getD 1888 .nop = .mov 0 2) (by simp [setVal])
-    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 10) _ GenX2.facts.ctl0 _ GenX2.facts.sc0
-      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x12 [(0, (7 : Int)), (2, (7 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
+    have f0x1 := f0.sub 2 (by decide) (10) (18 : Int) (by decide +kernel : prog.getD 1872 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := f0x1.cmpi 2 (10) ((18 : Int) - 10) (by decide +kernel : prog.getD 1873 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x3 := (f0x2.jcc .ae 1869 (by decide +kernel : prog.getD 1874 .nop = .jcc .ae 1869)).pc_congr (pc' := 1875) (by rw [if_neg (by fr_cond)])
+    have f0x4 := f0x3.cmpi 2 (2) ((18 : Int) - 10) (by decide +kernel : prog.getD 1875 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x5 := (f0x4.jcc .a 1881 (by decide +kernel : prog.getD 1876 .nop = .jcc .a 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x6 := f0x5.test 2 ((18 : Int) - 10) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x7 := (f0x6.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x8 := f0x7.cmpi 2 (4) ((18 : Int) - 10) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x9 := (f0x8.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1887) (by rw [if_pos (by fr_cond)])
+    have f0x10 := f0x9.cmpi 2 (5) ((18 : Int) - 10) (by decide +kernel : prog.getD 1887 .nop = .cmpi 2 (5)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x11 := (f0x10.jcc .a 1891 (by decide +kernel : prog.getD 1888 .nop = .jcc .a 1891)).pc_congr (pc' := 1891) (by rw [if_pos (by fr_cond)])
+    have f0x12 := f0x11.mov 0 2 (by decide) ((18 : Int) - 10) (by decide +kernel : prog.getD 1891 .nop = .mov 0 2) (by simp [setVal])
+    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 0) _ GenX2.facts.ctl0 _ GenX2.facts.sc0
+      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x12 [(0, (8 : Int)), (2, (8 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
     have hd := exit_X2 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x12) (by omega) hb (by omega)
     rw [len_X2] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
-  · -- c - 10 * (k + 1) = 8
-    have hv : ((c : Int) - 10 * (k : Int)) = (18 : Int) := by omega
+  · -- c - 10 * (k + 1) = 9
+    have hv : ((c : Int) - 10 * (k : Int)) = (19 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.sub 2 (by decide) (10) (18 : Int) (by decide +kernel : prog.getD 1869 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := f0x1.cmpi 2 (10) ((18 : Int) - 10) (by decide +kernel : prog.getD 1870 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x3 := (f0x2.jcc .ae 1866 (by decide +kernel : prog.getD 1871 .nop = .jcc .ae 1866)).pc_congr (pc' := 1872) (by rw [if_neg (by fr_cond)])
-    have f0x4 := f0x3.cmpi 2 (2) ((18 : Int) - 10) (by decide +kernel : prog.getD 1872 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x5 := (f0x4.jcc .a 1878 (by decide +kernel : prog.getD 1873 .nop = .jcc .a 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x6 := f0x5.test 2 ((18 : Int) - 10) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x8 := f0x7.cmpi 2 (4) ((18 : Int) - 10) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x9 := (f0x8.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1884) (by rw [if_pos (by fr_cond)])
-    have f0x10 := f0x9.cmprm 2 896 ((18 : Int) - 10) (by decide +kernel : prog.getD 1884 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x11 := (f0x10.jcc .a 1888 (by decide +kernel : prog.getD 1885 .nop = .jcc .a 1888)).pc_congr (pc' := 1888) (by rw [if_pos (by fr_cond)])
-    have f0x12 := f0x11.mov 0 2 (by decide) ((18 : Int) - 10) (by decide +kernel : prog.getD 1888 .nop = .mov 0 2) (by simp [setVal])
-    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 0) _ GenX3.facts.ctl0 _ GenX3.facts.sc0
-      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x12 [(0, (8 : Int)), (2, (8 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
+    have f0x1 := f0.sub 2 (by decide) (10) (19 : Int) (by decide +kernel : prog.getD 1872 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := f0x1.cmpi 2 (10) ((19 : Int) - 10) (by decide +kernel : prog.getD 1873 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x3 := (f0x2.jcc .ae 1869 (by decide +kernel : prog.getD 1874 .nop = .jcc .ae 1869)).pc_congr (pc' := 1875) (by rw [if_neg (by fr_cond)])
+    have f0x4 := f0x3.cmpi 2 (2) ((19 : Int) - 10) (by decide +kernel : prog.getD 1875 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x5 := (f0x4.jcc .a 1881 (by decide +kernel : prog.getD 1876 .nop = .jcc .a 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x6 := f0x5.test 2 ((19 : Int) - 10) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x7 := (f0x6.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x8 := f0x7.cmpi 2 (4) ((19 : Int) - 10) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x9 := (f0x8.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1887) (by rw [if_pos (by fr_cond)])
+    have f0x10 := f0x9.cmpi 2 (5) ((19 : Int) - 10) (by decide +kernel : prog.getD 1887 .nop = .cmpi 2 (5)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x11 := (f0x10.jcc .a 1891 (by decide +kernel : prog.getD 1888 .nop = .jcc .a 1891)).pc_congr (pc' := 1891) (by rw [if_pos (by fr_cond)])
+    have f0x12 := f0x11.mov 0 2 (by decide) ((19 : Int) - 10) (by decide +kernel : prog.getD 1891 .nop = .mov 0 2) (by simp [setVal])
+    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 10) _ GenX3.facts.ctl0 _ GenX3.facts.sc0
+      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x12 [(0, (9 : Int)), (2, (9 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
     have hd := exit_X3 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x12) (by omega) hb (by omega)
     rw [len_X3] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
-  · -- c - 10 * (k + 1) = 9
-    have hv : ((c : Int) - 10 * (k : Int)) = (19 : Int) := by omega
-    rw [hv] at f0
-    have f0x1 := f0.sub 2 (by decide) (10) (19 : Int) (by decide +kernel : prog.getD 1869 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := f0x1.cmpi 2 (10) ((19 : Int) - 10) (by decide +kernel : prog.getD 1870 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x3 := (f0x2.jcc .ae 1866 (by decide +kernel : prog.getD 1871 .nop = .jcc .ae 1866)).pc_congr (pc' := 1872) (by rw [if_neg (by fr_cond)])
-    have f0x4 := f0x3.cmpi 2 (2) ((19 : Int) - 10) (by decide +kernel : prog.getD 1872 .nop = .cmpi 2 (2)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x5 := (f0x4.jcc .a 1878 (by decide +kernel : prog.getD 1873 .nop = .jcc .a 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x6 := f0x5.test 2 ((19 : Int) - 10) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x7 := (f0x6.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x8 := f0x7.cmpi 2 (4) ((19 : Int) - 10) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x9 := (f0x8.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1884) (by rw [if_pos (by fr_cond)])
-    have f0x10 := f0x9.cmprm 2 896 ((19 : Int) - 10) (by decide +kernel : prog.getD 1884 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x11 := (f0x10.jcc .a 1888 (by decide +kernel : prog.getD 1885 .nop = .jcc .a 1888)).pc_congr (pc' := 1888) (by rw [if_pos (by fr_cond)])
-    have f0x12 := f0x11.mov 0 2 (by decide) ((19 : Int) - 10) (by decide +kernel : prog.getD 1888 .nop = .mov 0 2) (by simp [setVal])
-    have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 10) _ GenX4.facts.ctl0 _ GenX4.facts.sc0
-      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x12 [(0, (9 : Int)), (2, (9 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
-      (by fr_eq) (by fr_eq) (by decide +kernel)
-    rw [rho_add] at hx
-    have hd := exit_X4 off c input S0 _ (10 * (k + 1)) _ hx (hI.fr f0x12) (by omega) hb (by omega)
-    rw [len_X4] at hd
-    exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- 10 ≤ c - 10 * (k + 1)
-    have f0x1 := f0.sub 2 (by decide) (10) ((c : Int) - 10 * (k : Int)) (by decide +kernel : prog.getD 1869 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := f0x1.cmpi 2 (10) (((c : Int) - 10 * (k : Int)) - 10) (by decide +kernel : prog.getD 1870 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x3 := (f0x2.jcc .ae 1866 (by decide +kernel : prog.getD 1871 .nop = .jcc .ae 1866)).pc_congr (pc' := 1866) (by rw [if_pos (by fr_cond)])
+    have f0x1 := f0.sub 2 (by decide) (10) ((c : Int) - 10 * (k : Int)) (by decide +kernel : prog.getD 1872 .nop = .sub 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := f0x1.cmpi 2 (10) (((c : Int) - 10 * (k : Int)) - 10) (by decide +kernel : prog.getD 1873 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x3 := (f0x2.jcc .ae 1869 (by decide +kernel : prog.getD 1874 .nop = .jcc .ae 1869)).pc_congr (pc' := 1869) (by rw [if_pos (by fr_cond)])
     by_cases hz : (((c : Int) - 10 * (k : Int)) - 10) = 10
     · have hx := Fr.cut (rho_ok (off + 10 * k)) (rho_ok 10) _ GenBat.facts.ctl0 _ GenBat.facts.sc0
         (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x3 [] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
@@ -2116,7 +1929,7 @@ set_option maxHeartbeats 40000000 in
 /-- **After the prologue** (`Pff`): the loop guard, then the loop or an exit. -/
 theorem afterP_Pff (off c : Nat) (input : Int → BitVec 64) (S0 T : State (BitVec 64)) (hb : 64 * (off + c) ≤ 2 ^ 54)
     (hcut : relocState (rho off) (cutOf GenPff.facts.ctlK GenPff.facts.scK) = cutOf GenPff.facts.ctlK T)
-    (hI : Inv off c input S0 T 0) (hrdx : T.getGD 2 = BitVec.ofInt 64 (c : Int)) (hlow : 2 ≤ c) (hreach : c ≠ 5 ∧ c ≠ 6 ∧ c ≠ 8 ∧ c ≠ 12 ∧ c ≠ 16) :
+    (hI : Inv off c input S0 T 0) (hrdx : T.getGD 2 = BitVec.ofInt 64 (c : Int)) (hlow : 3 ≤ c) (hreach : c ≠ 5 ∧ c ≠ 6 ∧ c ≠ 8 ∧ c ≠ 12 ∧ c ≠ 16) :
     DoneK off c input S0 T (40 + LI * c + XM) := by
   have hc55 : (c : Int) < 36028797018963968 := by
     have : (2 : Nat) ^ 54 = 18014398509481984 := rfl
@@ -2125,65 +1938,46 @@ theorem afterP_Pff (off c : Nat) (input : Int → BitVec 64) (S0 T : State (BitV
     Fr.start T _ ((cut_fields _ _ _ _ hcut).1.trans (by decide +kernel))
       (by intro p hp; simp only [List.mem_cons, List.mem_nil_iff, or_false] at hp; subst hp; exact hrdx)
       hI.ok.1 hI.ok.2.1 hI.ok.2.2
-  have f0 := f0.pc_congr (pc' := 1864) ((cut_fields _ _ _ _ hcut).2.2.2.2.2.2.2.1.trans (by decide +kernel))
-  have hcs : c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ 10 ≤ c := by omega
-  rcases hcs with hy | hy | hy | hy | hy | hy | hy | hy | hy
-  · -- c = 2
-    have hv : (c : Int) = (2 : Int) := by omega
-    rw [hv] at f0
-    have f0x1 := f0.cmpi 2 (10) (2 : Int) (by decide +kernel : prog.getD 1864 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := (f0x1.jcc .b 1878 (by decide +kernel : prog.getD 1865 .nop = .jcc .b 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x3 := f0x2.test 2 (2 : Int) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x4 := (f0x3.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x5 := f0x4.cmpi 2 (4) (2 : Int) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x6 := (f0x5.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1882) (by rw [if_neg (by fr_cond)])
-    have f0x7 := f0x6.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1882 .nop = .movi 0 (1))
-    have f0x8 := f0x7.jmp 1913 (by decide +kernel : prog.getD 1883 .nop = .jmp 1913)
-    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 1913 .nop = .vzeroupper))
-    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX6.facts.ctl0 _ GenX6.facts.sc0
-      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x9 [(0, (1 : Int)), (2, (2 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
-      (by fr_eq) (by fr_eq) (by decide +kernel)
-    rw [rho_add] at hx
-    have hd := exit_X6 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
-    rw [len_X6] at hd
-    exact (Done.run rfl hd).mono (by unfold XM LI; omega)
+  have f0 := f0.pc_congr (pc' := 1867) ((cut_fields _ _ _ _ hcut).2.2.2.2.2.2.2.1.trans (by decide +kernel))
+  have hcs : c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ 10 ≤ c := by omega
+  rcases hcs with hy | hy | hy | hy | hy | hy | hy | hy
   · -- c = 3
     have hv : (c : Int) = (3 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.cmpi 2 (10) (3 : Int) (by decide +kernel : prog.getD 1864 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := (f0x1.jcc .b 1878 (by decide +kernel : prog.getD 1865 .nop = .jcc .b 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x3 := f0x2.test 2 (3 : Int) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x4 := (f0x3.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x5 := f0x4.cmpi 2 (4) (3 : Int) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x6 := (f0x5.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1882) (by rw [if_neg (by fr_cond)])
-    have f0x7 := f0x6.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1882 .nop = .movi 0 (1))
-    have f0x8 := f0x7.jmp 1913 (by decide +kernel : prog.getD 1883 .nop = .jmp 1913)
-    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 1913 .nop = .vzeroupper))
-    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX7.facts.ctl0 _ GenX7.facts.sc0
+    have f0x1 := f0.cmpi 2 (10) (3 : Int) (by decide +kernel : prog.getD 1867 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := (f0x1.jcc .b 1881 (by decide +kernel : prog.getD 1868 .nop = .jcc .b 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x3 := f0x2.test 2 (3 : Int) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x4 := (f0x3.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x5 := f0x4.cmpi 2 (4) (3 : Int) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x6 := (f0x5.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1885) (by rw [if_neg (by fr_cond)])
+    have f0x7 := f0x6.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1885 .nop = .movi 0 (1))
+    have f0x8 := f0x7.jmp 1916 (by decide +kernel : prog.getD 1886 .nop = .jmp 1916)
+    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 1916 .nop = .vzeroupper))
+    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX5.facts.ctl0 _ GenX5.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x9 [(0, (1 : Int)), (2, (3 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X7 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
-    rw [len_X7] at hd
+    have hd := exit_X5 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
+    rw [len_X5] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- c = 4
     have hv : (c : Int) = (4 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.cmpi 2 (10) (4 : Int) (by decide +kernel : prog.getD 1864 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := (f0x1.jcc .b 1878 (by decide +kernel : prog.getD 1865 .nop = .jcc .b 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x3 := f0x2.test 2 (4 : Int) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x4 := (f0x3.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x5 := f0x4.cmpi 2 (4) (4 : Int) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x6 := (f0x5.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1882) (by rw [if_neg (by fr_cond)])
-    have f0x7 := f0x6.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1882 .nop = .movi 0 (1))
-    have f0x8 := f0x7.jmp 1913 (by decide +kernel : prog.getD 1883 .nop = .jmp 1913)
-    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 1913 .nop = .vzeroupper))
-    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX8.facts.ctl0 _ GenX8.facts.sc0
+    have f0x1 := f0.cmpi 2 (10) (4 : Int) (by decide +kernel : prog.getD 1867 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := (f0x1.jcc .b 1881 (by decide +kernel : prog.getD 1868 .nop = .jcc .b 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x3 := f0x2.test 2 (4 : Int) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x4 := (f0x3.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x5 := f0x4.cmpi 2 (4) (4 : Int) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x6 := (f0x5.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1885) (by rw [if_neg (by fr_cond)])
+    have f0x7 := f0x6.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1885 .nop = .movi 0 (1))
+    have f0x8 := f0x7.jmp 1916 (by decide +kernel : prog.getD 1886 .nop = .jmp 1916)
+    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 1916 .nop = .vzeroupper))
+    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX6.facts.ctl0 _ GenX6.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x9 [(0, (1 : Int)), (2, (4 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X8 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
-    rw [len_X8] at hd
+    have hd := exit_X6 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
+    rw [len_X6] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- c = 5
     exfalso; omega
@@ -2192,46 +1986,46 @@ theorem afterP_Pff (off c : Nat) (input : Int → BitVec 64) (S0 T : State (BitV
   · -- c = 7
     have hv : (c : Int) = (7 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.cmpi 2 (10) (7 : Int) (by decide +kernel : prog.getD 1864 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := (f0x1.jcc .b 1878 (by decide +kernel : prog.getD 1865 .nop = .jcc .b 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x3 := f0x2.test 2 (7 : Int) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x4 := (f0x3.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x5 := f0x4.cmpi 2 (4) (7 : Int) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x6 := (f0x5.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1884) (by rw [if_pos (by fr_cond)])
-    have f0x7 := f0x6.cmprm 2 896 (7 : Int) (by decide +kernel : prog.getD 1884 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x8 := (f0x7.jcc .a 1888 (by decide +kernel : prog.getD 1885 .nop = .jcc .a 1888)).pc_congr (pc' := 1888) (by rw [if_pos (by fr_cond)])
-    have f0x9 := f0x8.mov 0 2 (by decide) (7 : Int) (by decide +kernel : prog.getD 1888 .nop = .mov 0 2) (by simp [setVal])
-    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX2.facts.ctl0 _ GenX2.facts.sc0
+    have f0x1 := f0.cmpi 2 (10) (7 : Int) (by decide +kernel : prog.getD 1867 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := (f0x1.jcc .b 1881 (by decide +kernel : prog.getD 1868 .nop = .jcc .b 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x3 := f0x2.test 2 (7 : Int) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x4 := (f0x3.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x5 := f0x4.cmpi 2 (4) (7 : Int) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x6 := (f0x5.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1887) (by rw [if_pos (by fr_cond)])
+    have f0x7 := f0x6.cmpi 2 (5) (7 : Int) (by decide +kernel : prog.getD 1887 .nop = .cmpi 2 (5)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x8 := (f0x7.jcc .a 1891 (by decide +kernel : prog.getD 1888 .nop = .jcc .a 1891)).pc_congr (pc' := 1891) (by rw [if_pos (by fr_cond)])
+    have f0x9 := f0x8.mov 0 2 (by decide) (7 : Int) (by decide +kernel : prog.getD 1891 .nop = .mov 0 2) (by simp [setVal])
+    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX1.facts.ctl0 _ GenX1.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x9 [(0, (7 : Int)), (2, (7 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X2 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
-    rw [len_X2] at hd
+    have hd := exit_X1 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
+    rw [len_X1] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- c = 8
     exfalso; omega
   · -- c = 9
     have hv : (c : Int) = (9 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.cmpi 2 (10) (9 : Int) (by decide +kernel : prog.getD 1864 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := (f0x1.jcc .b 1878 (by decide +kernel : prog.getD 1865 .nop = .jcc .b 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x3 := f0x2.test 2 (9 : Int) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x4 := (f0x3.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x5 := f0x4.cmpi 2 (4) (9 : Int) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x6 := (f0x5.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1884) (by rw [if_pos (by fr_cond)])
-    have f0x7 := f0x6.cmprm 2 896 (9 : Int) (by decide +kernel : prog.getD 1884 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x8 := (f0x7.jcc .a 1888 (by decide +kernel : prog.getD 1885 .nop = .jcc .a 1888)).pc_congr (pc' := 1888) (by rw [if_pos (by fr_cond)])
-    have f0x9 := f0x8.mov 0 2 (by decide) (9 : Int) (by decide +kernel : prog.getD 1888 .nop = .mov 0 2) (by simp [setVal])
-    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX4.facts.ctl0 _ GenX4.facts.sc0
+    have f0x1 := f0.cmpi 2 (10) (9 : Int) (by decide +kernel : prog.getD 1867 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := (f0x1.jcc .b 1881 (by decide +kernel : prog.getD 1868 .nop = .jcc .b 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x3 := f0x2.test 2 (9 : Int) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x4 := (f0x3.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x5 := f0x4.cmpi 2 (4) (9 : Int) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x6 := (f0x5.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1887) (by rw [if_pos (by fr_cond)])
+    have f0x7 := f0x6.cmpi 2 (5) (9 : Int) (by decide +kernel : prog.getD 1887 .nop = .cmpi 2 (5)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x8 := (f0x7.jcc .a 1891 (by decide +kernel : prog.getD 1888 .nop = .jcc .a 1891)).pc_congr (pc' := 1891) (by rw [if_pos (by fr_cond)])
+    have f0x9 := f0x8.mov 0 2 (by decide) (9 : Int) (by decide +kernel : prog.getD 1891 .nop = .mov 0 2) (by simp [setVal])
+    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX3.facts.ctl0 _ GenX3.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x9 [(0, (9 : Int)), (2, (9 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X4 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
-    rw [len_X4] at hd
+    have hd := exit_X3 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
+    rw [len_X3] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- 10 ≤ c
-    have f0x1 := f0.cmpi 2 (10) (c : Int) (by decide +kernel : prog.getD 1864 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := (f0x1.jcc .b 1878 (by decide +kernel : prog.getD 1865 .nop = .jcc .b 1878)).pc_congr (pc' := 1866) (by rw [if_neg (by fr_cond)])
+    have f0x1 := f0.cmpi 2 (10) (c : Int) (by decide +kernel : prog.getD 1867 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := (f0x1.jcc .b 1881 (by decide +kernel : prog.getD 1868 .nop = .jcc .b 1881)).pc_congr (pc' := 1869) (by rw [if_neg (by fr_cond)])
     by_cases hz : (c : Int) = 10
     · have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenBat.facts.ctl0 _ GenBat.facts.sc0
         (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x2 [] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
@@ -2263,7 +2057,7 @@ set_option maxHeartbeats 40000000 in
 /-- **After the prologue** (`Ptf`): the loop guard, then the loop or an exit. -/
 theorem afterP_Ptf (off c : Nat) (input : Int → BitVec 64) (S0 T : State (BitVec 64)) (hb : 64 * (off + c) ≤ 2 ^ 54)
     (hcut : relocState (rho off) (cutOf GenPtf.facts.ctlK GenPtf.facts.scK) = cutOf GenPtf.facts.ctlK T)
-    (hI : Inv off c input S0 T 0) (hrdx : T.getGD 2 = BitVec.ofInt 64 (c : Int)) (hlow : 2 ≤ c) (hreach : c ≠ 5 ∧ c ≠ 6 ∧ c ≠ 8 ∧ c ≠ 12 ∧ c ≠ 16) :
+    (hI : Inv off c input S0 T 0) (hrdx : T.getGD 2 = BitVec.ofInt 64 (c : Int)) (hlow : 3 ≤ c) (hreach : c ≠ 5 ∧ c ≠ 6 ∧ c ≠ 8 ∧ c ≠ 12 ∧ c ≠ 16) :
     DoneK off c input S0 T (40 + LI * c + XM) := by
   have hc55 : (c : Int) < 36028797018963968 := by
     have : (2 : Nat) ^ 54 = 18014398509481984 := rfl
@@ -2272,65 +2066,46 @@ theorem afterP_Ptf (off c : Nat) (input : Int → BitVec 64) (S0 T : State (BitV
     Fr.start T _ ((cut_fields _ _ _ _ hcut).1.trans (by decide +kernel))
       (by intro p hp; simp only [List.mem_cons, List.mem_nil_iff, or_false] at hp; subst hp; exact hrdx)
       hI.ok.1 hI.ok.2.1 hI.ok.2.2
-  have f0 := f0.pc_congr (pc' := 1864) ((cut_fields _ _ _ _ hcut).2.2.2.2.2.2.2.1.trans (by decide +kernel))
-  have hcs : c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ 10 ≤ c := by omega
-  rcases hcs with hy | hy | hy | hy | hy | hy | hy | hy | hy
-  · -- c = 2
-    have hv : (c : Int) = (2 : Int) := by omega
-    rw [hv] at f0
-    have f0x1 := f0.cmpi 2 (10) (2 : Int) (by decide +kernel : prog.getD 1864 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := (f0x1.jcc .b 1878 (by decide +kernel : prog.getD 1865 .nop = .jcc .b 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x3 := f0x2.test 2 (2 : Int) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x4 := (f0x3.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x5 := f0x4.cmpi 2 (4) (2 : Int) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x6 := (f0x5.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1882) (by rw [if_neg (by fr_cond)])
-    have f0x7 := f0x6.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1882 .nop = .movi 0 (1))
-    have f0x8 := f0x7.jmp 1913 (by decide +kernel : prog.getD 1883 .nop = .jmp 1913)
-    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 1913 .nop = .vzeroupper))
-    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX6.facts.ctl0 _ GenX6.facts.sc0
-      (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x9 [(0, (1 : Int)), (2, (2 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
-      (by fr_eq) (by fr_eq) (by decide +kernel)
-    rw [rho_add] at hx
-    have hd := exit_X6 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
-    rw [len_X6] at hd
-    exact (Done.run rfl hd).mono (by unfold XM LI; omega)
+  have f0 := f0.pc_congr (pc' := 1867) ((cut_fields _ _ _ _ hcut).2.2.2.2.2.2.2.1.trans (by decide +kernel))
+  have hcs : c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7 ∨ c = 8 ∨ c = 9 ∨ 10 ≤ c := by omega
+  rcases hcs with hy | hy | hy | hy | hy | hy | hy | hy
   · -- c = 3
     have hv : (c : Int) = (3 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.cmpi 2 (10) (3 : Int) (by decide +kernel : prog.getD 1864 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := (f0x1.jcc .b 1878 (by decide +kernel : prog.getD 1865 .nop = .jcc .b 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x3 := f0x2.test 2 (3 : Int) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x4 := (f0x3.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x5 := f0x4.cmpi 2 (4) (3 : Int) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x6 := (f0x5.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1882) (by rw [if_neg (by fr_cond)])
-    have f0x7 := f0x6.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1882 .nop = .movi 0 (1))
-    have f0x8 := f0x7.jmp 1913 (by decide +kernel : prog.getD 1883 .nop = .jmp 1913)
-    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 1913 .nop = .vzeroupper))
-    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX7.facts.ctl0 _ GenX7.facts.sc0
+    have f0x1 := f0.cmpi 2 (10) (3 : Int) (by decide +kernel : prog.getD 1867 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := (f0x1.jcc .b 1881 (by decide +kernel : prog.getD 1868 .nop = .jcc .b 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x3 := f0x2.test 2 (3 : Int) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x4 := (f0x3.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x5 := f0x4.cmpi 2 (4) (3 : Int) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x6 := (f0x5.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1885) (by rw [if_neg (by fr_cond)])
+    have f0x7 := f0x6.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1885 .nop = .movi 0 (1))
+    have f0x8 := f0x7.jmp 1916 (by decide +kernel : prog.getD 1886 .nop = .jmp 1916)
+    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 1916 .nop = .vzeroupper))
+    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX5.facts.ctl0 _ GenX5.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x9 [(0, (1 : Int)), (2, (3 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X7 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
-    rw [len_X7] at hd
+    have hd := exit_X5 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
+    rw [len_X5] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- c = 4
     have hv : (c : Int) = (4 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.cmpi 2 (10) (4 : Int) (by decide +kernel : prog.getD 1864 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := (f0x1.jcc .b 1878 (by decide +kernel : prog.getD 1865 .nop = .jcc .b 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x3 := f0x2.test 2 (4 : Int) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x4 := (f0x3.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x5 := f0x4.cmpi 2 (4) (4 : Int) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x6 := (f0x5.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1882) (by rw [if_neg (by fr_cond)])
-    have f0x7 := f0x6.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1882 .nop = .movi 0 (1))
-    have f0x8 := f0x7.jmp 1913 (by decide +kernel : prog.getD 1883 .nop = .jmp 1913)
-    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 1913 .nop = .vzeroupper))
-    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX8.facts.ctl0 _ GenX8.facts.sc0
+    have f0x1 := f0.cmpi 2 (10) (4 : Int) (by decide +kernel : prog.getD 1867 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := (f0x1.jcc .b 1881 (by decide +kernel : prog.getD 1868 .nop = .jcc .b 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x3 := f0x2.test 2 (4 : Int) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x4 := (f0x3.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x5 := f0x4.cmpi 2 (4) (4 : Int) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x6 := (f0x5.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1885) (by rw [if_neg (by fr_cond)])
+    have f0x7 := f0x6.movi 0 (by decide) (1) (by decide +kernel : prog.getD 1885 .nop = .movi 0 (1))
+    have f0x8 := f0x7.jmp 1916 (by decide +kernel : prog.getD 1886 .nop = .jmp 1916)
+    have f0x9 := f0x8.nop (Or.inr (by decide +kernel : prog.getD 1916 .nop = .vzeroupper))
+    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX6.facts.ctl0 _ GenX6.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x9 [(0, (1 : Int)), (2, (4 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X8 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
-    rw [len_X8] at hd
+    have hd := exit_X6 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
+    rw [len_X6] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- c = 5
     exfalso; omega
@@ -2339,46 +2114,46 @@ theorem afterP_Ptf (off c : Nat) (input : Int → BitVec 64) (S0 T : State (BitV
   · -- c = 7
     have hv : (c : Int) = (7 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.cmpi 2 (10) (7 : Int) (by decide +kernel : prog.getD 1864 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := (f0x1.jcc .b 1878 (by decide +kernel : prog.getD 1865 .nop = .jcc .b 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x3 := f0x2.test 2 (7 : Int) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x4 := (f0x3.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x5 := f0x4.cmpi 2 (4) (7 : Int) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x6 := (f0x5.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1884) (by rw [if_pos (by fr_cond)])
-    have f0x7 := f0x6.cmprm 2 896 (7 : Int) (by decide +kernel : prog.getD 1884 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x8 := (f0x7.jcc .a 1888 (by decide +kernel : prog.getD 1885 .nop = .jcc .a 1888)).pc_congr (pc' := 1888) (by rw [if_pos (by fr_cond)])
-    have f0x9 := f0x8.mov 0 2 (by decide) (7 : Int) (by decide +kernel : prog.getD 1888 .nop = .mov 0 2) (by simp [setVal])
-    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX2.facts.ctl0 _ GenX2.facts.sc0
+    have f0x1 := f0.cmpi 2 (10) (7 : Int) (by decide +kernel : prog.getD 1867 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := (f0x1.jcc .b 1881 (by decide +kernel : prog.getD 1868 .nop = .jcc .b 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x3 := f0x2.test 2 (7 : Int) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x4 := (f0x3.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x5 := f0x4.cmpi 2 (4) (7 : Int) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x6 := (f0x5.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1887) (by rw [if_pos (by fr_cond)])
+    have f0x7 := f0x6.cmpi 2 (5) (7 : Int) (by decide +kernel : prog.getD 1887 .nop = .cmpi 2 (5)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x8 := (f0x7.jcc .a 1891 (by decide +kernel : prog.getD 1888 .nop = .jcc .a 1891)).pc_congr (pc' := 1891) (by rw [if_pos (by fr_cond)])
+    have f0x9 := f0x8.mov 0 2 (by decide) (7 : Int) (by decide +kernel : prog.getD 1891 .nop = .mov 0 2) (by simp [setVal])
+    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX1.facts.ctl0 _ GenX1.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x9 [(0, (7 : Int)), (2, (7 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X2 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
-    rw [len_X2] at hd
+    have hd := exit_X1 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
+    rw [len_X1] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- c = 8
     exfalso; omega
   · -- c = 9
     have hv : (c : Int) = (9 : Int) := by omega
     rw [hv] at f0
-    have f0x1 := f0.cmpi 2 (10) (9 : Int) (by decide +kernel : prog.getD 1864 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := (f0x1.jcc .b 1878 (by decide +kernel : prog.getD 1865 .nop = .jcc .b 1878)).pc_congr (pc' := 1878) (by rw [if_pos (by fr_cond)])
-    have f0x3 := f0x2.test 2 (9 : Int) (by decide +kernel : prog.getD 1878 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x4 := (f0x3.jcc .e 1912 (by decide +kernel : prog.getD 1879 .nop = .jcc .e 1912)).pc_congr (pc' := 1880) (by rw [if_neg (by fr_cond)])
-    have f0x5 := f0x4.cmpi 2 (4) (9 : Int) (by decide +kernel : prog.getD 1880 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x6 := (f0x5.jcc .a 1884 (by decide +kernel : prog.getD 1881 .nop = .jcc .a 1884)).pc_congr (pc' := 1884) (by rw [if_pos (by fr_cond)])
-    have f0x7 := f0x6.cmprm 2 896 (9 : Int) (by decide +kernel : prog.getD 1884 .nop = .cmprm 2 (.rip 896)) (by decide) (by decide) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x8 := (f0x7.jcc .a 1888 (by decide +kernel : prog.getD 1885 .nop = .jcc .a 1888)).pc_congr (pc' := 1888) (by rw [if_pos (by fr_cond)])
-    have f0x9 := f0x8.mov 0 2 (by decide) (9 : Int) (by decide +kernel : prog.getD 1888 .nop = .mov 0 2) (by simp [setVal])
-    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX4.facts.ctl0 _ GenX4.facts.sc0
+    have f0x1 := f0.cmpi 2 (10) (9 : Int) (by decide +kernel : prog.getD 1867 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := (f0x1.jcc .b 1881 (by decide +kernel : prog.getD 1868 .nop = .jcc .b 1881)).pc_congr (pc' := 1881) (by rw [if_pos (by fr_cond)])
+    have f0x3 := f0x2.test 2 (9 : Int) (by decide +kernel : prog.getD 1881 .nop = .test 2 2) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x4 := (f0x3.jcc .e 1915 (by decide +kernel : prog.getD 1882 .nop = .jcc .e 1915)).pc_congr (pc' := 1883) (by rw [if_neg (by fr_cond)])
+    have f0x5 := f0x4.cmpi 2 (4) (9 : Int) (by decide +kernel : prog.getD 1883 .nop = .cmpi 2 (4)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x6 := (f0x5.jcc .a 1887 (by decide +kernel : prog.getD 1884 .nop = .jcc .a 1887)).pc_congr (pc' := 1887) (by rw [if_pos (by fr_cond)])
+    have f0x7 := f0x6.cmpi 2 (5) (9 : Int) (by decide +kernel : prog.getD 1887 .nop = .cmpi 2 (5)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x8 := (f0x7.jcc .a 1891 (by decide +kernel : prog.getD 1888 .nop = .jcc .a 1891)).pc_congr (pc' := 1891) (by rw [if_pos (by fr_cond)])
+    have f0x9 := f0x8.mov 0 2 (by decide) (9 : Int) (by decide +kernel : prog.getD 1891 .nop = .mov 0 2) (by simp [setVal])
+    have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenX3.facts.ctl0 _ GenX3.facts.sc0
       (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x9 [(0, (9 : Int)), (2, (9 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel)
       (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add] at hx
-    have hd := exit_X4 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
-    rw [len_X4] at hd
+    have hd := exit_X3 off c input S0 _ (0) _ hx (hI.fr f0x9) (by omega) hb (by omega)
+    rw [len_X3] at hd
     exact (Done.run rfl hd).mono (by unfold XM LI; omega)
   · -- 10 ≤ c
-    have f0x1 := f0.cmpi 2 (10) (c : Int) (by decide +kernel : prog.getD 1864 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f0x2 := (f0x1.jcc .b 1878 (by decide +kernel : prog.getD 1865 .nop = .jcc .b 1878)).pc_congr (pc' := 1866) (by rw [if_neg (by fr_cond)])
+    have f0x1 := f0.cmpi 2 (10) (c : Int) (by decide +kernel : prog.getD 1867 .nop = .cmpi 2 (10)) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f0x2 := (f0x1.jcc .b 1881 (by decide +kernel : prog.getD 1868 .nop = .jcc .b 1881)).pc_congr (pc' := 1869) (by rw [if_neg (by fr_cond)])
     by_cases hz : (c : Int) = 10
     · have hx := Fr.cut (rho_ok off) (rho_ok 0) _ GenBat.facts.ctl0 _ GenBat.facts.sc0
         (PreCut.of_cut _ (rho_ok _) _ _ _ hcut) f0x2 [] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
@@ -2443,49 +2218,47 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((2 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((2 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((2 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((2 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
-    have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 2 input S hE hb) f10 [(0, (96 : Int)), (2, (2 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
-    rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
-      rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have hd := afterP_Pff off 2 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((2 : Nat)) : Int)) (by simp [setVal])]
-      try rfl) (by omega) (by omega)
-    rw [len_Pff] at hd
-    exact (Done.run rfl (Done.run rfl hd)) (steps off 2) (by unfold steps; omega)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((2 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have hr := f12.jcct_taken .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
+    rw [show steps off 2 = (12 + 1) + (steps off 2 - (12 + 1)) by unfold steps; omega, Isa.run_add, hr,
+      Isa.run_halted _ _ _ _ _ rfl]
+    refine ⟨rfl, f12.err, fun q _ => by rw [f12.near.2.2.2.2.2.2.1], Or.inr ⟨"keccaktree_keccak256_avx2_x2", 0, rfl, by decide, by omega,
+      fun n hn => absurd hn (Nat.not_lt_zero _), ?_⟩⟩
+    simp only [Nat.add_zero, Nat.sub_zero]
+    exact ⟨handover_fr hE f12 (by decide) _ ⟨rfl, rfl, rfl, rfl, f12.err, rfl, rfl⟩, hb⟩
   · -- c = 3
     have f1 := f0.cmpi 2 (1) (((3 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((3 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((3 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((3 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((3 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 3 input S hE hb) f10 [(0, (96 : Int)), (2, (3 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 3 input S hE hb) f13 [(0, (4 : Int)), (2, (3 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 3 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((3 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((3 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 3) (by unfold steps; omega)
@@ -2493,24 +2266,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((4 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((4 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((4 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((4 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((4 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 4 input S hE hb) f10 [(0, (96 : Int)), (2, (4 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 4 input S hE hb) f13 [(0, (4 : Int)), (2, (4 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 4 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((4 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((4 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 4) (by unfold steps; omega)
@@ -2518,7 +2294,7 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((5 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((5 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((5 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
@@ -2535,7 +2311,7 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((6 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((6 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((6 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
@@ -2552,24 +2328,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((7 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((7 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((7 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((7 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((7 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 7 input S hE hb) f10 [(0, (96 : Int)), (2, (7 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 7 input S hE hb) f13 [(0, (4 : Int)), (2, (7 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 7 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((7 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((7 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 7) (by unfold steps; omega)
@@ -2577,7 +2356,7 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((8 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((8 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((8 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have hr := f6.jcct_taken .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
@@ -2591,24 +2370,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((9 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((9 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((9 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((9 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((9 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 9 input S hE hb) f10 [(0, (96 : Int)), (2, (9 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 9 input S hE hb) f13 [(0, (4 : Int)), (2, (9 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 9 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((9 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((9 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 9) (by unfold steps; omega)
@@ -2616,24 +2398,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((10 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((10 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((10 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((10 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((10 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 10 input S hE hb) f10 [(0, (96 : Int)), (2, (10 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 10 input S hE hb) f13 [(0, (4 : Int)), (2, (10 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 10 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((10 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((10 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 10) (by unfold steps; omega)
@@ -2641,24 +2426,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((11 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((11 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((11 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((11 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((11 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 11 input S hE hb) f10 [(0, (96 : Int)), (2, (11 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 11 input S hE hb) f13 [(0, (4 : Int)), (2, (11 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 11 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((11 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((11 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 11) (by unfold steps; omega)
@@ -2666,7 +2454,7 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((12 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((12 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((12 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have hr := f6.jcct_taken .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
@@ -2680,24 +2468,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((13 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((13 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((13 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((13 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((13 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 13 input S hE hb) f10 [(0, (96 : Int)), (2, (13 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 13 input S hE hb) f13 [(0, (4 : Int)), (2, (13 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 13 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((13 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((13 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 13) (by unfold steps; omega)
@@ -2705,24 +2496,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((14 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((14 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((14 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((14 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((14 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 14 input S hE hb) f10 [(0, (96 : Int)), (2, (14 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 14 input S hE hb) f13 [(0, (4 : Int)), (2, (14 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 14 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((14 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((14 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 14) (by unfold steps; omega)
@@ -2730,24 +2524,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((15 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((15 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((15 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((15 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((15 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 15 input S hE hb) f10 [(0, (96 : Int)), (2, (15 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 15 input S hE hb) f13 [(0, (4 : Int)), (2, (15 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 15 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((15 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((15 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 15) (by unfold steps; omega)
@@ -2755,7 +2552,7 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((16 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((16 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((16 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have hr := f6.jcct_taken .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
@@ -2769,24 +2566,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((17 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((17 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((17 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((17 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((17 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 17 input S hE hb) f10 [(0, (96 : Int)), (2, (17 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 17 input S hE hb) f13 [(0, (4 : Int)), (2, (17 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 17 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((17 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((17 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 17) (by unfold steps; omega)
@@ -2794,24 +2594,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((18 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((18 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((18 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((18 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((18 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 18 input S hE hb) f10 [(0, (96 : Int)), (2, (18 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 18 input S hE hb) f13 [(0, (4 : Int)), (2, (18 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 18 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((18 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((18 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 18) (by unfold steps; omega)
@@ -2819,24 +2622,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((19 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((19 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((19 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((19 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((19 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 19 input S hE hb) f10 [(0, (96 : Int)), (2, (19 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 19 input S hE hb) f13 [(0, (4 : Int)), (2, (19 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 19 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((19 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((19 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 19) (by unfold steps; omega)
@@ -2844,24 +2650,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((20 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((20 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((20 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((20 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((20 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 20 input S hE hb) f10 [(0, (96 : Int)), (2, (20 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 20 input S hE hb) f13 [(0, (4 : Int)), (2, (20 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 20 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((20 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((20 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 20) (by unfold steps; omega)
@@ -2869,24 +2678,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((21 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((21 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((21 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((21 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((21 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 21 input S hE hb) f10 [(0, (96 : Int)), (2, (21 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 21 input S hE hb) f13 [(0, (4 : Int)), (2, (21 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 21 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((21 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((21 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 21) (by unfold steps; omega)
@@ -2894,24 +2706,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((22 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((22 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((22 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((22 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((22 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 22 input S hE hb) f10 [(0, (96 : Int)), (2, (22 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 22 input S hE hb) f13 [(0, (4 : Int)), (2, (22 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 22 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((22 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((22 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 22) (by unfold steps; omega)
@@ -2919,24 +2734,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((23 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((23 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((23 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((23 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((23 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 23 input S hE hb) f10 [(0, (96 : Int)), (2, (23 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 23 input S hE hb) f13 [(0, (4 : Int)), (2, (23 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 23 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((23 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((23 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 23) (by unfold steps; omega)
@@ -2944,24 +2762,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((24 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((24 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((24 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((24 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((24 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 24 input S hE hb) f10 [(0, (96 : Int)), (2, (24 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 24 input S hE hb) f13 [(0, (4 : Int)), (2, (24 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 24 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((24 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((24 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 24) (by unfold steps; omega)
@@ -2969,24 +2790,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((25 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((25 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((25 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((25 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((25 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 25 input S hE hb) f10 [(0, (96 : Int)), (2, (25 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 25 input S hE hb) f13 [(0, (4 : Int)), (2, (25 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 25 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((25 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((25 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 25) (by unfold steps; omega)
@@ -2994,24 +2818,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((26 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((26 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((26 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((26 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((26 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 26 input S hE hb) f10 [(0, (96 : Int)), (2, (26 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 26 input S hE hb) f13 [(0, (4 : Int)), (2, (26 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 26 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((26 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((26 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 26) (by unfold steps; omega)
@@ -3019,24 +2846,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((27 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((27 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((27 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((27 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((27 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 27 input S hE hb) f10 [(0, (96 : Int)), (2, (27 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 27 input S hE hb) f13 [(0, (4 : Int)), (2, (27 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 27 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((27 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((27 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 27) (by unfold steps; omega)
@@ -3044,24 +2874,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((28 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((28 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((28 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((28 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((28 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 28 input S hE hb) f10 [(0, (96 : Int)), (2, (28 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 28 input S hE hb) f13 [(0, (4 : Int)), (2, (28 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 28 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((28 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((28 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 28) (by unfold steps; omega)
@@ -3069,24 +2902,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((29 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((29 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((29 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((29 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((29 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 29 input S hE hb) f10 [(0, (96 : Int)), (2, (29 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 29 input S hE hb) f13 [(0, (4 : Int)), (2, (29 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 29 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((29 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((29 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 29) (by unfold steps; omega)
@@ -3094,24 +2930,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((30 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((30 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((30 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((30 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((30 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 30 input S hE hb) f10 [(0, (96 : Int)), (2, (30 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 30 input S hE hb) f13 [(0, (4 : Int)), (2, (30 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 30 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((30 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((30 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 30) (by unfold steps; omega)
@@ -3119,24 +2958,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((31 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((31 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((31 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((31 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((31 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 31 input S hE hb) f10 [(0, (96 : Int)), (2, (31 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 31 input S hE hb) f13 [(0, (4 : Int)), (2, (31 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 31 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((31 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((31 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 31) (by unfold steps; omega)
@@ -3144,24 +2986,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((32 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((32 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((32 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((32 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((32 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 32 input S hE hb) f10 [(0, (96 : Int)), (2, (32 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 32 input S hE hb) f13 [(0, (4 : Int)), (2, (32 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 32 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((32 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((32 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 32) (by unfold steps; omega)
@@ -3169,24 +3014,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((33 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((33 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((33 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((33 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((33 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 33 input S hE hb) f10 [(0, (96 : Int)), (2, (33 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 33 input S hE hb) f13 [(0, (4 : Int)), (2, (33 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 33 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((33 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((33 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 33) (by unfold steps; omega)
@@ -3194,24 +3042,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((34 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((34 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((34 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((34 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((34 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 34 input S hE hb) f10 [(0, (96 : Int)), (2, (34 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 34 input S hE hb) f13 [(0, (4 : Int)), (2, (34 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 34 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((34 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((34 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 34) (by unfold steps; omega)
@@ -3219,24 +3070,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((35 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((35 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((35 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((35 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((35 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 35 input S hE hb) f10 [(0, (96 : Int)), (2, (35 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 35 input S hE hb) f13 [(0, (4 : Int)), (2, (35 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 35 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((35 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((35 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 35) (by unfold steps; omega)
@@ -3244,24 +3098,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((36 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((36 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((36 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((36 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((36 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 36 input S hE hb) f10 [(0, (96 : Int)), (2, (36 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 36 input S hE hb) f13 [(0, (4 : Int)), (2, (36 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 36 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((36 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((36 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 36) (by unfold steps; omega)
@@ -3269,24 +3126,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((37 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((37 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((37 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((37 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((37 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 37 input S hE hb) f10 [(0, (96 : Int)), (2, (37 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 37 input S hE hb) f13 [(0, (4 : Int)), (2, (37 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 37 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((37 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((37 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 37) (by unfold steps; omega)
@@ -3294,24 +3154,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((38 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((38 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((38 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((38 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((38 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 38 input S hE hb) f10 [(0, (96 : Int)), (2, (38 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 38 input S hE hb) f13 [(0, (4 : Int)), (2, (38 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 38 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((38 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((38 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 38) (by unfold steps; omega)
@@ -3319,24 +3182,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((39 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((39 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((39 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((39 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((39 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 39 input S hE hb) f10 [(0, (96 : Int)), (2, (39 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 39 input S hE hb) f13 [(0, (4 : Int)), (2, (39 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 39 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((39 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((39 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 39) (by unfold steps; omega)
@@ -3344,24 +3210,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((40 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((40 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((40 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((40 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((40 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 40 input S hE hb) f10 [(0, (96 : Int)), (2, (40 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 40 input S hE hb) f13 [(0, (4 : Int)), (2, (40 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 40 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((40 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((40 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 40) (by unfold steps; omega)
@@ -3369,24 +3238,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((41 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((41 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((41 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((41 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((41 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 41 input S hE hb) f10 [(0, (96 : Int)), (2, (41 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 41 input S hE hb) f13 [(0, (4 : Int)), (2, (41 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 41 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((41 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((41 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 41) (by unfold steps; omega)
@@ -3394,24 +3266,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((42 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((42 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((42 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((42 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((42 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 42 input S hE hb) f10 [(0, (96 : Int)), (2, (42 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 42 input S hE hb) f13 [(0, (4 : Int)), (2, (42 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 42 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((42 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((42 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 42) (by unfold steps; omega)
@@ -3419,24 +3294,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((43 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((43 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((43 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((43 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((43 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 43 input S hE hb) f10 [(0, (96 : Int)), (2, (43 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 43 input S hE hb) f13 [(0, (4 : Int)), (2, (43 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 43 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((43 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((43 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 43) (by unfold steps; omega)
@@ -3444,24 +3322,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((44 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((44 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((44 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((44 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((44 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 44 input S hE hb) f10 [(0, (96 : Int)), (2, (44 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 44 input S hE hb) f13 [(0, (4 : Int)), (2, (44 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 44 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((44 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((44 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 44) (by unfold steps; omega)
@@ -3469,24 +3350,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((45 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((45 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((45 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((45 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((45 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 45 input S hE hb) f10 [(0, (96 : Int)), (2, (45 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 45 input S hE hb) f13 [(0, (4 : Int)), (2, (45 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 45 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((45 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((45 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 45) (by unfold steps; omega)
@@ -3494,24 +3378,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((46 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((46 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((46 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((46 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((46 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 46 input S hE hb) f10 [(0, (96 : Int)), (2, (46 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 46 input S hE hb) f13 [(0, (4 : Int)), (2, (46 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 46 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((46 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((46 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 46) (by unfold steps; omega)
@@ -3519,24 +3406,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((47 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((47 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((47 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((47 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((47 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 47 input S hE hb) f10 [(0, (96 : Int)), (2, (47 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 47 input S hE hb) f13 [(0, (4 : Int)), (2, (47 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 47 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((47 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((47 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 47) (by unfold steps; omega)
@@ -3544,24 +3434,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((48 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((48 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((48 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((48 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((48 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 48 input S hE hb) f10 [(0, (96 : Int)), (2, (48 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 48 input S hE hb) f13 [(0, (4 : Int)), (2, (48 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 48 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((48 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((48 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 48) (by unfold steps; omega)
@@ -3569,24 +3462,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((49 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((49 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((49 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((49 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((49 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 49 input S hE hb) f10 [(0, (96 : Int)), (2, (49 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 49 input S hE hb) f13 [(0, (4 : Int)), (2, (49 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 49 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((49 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((49 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 49) (by unfold steps; omega)
@@ -3594,24 +3490,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((50 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((50 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((50 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((50 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((50 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 50 input S hE hb) f10 [(0, (96 : Int)), (2, (50 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 50 input S hE hb) f13 [(0, (4 : Int)), (2, (50 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 50 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((50 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((50 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 50) (by unfold steps; omega)
@@ -3619,24 +3518,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((51 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((51 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((51 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((51 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((51 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 51 input S hE hb) f10 [(0, (96 : Int)), (2, (51 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 51 input S hE hb) f13 [(0, (4 : Int)), (2, (51 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 51 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((51 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((51 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 51) (by unfold steps; omega)
@@ -3644,24 +3546,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((52 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((52 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((52 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((52 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((52 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 52 input S hE hb) f10 [(0, (96 : Int)), (2, (52 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 52 input S hE hb) f13 [(0, (4 : Int)), (2, (52 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 52 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((52 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((52 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 52) (by unfold steps; omega)
@@ -3669,24 +3574,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((53 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((53 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((53 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((53 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((53 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 53 input S hE hb) f10 [(0, (96 : Int)), (2, (53 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 53 input S hE hb) f13 [(0, (4 : Int)), (2, (53 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 53 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((53 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((53 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 53) (by unfold steps; omega)
@@ -3694,24 +3602,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((54 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((54 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((54 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((54 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((54 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 54 input S hE hb) f10 [(0, (96 : Int)), (2, (54 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 54 input S hE hb) f13 [(0, (4 : Int)), (2, (54 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 54 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((54 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((54 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 54) (by unfold steps; omega)
@@ -3719,24 +3630,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((55 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((55 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((55 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((55 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((55 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 55 input S hE hb) f10 [(0, (96 : Int)), (2, (55 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 55 input S hE hb) f13 [(0, (4 : Int)), (2, (55 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 55 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((55 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((55 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 55) (by unfold steps; omega)
@@ -3744,24 +3658,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((56 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((56 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((56 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((56 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((56 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 56 input S hE hb) f10 [(0, (96 : Int)), (2, (56 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 56 input S hE hb) f13 [(0, (4 : Int)), (2, (56 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 56 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((56 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((56 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 56) (by unfold steps; omega)
@@ -3769,24 +3686,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((57 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((57 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((57 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((57 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((57 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 57 input S hE hb) f10 [(0, (96 : Int)), (2, (57 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 57 input S hE hb) f13 [(0, (4 : Int)), (2, (57 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 57 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((57 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((57 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 57) (by unfold steps; omega)
@@ -3794,24 +3714,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((58 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((58 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((58 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((58 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((58 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 58 input S hE hb) f10 [(0, (96 : Int)), (2, (58 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 58 input S hE hb) f13 [(0, (4 : Int)), (2, (58 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 58 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((58 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((58 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 58) (by unfold steps; omega)
@@ -3819,24 +3742,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((59 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((59 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((59 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((59 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((59 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 59 input S hE hb) f10 [(0, (96 : Int)), (2, (59 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 59 input S hE hb) f13 [(0, (4 : Int)), (2, (59 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 59 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((59 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((59 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 59) (by unfold steps; omega)
@@ -3844,24 +3770,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((60 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((60 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((60 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((60 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((60 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 60 input S hE hb) f10 [(0, (96 : Int)), (2, (60 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 60 input S hE hb) f13 [(0, (4 : Int)), (2, (60 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 60 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((60 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((60 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 60) (by unfold steps; omega)
@@ -3869,24 +3798,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((61 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((61 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((61 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((61 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((61 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 61 input S hE hb) f10 [(0, (96 : Int)), (2, (61 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 61 input S hE hb) f13 [(0, (4 : Int)), (2, (61 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 61 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((61 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((61 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 61) (by unfold steps; omega)
@@ -3894,24 +3826,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((62 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((62 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((62 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((62 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((62 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
-      (PreCut.entry off 62 input S hE hb) f10 [(0, (96 : Int)), (2, (62 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 62 input S hE hb) f13 [(0, (4 : Int)), (2, (62 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
-    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPff.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPff.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPff.facts)
+    have e2 : (X86.isa.run rodata prog GenPff.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPff.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Pff off 62 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((62 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((62 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Pff] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 62) (by unfold steps; omega)
@@ -3919,24 +3854,27 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (((63 : Nat)) : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (((63 : Nat)) : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1846) (by rw [if_neg (by fr_cond)])
     have f5 := f4.movi 0 (by decide) (69888) (by decide +kernel : prog.getD 1846 .nop = .movi 0 (69888))
     have f6 := f5.bt 0 2 (69888 : Int) (((63 : Nat)) : Int) (by decide +kernel : prog.getD 1847 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f7 := f6.jcct_not .b "keccaktree_keccak256_avx2_x8" (by decide +kernel : prog.getD 1848 .nop = .jcct .b "keccaktree_keccak256_avx2_x8") (by fr_cond)
     have f8 := f7.movi 0 (by decide) (96) (by decide +kernel : prog.getD 1849 .nop = .movi 0 (96))
     have f9 := f8.bt 0 2 (96 : Int) (((63 : Nat)) : Int) (by decide +kernel : prog.getD 1850 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f10 := f9.jcct_not .b "keccaktree_keccak256_avx2_x5" (by decide +kernel : prog.getD 1851 .nop = .jcct .b "keccaktree_keccak256_avx2_x5") (by fr_cond)
+    have f11 := f10.movi 0 (by decide) (4) (by decide +kernel : prog.getD 1852 .nop = .movi 0 (4))
+    have f12 := f11.bt 0 2 (4 : Int) (((63 : Nat)) : Int) (by decide +kernel : prog.getD 1853 .nop = .bt 0 2) (by simp [setVal]) (by simp [setVal]) (by fr_lo) (by fr_hi)
+    have f13 := f12.jcct_not .b "keccaktree_keccak256_avx2_x2" (by decide +kernel : prog.getD 1854 .nop = .jcct .b "keccaktree_keccak256_avx2_x2") (by fr_cond)
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPtf.facts.ctl0 entrySc GenPtf.facts.sc0
-      (PreCut.entry off 63 input S hE hb) f10 [(0, (96 : Int)), (2, (63 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
+      (PreCut.entry off 63 input S hE hb) f13 [(0, (4 : Int)), (2, (63 : Int))] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx
-    obtain ⟨ok1, cut1⟩ := GenPtf.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
-    have I1 := (I0.fr f10).seg GenPtf.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPtf.facts)
-    have e2 : (X86.isa.run rodata prog GenPtf.facts.len (X86.isa.run rodata prog 10 S)).getGD 2 =
-        (X86.isa.run rodata prog 10 S).getGD 2 := by
+    obtain ⟨ok1, cut1⟩ := GenPtf.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
+    have I1 := (I0.fr f13).seg GenPtf.facts off (by omega) hmb hx (by wok_in) (by wok_out GenPtf.facts)
+    have e2 : (X86.isa.run rodata prog GenPtf.facts.len (X86.isa.run rodata prog 13 S)).getGD 2 =
+        (X86.isa.run rodata prog 13 S).getGD 2 := by
       rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
-      exact GenPtf.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f10).ok
+      exact GenPtf.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr f13).ok
     have hd := afterP_Ptf off 63 input S _ hb cut1 I1 (by
-      rw [e2, f10.vals (2, (((63 : Nat)) : Int)) (by simp [setVal])]
+      rw [e2, f13.vals (2, (((63 : Nat)) : Int)) (by simp [setVal])]
       try rfl) (by omega) (by omega)
     rw [len_Ptf] at hd
     exact (Done.run rfl (Done.run rfl hd)) (steps off 63) (by unfold steps; omega)
@@ -3944,7 +3882,7 @@ theorem norm_thm : NormThm rodata prog 1842 steps targets := by
     have f1 := f0.cmpi 2 (1) (c : Int) (by decide +kernel : prog.getD 1842 .nop = .cmpi 2 (1)) (by simp [setVal]) (by fr_lo) (by fr_hi)
     have f2 := f1.jcct_not .be "keccaktree_keccak256_x86_x1" (by decide +kernel : prog.getD 1843 .nop = .jcct .be "keccaktree_keccak256_x86_x1") (by fr_cond)
     have f3 := f2.cmpi 2 (63) (c : Int) (by decide +kernel : prog.getD 1844 .nop = .cmpi 2 (63)) (by simp [setVal]) (by fr_lo) (by fr_hi)
-    have f4 := (f3.jcc .a 1852 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1852)).pc_congr (pc' := 1852) (by rw [if_pos (by fr_cond)])
+    have f4 := (f3.jcc .a 1855 (by decide +kernel : prog.getD 1845 .nop = .jcc .a 1855)).pc_congr (pc' := 1855) (by rw [if_pos (by fr_cond)])
     have hx := Fr.cut (rho_ok off) (rho_ok 0) entryCtl GenPff.facts.ctl0 entrySc GenPff.facts.sc0
       (PreCut.entry off c input S hE hb) f4 [] (by simp [setVal]) (by decide +kernel) (by decide +kernel) (by fr_eq) (by fr_eq) (by decide +kernel)
     rw [rho_add, Nat.add_zero] at hx

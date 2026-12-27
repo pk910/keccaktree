@@ -40,7 +40,7 @@ theorem chain : ChainOk certs := ⟨rfl, rfl, ⟨rfl, rfl, ⟨rfl, rfl, ⟨rfl, 
 theorem len : (certs.map fun C => C.idx.length).sum = GenX2.segLen := by decide +kernel
 
 theorem sum0 : summ (traceCells rodata prog GenX2.cert0.idx GenX2.cert0.cut) =
-    { loR := some 0, hiW := none, gap := none, inW := false } := S0.sum
+    { loR := some 80, hiW := none, gap := none, inW := false } := S0.sum
 
 theorem sum1 : summ (traceCells rodata prog GenX2.cert1.idx GenX2.cert1.cut) =
     { loR := none, hiW := none, gap := none, inW := false } := S1.sum
@@ -118,12 +118,12 @@ theorem sum25 : summ (traceCells rodata prog GenX2.cert25.idx GenX2.cert25.cut) 
     { loR := none, hiW := none, gap := none, inW := false } := S25.sum
 
 theorem sum26 : summ (traceCells rodata prog GenX2.cert26.idx GenX2.cert26.cut) =
-    { loR := none, hiW := some 27, gap := none, inW := false } := S26.sum
+    { loR := none, hiW := some 71, gap := none, inW := false } := S26.sum
 
 
 set_option maxRecDepth 100000 in
 theorem sums : certs.map (fun C => summ (traceCells rodata prog C.idx C.cut)) =
-    [{ loR := some 0, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := some 27, gap := none, inW := false }] := by
+    [{ loR := some 80, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := none, gap := none, inW := false }, { loR := none, hiW := some 71, gap := none, inW := false }] := by
   simp only [certs, List.map_cons, List.map_nil, sum0, sum1, sum2, sum3, sum4, sum5, sum6, sum7, sum8, sum9, sum10, sum11, sum12, sum13, sum14, sum15, sum16, sum17, sum18, sum19, sum20, sum21, sum22, sum23, sum24, sum25, sum26]
 
 end Keccaktree.Kernels.Avx2X10.InPlace.GenX2

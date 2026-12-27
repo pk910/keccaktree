@@ -202,9 +202,9 @@
 [avx2_x10] x86-64
   object    linux_amd64/keccak256_avx2_x10.o sha256 0b84d6070632455d9e68255b0c278daf9ba3880acb601cac332de98c63d69e12
   program   lean/Keccaktree/Kernels/Avx2X10/Program.lean sha256 2400f44b5f5e2d0ffb99c33d1395604c1ddee2735c11254f54c8e89695260a16 (exact)
-  file      lean/Keccaktree/Kernels/Avx2X10/All.lean sha256 295d7985d076066348031c366efc1bd3768d31c7b3eee3659209e57ea31f4fe4
+  file      lean/Keccaktree/Kernels/Avx2X10/All.lean sha256 ed49f63b28c4540f24bfaf66db27399259d600d2af7888ced6af6f0bbef471a2 (changed since the first proofs)
   file      lean/Keccaktree/Kernels/Avx2X10/Lib.lean sha256 2618bc1a6a66ea7f7d410b90f7bf7a1be373b305d7038ef0107a6483e7f4adf1
-  file      lean/Keccaktree/Kernels/Avx2X10/InPlaceAll.lean sha256 a1f6b1e06d0646f942054ff21bc451910f8b5c0ca988fee6ab166e02d7ae0e4a
+  file      lean/Keccaktree/Kernels/Avx2X10/InPlaceAll.lean sha256 2abebc28cbc54e39e8097c56ff913bcd165cca8e46ffa26e08a5435e11a6dadc (changed since the first proofs)
   proof files and program differ from the first proofs: only "checked here" counts
   gen       Avx2X10/GenBaf 6 9929f32b394d225a5bb111ae0d5362c10dc8505102ec924d68d62e2c518b03af
   gen       Avx2X10/GenBat 6 d927b80a501bd937672d419e1627c37fd49f4ec15b92fed4c1731f23efe032ba
@@ -222,13 +222,13 @@
   gen       Avx2X10/GenX8 4 8fb3efb415fd325c0b5e84ba42dc358dc2966f3b90fa19b4580022f4a13d148b
   gen       Avx2X10/GenX9 4 32e8a5aa296d745e6256e7775a92a0375db146f91c78c77020999d9c8273ab90
   theorem   Keccaktree.Kernels.Avx2X10.All.norm_thm
-    axioms  NOT CHECKED
+    axioms  checked here: propext, Classical.choice, Quot.sound + 9616 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx2X10.Lib.kernel
-    axioms  NOT CHECKED
+    axioms  checked here: propext, Classical.choice, Quot.sound + 9616 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx2X10.InPlaceAll.access_thm
-    axioms  NOT CHECKED
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2953 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx2X10.InPlaceAll.kernelAl
-    axioms  NOT CHECKED
+    axioms  checked here: propext, Classical.choice, Quot.sound + 9616 bv_decide certificates
 
 [avx512vl_x4] x86-64
   object    linux_amd64/keccak256_avx512vl_x4.o sha256 aa473f76275e821eccef057efa19ed467a283b8847b5aa98097fd8c54fbf6223

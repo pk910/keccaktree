@@ -7,6 +7,6 @@ open Keccaktree.Kernels.Avx2X10 (prog rodata)
 
 set_option maxRecDepth 100000 in
 theorem sum : summ (traceCells rodata prog GenX3.cert24.idx GenX3.cert24.cut) =
-    { loR := none, hiW := none, gap := none, inW := false } := by decide +kernel
+    { loR := none, hiW := some 35, gap := none, inW := false } := by decide +kernel
 
 end Keccaktree.Kernels.Avx2X10.InPlace.GenX3.S24
