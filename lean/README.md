@@ -9,6 +9,11 @@ for every input.
 cd lean && lake build        # what CI builds: the portable-kernel proofs, the models, the kernel programs and tests (Lean 4.35, no Mathlib)
 ```
 
+> **State:** the proofs are about the libraries shipped in `lib/` at main 072a0cf. What is and is
+> not proved there (Windows, `avx2_hybrid` and the keccak320 assembly kernels are not) is in
+> [`results/STATUS.md`](../results/STATUS.md); the kernel counts and attestation paths below describe
+> the first proofs (`results/STATUS_2ecd734.md`).
+
 ## What is proved
 
 `Keccaktree/Proof.lean`, for every 64-byte node and digest byte `j < 32`:

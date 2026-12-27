@@ -888,11 +888,11 @@
 
 [x86-64 library] lean/Keccaktree/Kernels/X86Lib.lean sha256 ce5ecb0c01cf7d877f8ad536b02ba6f8d4b9065098e8d4a1ee564ccc91c21661 (changed since the first proofs)
   theorem   Keccaktree.Kernels.X86Lib.lib_x86_all
-    axioms  NOT CHECKED
+    axioms  checked here: propext, Classical.choice, Quot.sound + 50296 bv_decide certificates
 
 [x86-64 library, in place] lean/Keccaktree/Kernels/X86LibInPlace.lean sha256 17d7a8d98a7c649225425b4f8ed037e427f06837c43039028bba51510dc82344 (changed since the first proofs)
   theorem   Keccaktree.Kernels.X86LibInPlace.lib_inplace_x86_all
-    axioms  NOT CHECKED
+    axioms  checked here: propext, Classical.choice, Quot.sound + 50296 bv_decide certificates
 
 [RISC-V library (VLEN 128/256/512, any vl choice)] lean/Keccaktree/Kernels/RvLib.lean sha256 b009970717816768ec9f82a5cbf5fe10066a12b6d7bda001cd15a882e071630c
   theorem   Keccaktree.Kernels.RvLib.lib2
