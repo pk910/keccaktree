@@ -618,21 +618,21 @@
   gen       Rv64X1/GenSJ 4 31354a2e0318ba56bd76d98a0e127b9e07d31cc2bea85a4773798af6ff65e6f2
   gen       Rv64X1/GenSX 4 f2f7ed7955c73da210d99e6dedd9f2ef04f394868701bc1dc96dba43e1a815fa
   theorem   Keccaktree.Kernels.Rv64X1.All.rv64_x1_all
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.Rv64X1.All.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.Rv64X1.All.kernel_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.Rv64X1.AllU.rv64_x1_allU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.Rv64X1.AllU.kernelU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.Rv64X1.AllU.kernelU_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.Rv64X1.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.Rv64X1.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
 
 [zbb_x1] RISC-V
   object    linux_riscv64/keccak256_zbb_x1.o sha256 b914369dd83062ff29d76501ce1555d3f991b09af82a4015c3a5dbfb1de5dc28
@@ -648,21 +648,21 @@
   gen       ZbbX1/GenSJ 4 5b004222a30344008840addf71a706c4246567cd893701b4cee9b0cc8330201e
   gen       ZbbX1/GenSX 4 9baf45f0aa36c053a1cc01d0f43261429a3e7fcc16ac2bf7448944fc206c98d9
   theorem   Keccaktree.Kernels.ZbbX1.All.zbb_x1_all
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.ZbbX1.All.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.ZbbX1.All.kernel_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.ZbbX1.AllU.zbb_x1_allU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.ZbbX1.AllU.kernelU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.ZbbX1.AllU.kernelU_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.ZbbX1.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
   theorem   Keccaktree.Kernels.ZbbX1.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 741 bv_decide certificates
 
 [rvv_v2] RISC-V VLEN 128
   object    linux_riscv64/keccak256_rvv.o sha256 e6a1919d8744b9b544645b127d6d5311cbb9db60006cb704860b15e016a06776
@@ -676,23 +676,23 @@
   gen       RvvV2/GenM1 27 f5fabd302ed6c5cb455195a74419bf4ea88fae09618d3c468901072b8b4fecc5
   gen       RvvV2/GenM2 27 4ed1a07e2b5b3393e1c4ec04df72a90152b791153c9211f7cdc9333263ddef93
   theorem   Keccaktree.Kernels.RvvV2.All.all
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV2.All.all_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV2.All.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV2.All.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV2.All.kernel_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV2.AllUM.norm_thmU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2521 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2521 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV2.AllUM.kernelU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2521 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2521 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV2.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV2.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
 
 [rvv_v4] RISC-V VLEN 256
   object    linux_riscv64/keccak256_rvv.o sha256 e6a1919d8744b9b544645b127d6d5311cbb9db60006cb704860b15e016a06776
@@ -710,23 +710,23 @@
   gen       RvvV4/GenM3 27 229614be9d5e45d44c998e5a1110e0fb193a6033a9c5f283d79d418f5e3f56af
   gen       RvvV4/GenM4 27 c25474fa96e45a4b5269517d3908fc032cc9fef06aaff4badcd106761cdb802b
   theorem   Keccaktree.Kernels.RvvV4.All.all
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV4.All.all_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV4.All.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV4.All.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV4.All.kernel_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV4.AllUM.norm_thmU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4837 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4837 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV4.AllUM.kernelU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4837 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4837 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV4.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV4.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
 
 [rvv_v8] RISC-V VLEN 512
   object    linux_riscv64/keccak256_rvv.o sha256 e6a1919d8744b9b544645b127d6d5311cbb9db60006cb704860b15e016a06776
@@ -752,23 +752,23 @@
   gen       RvvV8/GenM7 27 b1a937be760ce1aacd40e4802e6761d51fbc394bfdd813a56efad475862b1ec4
   gen       RvvV8/GenM8 27 fc469f5e683027034f195be7754fae6f624fa3f975917a6a6970d59929a5e98a
   theorem   Keccaktree.Kernels.RvvV8.All.all
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV8.All.all_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV8.All.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV8.All.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV8.All.kernel_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV8.AllUM.norm_thmU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 9469 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 9469 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV8.AllUM.kernelU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 9469 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 9469 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV8.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvV8.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
 
 [rvv_zvkb_v2] RISC-V VLEN 128
   object    linux_riscv64/keccak256_rvv_zvkb.o sha256 a16a595426633663b9b295caff722cb1e47e067b4ebc8c94c6f5ba326d23151f
@@ -782,23 +782,23 @@
   gen       RvvZvkbV2/GenM1 27 bc5f901bfd2d6ce0ebd711f4256e4d41202d8dfcf7c0887ca507aae9ed1d1960
   gen       RvvZvkbV2/GenM2 27 cd8957b967039a5a589d85ecc5d63e8e973edb8f227ebe3a8d6f95fabd97fed4
   theorem   Keccaktree.Kernels.RvvZvkbV2.All.all
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV2.All.all_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV2.All.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV2.All.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV2.All.kernel_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV2.AllUM.norm_thmU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2521 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2521 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV2.AllUM.kernelU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2521 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2521 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV2.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV2.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1186 bv_decide certificates
 
 [rvv_zvkb_v4] RISC-V VLEN 256
   object    linux_riscv64/keccak256_rvv_zvkb.o sha256 a16a595426633663b9b295caff722cb1e47e067b4ebc8c94c6f5ba326d23151f
@@ -816,23 +816,23 @@
   gen       RvvZvkbV4/GenM3 27 80517334c31297cc429e1f260c5696ff9678ee206a32e7ef82651a2303e7d258
   gen       RvvZvkbV4/GenM4 27 78ec97422e35da56227fab582baa9f2c5b4292f13a074868998a459558819541
   theorem   Keccaktree.Kernels.RvvZvkbV4.All.all
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV4.All.all_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV4.All.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV4.All.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV4.All.kernel_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV4.AllUM.norm_thmU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4837 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4837 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV4.AllUM.kernelU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4837 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4837 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV4.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV4.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 2344 bv_decide certificates
 
 [rvv_zvkb_v8] RISC-V VLEN 512
   object    linux_riscv64/keccak256_rvv_zvkb.o sha256 a16a595426633663b9b295caff722cb1e47e067b4ebc8c94c6f5ba326d23151f
@@ -858,23 +858,23 @@
   gen       RvvZvkbV8/GenM7 27 e9a38de2b6b6ae792fe214a00d62b1b2477c8bbda014e9d62576653eeb5bd98f
   gen       RvvZvkbV8/GenM8 27 3e4cf12079a5ad3e19f7357c9d7e71f251170459fa88092b69f33f88eb1a2652
   theorem   Keccaktree.Kernels.RvvZvkbV8.All.all
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV8.All.all_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV8.All.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV8.All.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV8.All.kernel_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV8.AllUM.norm_thmU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 9469 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 9469 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV8.AllUM.kernelU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 9469 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 9469 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV8.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
   theorem   Keccaktree.Kernels.RvvZvkbV8.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4660 bv_decide certificates
 
 [avx2_hybrid] x86-64: NOT MODELLED, NOT VERIFIED (rdpid, cpuid, a writable byte table; see lean/Keccaktree/Asm/LibShapes.lean)
 
@@ -896,39 +896,39 @@
 
 [RISC-V library (VLEN 128/256/512, any vl choice)] lean/Keccaktree/Kernels/RvLib.lean sha256 b009970717816768ec9f82a5cbf5fe10066a12b6d7bda001cd15a882e071630c
   theorem   Keccaktree.Kernels.RvLib.lib2
-    axioms  carried over: propext, Classical.choice, Quot.sound + 3637 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 3637 bv_decide certificates
   theorem   Keccaktree.Kernels.RvLib.lib2ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 3637 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 3637 bv_decide certificates
   theorem   Keccaktree.Kernels.RvLib.lib4
-    axioms  carried over: propext, Classical.choice, Quot.sound + 5953 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 5953 bv_decide certificates
   theorem   Keccaktree.Kernels.RvLib.lib4ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 5953 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 5953 bv_decide certificates
   theorem   Keccaktree.Kernels.RvLib.lib8
-    axioms  carried over: propext, Classical.choice, Quot.sound + 10585 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 10585 bv_decide certificates
   theorem   Keccaktree.Kernels.RvLib.lib8ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 10585 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 10585 bv_decide certificates
 
 [RISC-V scalar library, any buffer alignment] lean/Keccaktree/Kernels/RvLibU.lean sha256 3eb2e64353ea94c31f76515f0e7732ef1823541a72615d437c20d0ec5e4d2bdb
   theorem   Keccaktree.Kernels.RvLibU.libU
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1320 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1320 bv_decide certificates
   theorem   Keccaktree.Kernels.RvLibU.libU_ch
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1320 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1320 bv_decide certificates
 
 [RISC-V library, any buffer alignment] lean/Keccaktree/Kernels/RvLibUV.lean sha256 bc534e6d07d8b099a4cdf4365c9fadad73a1235278c34c73c79c487c0697d554
   theorem   Keccaktree.Kernels.RvLibUV.lib2U
-    axioms  carried over: propext, Classical.choice, Quot.sound + 6121 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 6121 bv_decide certificates
   theorem   Keccaktree.Kernels.RvLibUV.lib4U
-    axioms  carried over: propext, Classical.choice, Quot.sound + 10753 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 10753 bv_decide certificates
   theorem   Keccaktree.Kernels.RvLibUV.lib8U
-    axioms  carried over: propext, Classical.choice, Quot.sound + 20017 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 20017 bv_decide certificates
 
 [RISC-V library, in place] lean/Keccaktree/Kernels/RvLibInPlace.lean sha256 7ab9550ac5ffc7890320ce82827e9a6a6e9a046186ca8d49cfcea4e914aacbea
   theorem   Keccaktree.Kernels.RvLibInPlace.lib_inplace2
-    axioms  carried over: propext, Classical.choice, Quot.sound + 3637 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 3637 bv_decide certificates
   theorem   Keccaktree.Kernels.RvLibInPlace.lib_inplace4
-    axioms  carried over: propext, Classical.choice, Quot.sound + 5953 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 5953 bv_decide certificates
   theorem   Keccaktree.Kernels.RvLibInPlace.lib_inplace8
-    axioms  carried over: propext, Classical.choice, Quot.sound + 10585 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 10585 bv_decide certificates
 
 [core] lean/Keccaktree/Asm/LibShapes.lean, lean/Keccaktree/Dispatch.lean, lean/Keccaktree/Proof.lean, lean/Keccaktree/Proof320.lean
   theorem   Keccaktree.Asm.LibTable.lib_arm_2
