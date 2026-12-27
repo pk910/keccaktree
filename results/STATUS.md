@@ -26,7 +26,7 @@ models at d14067f, not for the models in the tree.
 | keccak320 statement layer (`Asm/K320/*`, `lean/mk_k320.py`) | done; literal 80-byte / 40-byte analogues of the keccak256 definitions |
 | keccak320 `scalar_x1` (AArch64), every count | ✅ proved at d14067f (613 certificates; `results/attestation/head/out_Head_k320_scalar_x1.txt`); to be rebuilt on the extended models; in place: in progress |
 | other keccak320 kernels | in progress on the VMs (scalar twins first, then vector) |
-| avx2_hybrid | program imported; proof in progress (VM3) |
+| avx2_hybrid (linux, keccak256) | ✅ **proved** on the extended x86 model (`Kernels/Avx2Hybrid/Lib.lean`: any count, any table contents, any `rdpid`/`cpuid` result → tail call to avx2_x8 or avx2_x6 from that kernel's entry state, nothing written to input or output); `Dispatch.hash_x86` now uses its library theorem instead of an assumption (table shape `x86Shape3`, `Asm/LibShapes3.lean`); axioms `results/attestation/head/out_Head_hybrid.txt`. The 15-kernel table `X86Lib3` builds after the x86 rebuild |
 | Windows (`lib/windows_amd64`) | all 30 objects translate; `EntryWin64` and the frame proofs in progress (VM3) |
 | independent `leanchecker` replay of the x86 tree at d14067f | running (VM3) |
 

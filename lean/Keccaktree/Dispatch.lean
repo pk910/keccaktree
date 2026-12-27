@@ -1,4 +1,4 @@
-import Keccaktree.Asm.LibShapes
+import Keccaktree.Asm.LibShapes3
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
@@ -20,10 +20,11 @@ user overrides.
 `mrs MIDR_EL1`, `sysctlbyname`, `riscv_hwprobe`, `csrr vlenb`), the extensions each kernel
 executes (`needsX86`, `needsArm`, `needsRv`), user `override` functions (called as given), the
 memory-model assumption for concurrent first calls (an aligned 8-byte plain store or load of
-`hash_ptr` is not torn), the Go bindings' copy of the same rules (`bindings_*.go`), and
-**`keccaktree_keccak256_avx2_hybrid`**: that stub (`rdpid`, a byte table, `cpuid` leaf 1AH, then a
-tail call of avx2_x8 or avx2_x6 with the arguments untouched) is outside the x86 model and is
-*not* verified; the model takes it to be a call of one of those two kernels (`Impl.hybrid`).
+`hash_ptr` is not torn), and the Go bindings' copy of the same rules (`bindings_*.go`).
+**`keccaktree_keccak256_avx2_hybrid`** (`rdpid`, a byte table, `cpuid` leaf 1AH, then a tail call of
+avx2_x8 or avx2_x6 with the arguments untouched) is a kernel of the x86 table (`x86Shape3`): its
+machine code is verified for any table contents and any `rdpid` / `cpuid` results
+(`Kernels/Avx2Hybrid/Lib.lean`); `Impl.hybrid` is a library run of that symbol.
 keccak320 (`keccaktree_detect320`) picks the twin of the same kernel; the twins are not verified.
 
 **Proved**:
@@ -38,7 +39,7 @@ keccak320 (`keccaktree_detect320`) picks the twin of the same kernel; the twins 
 * `hash_x86` / `hash_arm` / `hash_rv`: with the kernels' all-count theorems in a table of the
   library's shape, every `keccaktree_hash(out, in, count)` after `keccaktree_init(NULL)` is the
   portable C kernel (`Proof.hashC_spec`) or a library run that writes every node's digest
-  (`LibOk`); for the hybrid dispatcher, `LibOk` holds for either target.
+  (`LibOk`); the hybrid dispatcher is one of the library's kernels.
 -/
 namespace Keccaktree.Dispatch
 open Keccaktree.Asm Keccaktree.Asm.X86 Keccaktree.Asm.LibX86 Keccaktree.Asm.LibTable Keccaktree.Asm.Library
@@ -46,7 +47,7 @@ open Keccaktree.Asm Keccaktree.Asm.X86 Keccaktree.Asm.LibX86 Keccaktree.Asm.LibT
 /-- What `hash_ptr` points to. -/
 inductive Impl where
   | generic
-  /-- `keccaktree_keccak256_avx2_hybrid`: every call runs avx2_x8 or avx2_x6 (unverified stub) -/
+  /-- `keccaktree_keccak256_avx2_hybrid`: every call tail-calls avx2_x8 or avx2_x6 (a kernel of `x86Shape3`) -/
   | hybrid
   | kernel (sym : String)
   deriving DecidableEq, Repr
@@ -184,30 +185,31 @@ theorem mem_table_of_name {isa : Isa} {EntryAt : String → Nat → Nat → (Int
 
 
 /-- **`keccaktree_hash` on x86-64 is correct.**  After `keccaktree_init(NULL)`, `hash_ptr` is the
-portable C kernel — whose batch contract is `Proof.hashC_spec` —, the hybrid dispatcher, or a library
-kernel `K` of the table.  From the x86 entry state of `keccaktree_hash(out, in, count)` (`EntryX86`,
-offset 0: the arguments are passed through) the library run of `K` writes every node's digest
-without a model fault; for the hybrid dispatcher this holds for each of the two kernels it may
-tail-call (the dispatcher's own instructions are not modelled). -/
-theorem hash_x86 (T : Table X86.isa EntryX86 Digest) (hT : T.shape = x86Shape2) (c : X86Cpu) :
+portable C kernel — whose batch contract is `Proof.hashC_spec` —, the hybrid dispatcher, or one of the
+fourteen other kernels `K` of the table (shape `x86Shape3`).  From the x86 entry state of
+`keccaktree_hash(out, in, count)` (`EntryX86`, offset 0: the arguments are passed through) the library
+run of `K` writes every node's digest without a model fault.  The hybrid dispatcher is the table's
+kernel `keccaktree_keccak256_avx2_hybrid` (machine code verified for any table contents and any
+`rdpid` / `cpuid` results); the CPU supports it (RDPID, CPUID leaf 1AH) and both kernels it tail-calls. -/
+theorem hash_x86 (T : Table X86.isa EntryX86 Digest) (hT : T.shape = x86Shape3) (c : X86Cpu) :
     detectX86 c = .generic ∨
-    (detectX86 c = .hybrid ∧ c.rdpid = true ∧ c.leaf1a = true ∧ ∀ t ∈ hybridTargets, ∃ K ∈ T, K.name = t ∧
-      c.needs t = true ∧ ∀ (count : Nat) (input : Int → BitVec 64) (S : State (BitVec 64)),
+    (detectX86 c = .hybrid ∧ c.rdpid = true ∧ c.leaf1a = true ∧ (∀ t ∈ hybridTargets, c.needs t = true) ∧
+      ∃ K ∈ T, K.name = sym "avx2_hybrid" ∧ ∀ (count : Nat) (input : Int → BitVec 64) (S : State (BitVec 64)),
         EntryX86 K.name 0 count input S → LibOk T K 0 count input S) ∨
     ∃ K ∈ T, detectX86 c = .kernel K.name ∧ c.needs K.name = true ∧
       ∀ (count : Nat) (input : Int → BitVec 64) (S : State (BitVec 64)),
         EntryX86 K.name 0 count input S → LibOk T K 0 count input S := by
   rcases detectX86_sound c with h | ⟨h, hr, hl, ht⟩ | ⟨k, hk, hmem, hneeds⟩
   · exact Or.inl h
-  · refine Or.inr (Or.inl ⟨h, hr, hl, fun t htm => ?_⟩)
-    obtain ⟨hmem, hneeds⟩ := ht t htm
-    obtain ⟨K, hK, hname⟩ := mem_table_of_name T x86Shape2 hT t hmem
-    subst hname
-    exact ⟨K, hK, rfl, hneeds, fun count input S hS => lib_x86_2 T hT K hK 0 count input S hS⟩
+  · refine Or.inr (Or.inl ⟨h, hr, hl, fun t htm => (ht t htm).2, ?_⟩)
+    obtain ⟨K, hK, hname⟩ := mem_table_of_name T x86Shape3 hT (sym "avx2_hybrid") (by decide)
+    exact ⟨K, hK, hname, fun count input S hS => lib_x86_3 T hT K hK 0 count input S hS⟩
   · refine Or.inr (Or.inr ?_)
-    obtain ⟨K, hK, hname⟩ := mem_table_of_name T x86Shape2 hT k hmem
+    have hmem3 : k ∈ x86Shape3.map (·.1) := by
+      simp only [x86Shape3, List.map_append, List.mem_append]; exact Or.inl hmem
+    obtain ⟨K, hK, hname⟩ := mem_table_of_name T x86Shape3 hT k hmem3
     subst hname
-    exact ⟨K, hK, hk, hneeds, fun count input S hS => lib_x86_2 T hT K hK 0 count input S hS⟩
+    exact ⟨K, hK, hk, hneeds, fun count input S hS => lib_x86_3 T hT K hK 0 count input S hS⟩
 
 /-! ## User overrides and concurrent first calls (x86-64)
 
