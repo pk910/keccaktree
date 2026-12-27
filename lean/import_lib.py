@@ -58,6 +58,11 @@ _add(RV, [('rv64_x1', 'Rv64X1'), ('zbb_x1', 'ZbbX1'), ('rvv', 'Rvv'), ('rvv_zvkb
 # shipped kernels the instruction model cannot express
 NOT_MODELLED = {'avx2_hybrid': 'rdpid, cpuid and a writable byte table (per-core dispatcher that tail-calls avx2_x8 / avx2_x6)'}
 
+# keccak320 twins that the importer can translate today (the others need model additions: notes/head.md).
+# Programs live in Kernels/K320/<Ns>/Program.lean, namespace Keccaktree.Kernels.K320.<Ns>.
+for _g, _k, _ns in ((X86, 'x86_x1', 'X86X1'), (ARM, 'scalar_x1', 'ScalarX1'), (RV, 'rv64_x1', 'Rv64X1'), (RV, 'zbb_x1', 'ZbbX1')):
+    KERNELS['k320_' + _k] = (_g[0], _g[1], 'keccak320_' + _k, 'keccaktree_keccak320_' + _k, 'K320/' + _ns)
+
 CLASSES = {'x86': asm2lean.X86, 'arm': asm2lean.Arm, 'riscv': asm2lean.Riscv}
 
 
@@ -67,7 +72,7 @@ def sha256(path):
 
 
 def program_path(ns):
-    return os.path.join(HERE, 'Keccaktree', 'Kernels', ns, 'Program.lean')
+    return os.path.join(HERE, 'Keccaktree', 'Kernels', *ns.split('/'), 'Program.lean')
 
 
 class Archives:
@@ -102,7 +107,7 @@ def translate(ar, kernel):
 
     out = Out()
     t = CLASSES[isa](obj, sym)
-    t.emit('Keccaktree.Kernels.' + ns, out)
+    t.emit('Keccaktree.Kernels.' + ns.replace('/', '.'), out)
     return ''.join(out.parts), obj, getattr(t, 'pad', None)
 
 

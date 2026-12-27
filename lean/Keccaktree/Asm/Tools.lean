@@ -2,6 +2,7 @@ import Keccaktree.Asm.Exec
 import Keccaktree.Asm.Arm
 import Keccaktree.Asm.Riscv
 import Keccaktree.Asm.Compose
+import Keccaktree.Spec320
 import Std.Data.HashMap
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
@@ -56,6 +57,8 @@ structure IsaTool where
   initState : {α : Type} → [LaneOps α] → (Int → α) → α → Nat → Nat → State α
   /-- The register holding the remaining count (for tails). -/
   countOf : State (BitVec 64) → Nat
+  /-- keccak320 kernel: 80-byte nodes (10 input words), SHAKE padding, 5 digest words. -/
+  k320 : Bool := false
 
 def IsaTool.execTrace (T : IsaTool) [LaneOps α] (rodata : Array (BitVec 64)) (l : List T.Instr) (s : State α) : State α :=
   l.foldl (fun s i => T.exec rodata i s) s
@@ -216,15 +219,19 @@ def kindValue (A : Spec.State) (kind : Nat) : BitVec 64 :=
   if isRC kind then Spec.RC (kind - 75) else specQuantity A kind
 
 /-- Node `n` of the message `fun i => input word` as the state after `r` rounds. -/
-def nodeState (input : Int → BitVec 64) (n r : Nat) : Spec.State :=
+def nodeState (input : Int → BitVec 64) (n r : Nat) (k320 : Bool := false) : Spec.State :=
+  if k320 then
+    let bytes : Nat → BitVec 8 := fun i => ((input (Int.ofNat (10 * n + i / 8))) >>> (8 * (i % 8))).truncate 8
+    Spec.rounds r (Spec.absorb ⟨fun _ _ => 0#64⟩ (fun i => Spec.paddedDs 0x1f#8 80 bytes (136 * 0 + i)))
+  else
   let bytes : Nat → BitVec 8 := fun i => ((input (Int.ofNat (8 * n + i / 8))) >>> (8 * (i % 8))).truncate 8
   Spec.rounds r (Spec.absorb ⟨fun _ _ => 0#64⟩ (fun i => Spec.padded 64 bytes (136 * 0 + i)))
 
 /-- The 30 spec quantities of every node and round, materialised (the spec's
 own states are lazy closures; reading them repeatedly is slow). -/
-def specTable (input : Int → BitVec 64) (nodes : Nat) : Array (Array (Array (BitVec 64))) :=
+def specTable (input : Int → BitVec 64) (nodes : Nat) (k320 : Bool := false) : Array (Array (Array (BitVec 64))) :=
   Array.ofFn fun n : Fin nodes => Array.ofFn fun r : Fin 25 =>
-    let A := nodeState input n r
+    let A := nodeState input n r k320
     Array.ofFn fun kind : Fin nKinds => kindValue A kind
 
 /-- All (value ↦ match) pairs for `nodes` nodes. -/
@@ -323,8 +330,8 @@ def scan (prog : Array T.Instr) (rodata : Array (BitVec 64)) (entry count fuel l
     (windows : List (Region × Int × Int)) : IO Unit := do
   let in1 := randInput 1
   let in2 := randInput 2
-  let t1 := table (specTable in1 count)
-  let spec2 := specTable in2 count
+  let t1 := table (specTable in1 count T.k320)
+  let spec2 := specTable in2 count T.k320
   let locs := locations lanes windows
   let mut s1 := Run.init T rodata in1 count entry
   let mut s2 := Run.init T rodata in2 count entry
@@ -358,7 +365,7 @@ def scan (prog : Array T.Instr) (rodata : Array (BitVec 64)) (entry count fuel l
 /-- Probe: per step, only read the register lanes and look them up. -/
 def probe (prog : Array T.Instr) (rodata : Array (BitVec 64)) (entry count fuel lanes : Nat) : IO Unit := do
   let in1 := randInput 1
-  let t1 := table (specTable in1 count)
+  let t1 := table (specTable in1 count T.k320)
   let locs := locations lanes []
   let mut s1 := Run.init T rodata in1 count entry
   let mut hits := 0
@@ -492,8 +499,8 @@ def matchesAt (prog : Array T.Instr) (rodata : Array (BitVec 64)) (entry count n
     (windows : List (Region × Int × Int)) : IO Unit := do
   let in1 := randInput 1
   let in2 := randInput 2
-  let t1 := table (specTable in1 count)
-  let spec2 := specTable in2 count
+  let t1 := table (specTable in1 count T.k320)
+  let spec2 := specTable in2 count T.k320
   let locs := locations lanes windows
   let mut s1 := Run.init T rodata in1 count entry
   let mut s2 := Run.init T rodata in2 count entry
