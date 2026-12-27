@@ -350,13 +350,13 @@
   gen       Avx512X8d/GenX8 4 032afeea471e2ce7cd9226d4c004c0ff1349bed8984f7e50275575f815e7a7c8
   gen       Avx512X8d/GenX9 4 2c0bdb817b5a66d4f0d3682bcd18e072b934ba5e25677f8deb7867c0d6f09138
   theorem   Keccaktree.Kernels.Avx512X8d.All.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4455 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4455 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx512X8d.Lib.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4455 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4455 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx512X8d.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 981 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 981 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx512X8d.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4455 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4455 bv_decide certificates
 
 [avx512_x9] x86-64
   object    linux_amd64/keccak256_avx512_x9.o sha256 34b14253b6409b7d63857f303ba126fd32ab8aab95d562930bbf0ae53c8e1dae
