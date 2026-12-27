@@ -109,3 +109,18 @@ disk for it (the library tables need all kernels of an instruction set present a
 * avx2_x6: 12 dirs differ in the proof text of `seg_frame` only (`SEGFRAME_RW=0` reproduces the recorded hashes).
 * Everything else (x86, AArch64, all 66 RISC-V dirs, all generated glue) regenerates byte-identically.
 * Sizes: an avx2_x10 body or batch-exit slice needs ~20 GB and ~40 min; `Lib` of avx512_x9 ~42 GB, avx2_x6 ~29 GB.
+
+## keccak320 assembly kernels: statement layer and the first proved twin (2026-12-27)
+* Statement layer (new files, the keccak256 ones untouched): `Asm/K320/{Node,Library,LibX86,LibTable,LibArm,LibRv,
+  Nodes,ArmEntry}.lean`, derived by `lean/mk_k320.py` from the keccak256 files with counted substitutions
+  (80-byte nodes / 10 words, 40-byte digests / 5 words, `Spec.keccak320 80`, symbol prefix `keccaktree_keccak320_`).
+* Tooling: `kttool` has a keccak320 mode per kernel (`k320 := true`: SHAKE padding, 10/5-word windows);
+  `gen_plan_proof.py` `KT320=1` (node arithmetic, constant lanes 10..24 with 0x1f in lane 10); `find_plan.py` waits
+  for five digest lanes on `k320_*` kernels.  Default (keccak256) generator output is byte-identical.
+* Programs: the four scalar twins are imported from `lib/` (`Kernels/K320/{X86X1,ScalarX1,Rv64X1,ZbbX1}`, exact).
+* **Proved: `keccaktree_keccak320_scalar_x1`, every count** (`Kernels/K320/ScalarX1/All.lean`, derived from the
+  keccak256 proof by `lean/mk_k320_scalar_x1.py`; segments by `gen_segments_k320_scalar_x1.sh`): `scalar_x1_all`,
+  `norm_thm`, `kernel`, `lib`; 613 bv_decide certificates, standard axioms only
+  (`results/attestation/head/out_Head_k320_scalar_x1.txt`).  In place: not yet.
+* Recipe for the other twins: same frame as the keccak256 kernel with shifted indices → regenerate the segments
+  with `KT320=1` on the `k320_<k>` kttool entry, derive the glue by substitution, build.
