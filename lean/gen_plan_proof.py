@@ -205,12 +205,14 @@ SIMP_SPEC = SPEC_UNFOLD + ', ' + ', '.join(f'round_lane_{k}' for k in range(25))
 
 
 def const_val(k):
+    if IN_W == 10:   # keccak320: the SHAKE domain byte in lane 10
+        return '0x1f#64' if k == 10 else ('0x8000000000000000#64' if k == 16 else '0#64')
     return '1#64' if k == 8 else ('0x8000000000000000#64' if k == 16 else '0#64')
 
 
 def const_hyps(nodes):
     """the constant lanes 8..24 of the absorbed state of the nodes still at round 0"""
-    return [(n, k, f'L (A {n}) {k} = {const_val(k)}') for n in nodes for k in range(8, 25)]
+    return [(n, k, f'L (A {n}) {k} = {const_val(k)}') for n in nodes for k in range(IN_W, 25)]
 
 
 def quantity(node, kind):

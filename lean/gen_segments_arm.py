@@ -84,7 +84,7 @@ def digest_kinds(kernel, count, lanes, steps):
         m = re.match(r'^\((?:\.reg|\.mem|\.gd).*?\) (\d+) (\d+) (\d+) (\d+)$', ln)
         if m:
             node, rnd, kind = int(m.group(1)), int(m.group(2)), int(m.group(3))
-            if rnd == 24 and kind < 4:
+            if rnd == 24 and kind < (5 if kernel.startswith('k320_') else 4):
                 have.setdefault(node, set()).add(kind)
     return have
 

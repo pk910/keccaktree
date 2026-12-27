@@ -79,8 +79,9 @@ def kernels : List (String × Kernel) :=
    ("rvv_zvkb_v4", ⟨riscvTool 4, Keccaktree.Kernels.RvvZvkb.prog, Keccaktree.Kernels.RvvZvkb.rodata, Keccaktree.Kernels.RvvZvkb.entry⟩),
    ("rvv_zvkb_v8", ⟨riscvTool 8, Keccaktree.Kernels.RvvZvkb.prog, Keccaktree.Kernels.RvvZvkb.rodata, Keccaktree.Kernels.RvvZvkb.entry⟩)]
 
-def windows (count : Nat) : List (Keccaktree.Asm.Region × Int × Int) :=
-  [(rStack, 131072 - 1024, 131072), (rInput, 0, 8 * count), (rOutput, 0, 4 * count)]
+def windows (count : Nat) (k320 : Bool := false) : List (Keccaktree.Asm.Region × Int × Int) :=
+  if k320 then [(rStack, 131072 - 1024, 131072), (rInput, 0, 10 * count), (rOutput, 0, 5 * count)]
+  else [(rStack, 131072 - 1024, 131072), (rInput, 0, 8 * count), (rOutput, 0, 4 * count)]
 
 def main (args : List String) : IO UInt32 := do
   match args with
@@ -104,14 +105,14 @@ def main (args : List String) : IO UInt32 := do
       let rodata := patches.foldl (fun (r : Array (BitVec 64)) (i, v) => r.set! i (BitVec.ofNat 64 v)) K.rodata
       let count := a.toNat!
       match cmd with
-      | "scan" => scan T prog rodata entry count b.toNat! c.toNat! (windows count); return 0
+      | "scan" => scan T prog rodata entry count b.toNat! c.toNat! (windows count T.k320); return 0
       | "checkslice" => checkSlice T prog rodata entry count b.toNat! c.toNat!; return 0
       | "slice" => sliceLit T prog rodata entry count b.toNat! c.toNat!; return 0
       | "probespec" => probeSpec count b.toNat!; return 0
       | "probe" => probe T prog rodata entry count b.toNat! c.toNat!; return 0
       | "scanregs" => scan T prog rodata entry count b.toNat! c.toNat! []; return 0
-      | "scanmem" => scan T prog rodata entry count b.toNat! 0 (windows count); return 0
-      | "matches" => matchesAt T prog rodata entry count b.toNat! c.toNat! (windows count); return 0
+      | "scanmem" => scan T prog rodata entry count b.toNat! 0 (windows count T.k320); return 0
+      | "matches" => matchesAt T prog rodata entry count b.toNat! c.toNat! (windows count T.k320); return 0
       | "paths" =>
         -- code-path inventory: for every count 0..a run the model on the test message (fuel b) and print the
         -- executed instruction indices, the halting state, the hand-over and which digests the kernel wrote
