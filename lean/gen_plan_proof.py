@@ -168,9 +168,14 @@ def find_ctls(kernel, count, bounds):
     return {c: sorted(need[c]) for c in range(K + 1)}
 
 
+# KT320=1: a keccak320 kernel (80-byte nodes = 10 input words, 40-byte digests = 5 output words; the
+# generated slice proofs are the same, only the word <-> node arithmetic differs).  Default: keccak256.
+IN_W, OUT_W = (10, 5) if os.environ.get('KT320') else (8, 4)
+
+
 def mem_var(region, q):
-    if region == 1 and q >= 0: return f'(memVar rInput (Int.ofNat (8 * {q // 8} + {q % 8})))'
-    if region == 2 and q >= 0: return f'(memVar rOutput (Int.ofNat (4 * {q // 4} + {q % 4})))'
+    if region == 1 and q >= 0: return f'(memVar rInput (Int.ofNat ({IN_W} * {q // IN_W} + {q % IN_W})))'
+    if region == 2 and q >= 0: return f'(memVar rOutput (Int.ofNat ({OUT_W} * {q // OUT_W} + {q % OUT_W})))'
     return f'(memVar {region} ({q}))'
 
 
@@ -179,11 +184,11 @@ def var_id(v):
     if m: return 8 * int(m.group(1)) + int(m.group(2))
     m = re.match(r'\(gdVar (\d+)\)', v)
     if m: return 256 + int(m.group(1))
-    m = re.match(r'\(memVar rInput \(Int.ofNat \(8 \* (\d+) \+ (\d+)\)\)\)', v)
-    if m: r, q = 1, 8 * int(m.group(1)) + int(m.group(2))
+    m = re.match(r'\(memVar rInput \(Int.ofNat \((\d+) \* (\d+) \+ (\d+)\)\)\)', v)
+    if m: r, q = 1, int(m.group(1)) * int(m.group(2)) + int(m.group(3))
     else:
-        m = re.match(r'\(memVar rOutput \(Int.ofNat \(4 \* (\d+) \+ (\d+)\)\)\)', v)
-        if m: r, q = 2, 4 * int(m.group(1)) + int(m.group(2))
+        m = re.match(r'\(memVar rOutput \(Int.ofNat \((\d+) \* (\d+) \+ (\d+)\)\)\)', v)
+        if m: r, q = 2, int(m.group(1)) * int(m.group(2)) + int(m.group(3))
         else:
             m = re.match(r'\(memVar (\d+) \(?(-?\d+)\)?\)', v)
             r, q = int(m.group(1)), int(m.group(2))
@@ -1213,7 +1218,7 @@ def main():
         # the invariant's locations at bound c: 'input' (the input words), 'out' (matches in the output region),
         # 'regs' (matches in registers), 'mem<r>' (matches in region r), 'all' (every match)
         if mode == 'input':
-            return [(n, w, mem_var(1, 8 * n + w), 0, f'input word {w} of node {n}') for n in range(count) for w in range(8)]
+            return [(n, w, mem_var(1, IN_W * n + w), 0, f'input word {w} of node {n}') for n in range(count) for w in range(IN_W)]
         if mode == 'out':
             return matches(kernel, count, bounds[c], lanes, PLAN['rounds'][c], region_filter=2)
         if mode == 'regs':
@@ -1232,7 +1237,7 @@ def main():
     if 'INV0' in os.environ:
         allocs[0] = no_rc(alloc_at(0, os.environ['INV0']), os.environ['INV0'])
     elif all(PLAN['rounds'][0][n] == 0 for n in nodes):
-        allocs[0] = [(n, w, mem_var(1, 8 * n + w), 0, f'input word {w} of node {n}') for n in nodes for w in range(8)]
+        allocs[0] = [(n, w, mem_var(1, IN_W * n + w), 0, f'input word {w} of node {n}') for n in nodes for w in range(IN_W)]
     else:
         # a segment starting mid-way (e.g. after the first flag write of a batch): the locations then
         allocs[0] = matches(kernel, count, bounds[0], lanes, PLAN['rounds'][0])
