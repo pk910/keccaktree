@@ -123,7 +123,7 @@ def make_state(roles):
     return out
 
 
-CONTROL = {'b', 'ret', 'cbz', 'nop'}
+CONTROL = {'b', 'ret', 'cbz', 'nop', 'bti'}    # `bti c`: the entry landing pad, dropped by the translator
 
 
 def kernel_instrs(dis):
@@ -170,7 +170,7 @@ def memx(size=8, wb_ok=True):
 
 
 def t_arm():
-    c = rng.randrange(30)
+    c = rng.randrange(34)
     if c == 0:
         return ['eor %s, %s, %s' % (V(), V(), V())]
     if c == 1:
@@ -238,6 +238,15 @@ def t_arm():
                 'b kt_back', '1: b kt_back2']
     if c == 28:
         return ['cbz %s, 1f' % X(), 'b kt_back', '1: b kt_back2']
+    if c in (30, 31):      # single-structure lane store / load, 64-bit element 1, no offset (keccak320 twins)
+        return ['%s {v%d.d}[1], [%s]' % ('st1' if c == 30 else 'ld1', rng.randrange(32), rng.choice(['sp', X()]))]
+    if c in (32, 33):      # unscaled offset: stur / ldur (any multiple of 8 in the signed 9-bit range; q: also 8 mod 16)
+        ks = ['q', 'x', 'd'] if c == 32 else ['q', 'x']    # `ldur d`: as `ldr d` (finding M2, guarded by check_dload)
+        k = rng.choice(ks)
+        r = '%s%d' % (k, rng.choice([i for i in range(31) if i != 18]) if k == 'x' else rng.randrange(32))
+        b = rng.choice(['sp', X()])
+        off = 8 * rng.randrange(0, 32) if b == 'sp' else 8 * rng.randrange(-32, 32)
+        return ['%s %s, [%s, #%d]' % ('stur' if c == 32 else 'ldur', r, b, off)]
     return ['subs %s, %s, #0x%x' % (X(), X(), rng.randrange(4)), 'b.%s 1f' % rng.choice(['eq', 'ne', 'cs', 'cc', 'gt']),
             'b kt_back', '1: b kt_back2', ]
 
@@ -272,7 +281,7 @@ def main():
 
     for t in kernel_instrs(dis):
         add([t], 'kernel', nstate)
-    for _ in range(ntempl * 30):
+    for _ in range(ntempl * 34):
         add(t_arm(), 'tmpl-arm', 2)
     d = os.path.join(outdir, 'arm')
     os.makedirs(d, exist_ok=True)

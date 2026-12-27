@@ -58,9 +58,14 @@ _add(RV, [('rv64_x1', 'Rv64X1'), ('zbb_x1', 'ZbbX1'), ('rvv', 'Rvv'), ('rvv_zvkb
 # shipped kernels the instruction model cannot express
 NOT_MODELLED = {'avx2_hybrid': 'rdpid, cpuid and a writable byte table (per-core dispatcher that tail-calls avx2_x8 / avx2_x6)'}
 
-# keccak320 twins that the importer can translate today (the others need model additions: notes/head.md).
+# keccak320 twins that the importer can translate today (the others need model additions: notes/head.md;
+# the RVV twins translate since the strided segment forms are in Asm/Riscv.lean).
 # Programs live in Kernels/K320/<Ns>/Program.lean, namespace Keccaktree.Kernels.K320.<Ns>.
-for _g, _k, _ns in ((X86, 'x86_x1', 'X86X1'), (ARM, 'scalar_x1', 'ScalarX1'), (RV, 'rv64_x1', 'Rv64X1'), (RV, 'zbb_x1', 'ZbbX1')):
+# All eight AArch64 twins translate with the `st1 {v.d}[1]` / `stur` forms of the extended AArch64 model.
+for _g, _k, _ns in ((X86, 'x86_x1', 'X86X1'), (ARM, 'scalar_x1', 'ScalarX1'), (RV, 'rv64_x1', 'Rv64X1'), (RV, 'zbb_x1', 'ZbbX1'),
+                    (ARM, 'sha3_x2', 'Sha3X2'), (ARM, 'neon_x2', 'NeonX2'), (ARM, 'sha3_x3', 'Sha3X3'),
+                    (ARM, 'sha3_x3r', 'Sha3X3r'), (ARM, 'sha3_x3u', 'Sha3X3u'), (ARM, 'sha3_x3s', 'Sha3X3s'),
+                    (ARM, 'neon_x3', 'NeonX3'), (RV, 'rvv', 'Rvv'), (RV, 'rvv_zvkb', 'RvvZvkb')):
     KERNELS['k320_' + _k] = (_g[0], _g[1], 'keccak320_' + _k, 'keccaktree_keccak320_' + _k, 'K320/' + _ns)
 
 CLASSES = {'x86': asm2lean.X86, 'arm': asm2lean.Arm, 'riscv': asm2lean.Riscv}

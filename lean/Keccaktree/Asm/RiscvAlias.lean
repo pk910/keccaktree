@@ -10,7 +10,8 @@ set_option linter.unusedVariables false
 `Riscv.reads`: the cells a RISC-V step loads (`ld`: one word, `vlseg`: `nf·vl` words; the byte copies
 of misaligned buffers: `lbu` and `sb` the word holding the byte (`sb` inserts it), `vle8` the `vl/8` words
 (misaligned: the `vl/8 + 1` words it straddles), `vse8` misaligned the `vl/8 + 1` words it rewrites (its
-edge words keep their other bytes)); every other instruction loads nothing (each case explicit);
+edge words keep their other bytes); `vlsseg` and `vssseg` the span of `stride/8·(vl - 1) + nf` words (the
+store model rewrites the words between its segments with their own values)); every other instruction loads nothing (each case explicit);
 `exec_local` as for x86; `footIsa vlmax`: the instruction set with footprints (`AliasGen.lean`).
 -/
 namespace Keccaktree.Asm.Riscv
@@ -40,6 +41,12 @@ def reads (s : State α) : Instr → List (Region × Int)
   | .vse8 _ base => match addr s base 0 with
     | some a => if byteOf a = 0 then [] else storeCells (wordOf a) (s.vl / 8 + 1)
     | none => []
+  | .vlsseg _ base nf x => match addr s base 0, asConst (getR s x) with
+    | some a, some st => storeCells a (st.toNat / 8 * (s.vl - 1) + nf)
+    | _, _ => []
+  | .vssseg _ base nf x => match addr s base 0, asConst (getR s x) with
+    | some a, some st => storeCells a (st.toNat / 8 * (s.vl - 1) + nf)
+    | _, _ => []
   | .op _ _ _ _ | .opi _ _ _ _ | .li _ _ | .mv _ _ | .not _ _ | .lea _ _ | .sd _ _ _ | .br _ _ _ _ | .j _
   | .ret | .nop | .unsupported _ | .vsetvli _ _ | .vsetvlie8 _ _ _ | .vop _ _ _ _ | .vnot _ _
   | .vshifti _ _ _ _ | .vshiftx _ _ _ _ | .vxorx _ _ _ | .vmvi _ _ | .vmvx _ _ | .vmvv _ _ | .vsseg _ _ _ => []
@@ -119,6 +126,9 @@ theorem storeBytes_loc (rodata : Array (BitVec 64)) (m' : Region → Int → α)
 @[simp] theorem lane_wm (s : State α) (m' : Region → Int → α) (n l : Nat) :
     lane ({ s with mem := m' } : State α) n l = lane s n l := rfl
 @[simp] theorem vl_wm (s : State α) (m' : Region → Int → α) : ({ s with mem := m' } : State α).vl = s.vl := rfl
+
+theorem strideWords_wm (s : State α) (m' : Region → Int → α) (src nf sw n : Nat) (ws : List α) :
+    strideWords ({ s with mem := m' } : State α) src nf sw n ws = strideWords s src nf sw n ws := rfl
 
 theorem setActive_wm (s : State α) (m' : Region → Int → α) (d : Nat) (f : Nat → α) :
     setActive ({ s with mem := m' } : State α) d f = { setActive s d f with mem := m' } := rfl
@@ -293,6 +303,58 @@ theorem exec_local (vlmax : Nat) (rodata : Array (BitVec 64)) (m' : Region → I
           · simp only [hs, Option.map_some, writes, ha]; rfl
       · simp only [hc, ↓reduceIte, State.fail] at hne
         simp at hne
+  | vlsseg d base nf x =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢; rw [show writes s _ = [] from rfl]
+    simp only [withAddr, Arm.addr_wm, getR_wm, vl_wm] at hne ⊢
+    rcases ha : addr s base 0 with _ | a
+    · simp [ha, State.fail] at hne
+    · simp only [ha] at hne
+      dsimp only
+      rcases hx : asConst (getR s x) with _ | sv
+      · simp [hx, State.fail] at hne
+      · simp only [hx] at hne
+        dsimp only
+        by_cases hc : sv.toNat % 8 = 0 ∧ sv.toNat < 2 ^ 63
+        · simp only [if_pos hc] at hne ⊢
+          rw [X86.loadWords_loc rodata m' s a _ (by simpa [reads, ha, hx] using hag), rebase_nil]
+          rcases hl : s.loadWords rodata a (sv.toNat / 8 * (s.vl - 1) + nf) with _ | ws
+          · rfl
+          · dsimp only
+            rw [foldl_setActive_wm _ (fun f l => ws.getD (sv.toNat / 8 * l + f) (LaneOps.const 0))]; rfl
+        · simp [if_neg hc, State.fail] at hne
+  | vssseg src base nf x =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢
+    simp only [withAddr, Arm.addr_wm, getR_wm, vl_wm] at hne ⊢
+    rcases ha : addr s base 0 with _ | a
+    · simp [ha, State.fail] at hne
+    · simp only [ha] at hne
+      dsimp only
+      rcases hx : asConst (getR s x) with _ | sv
+      · simp [hx, State.fail] at hne
+      · simp only [hx] at hne
+        dsimp only
+        have hR : Agree m' (storeCells a (sv.toNat / 8 * (s.vl - 1) + nf)) s := by simpa [reads, ha, hx] using hag
+        have hW : writes s (.vssseg src base nf x) = storeCells a (sv.toNat / 8 * (s.vl - 1) + nf) := by
+          simp only [writes, ha, hx]
+        rw [hW]
+        by_cases hc : sv.toNat % 8 = 0 ∧ sv.toNat < 2 ^ 63 ∧ nf ≤ sv.toNat / 8
+        · simp only [if_pos hc] at hne ⊢
+          by_cases h0 : s.vl = 0
+          · simp only [if_pos h0]
+            rw [rebase_agree]
+            · rfl
+            · intro c hc'; exact hR c hc'
+          · simp only [if_neg h0] at hne ⊢
+            rw [X86.loadWords_loc rodata m' s a _ hR]
+            rcases hl : s.loadWords rodata a (sv.toNat / 8 * (s.vl - 1) + nf) with _ | ws
+            · simp [hl, State.fail] at hne
+            · simp only [hl] at hne
+              dsimp only
+              rw [strideWords_wm, X86.storeWords_loc m' s a]
+              rcases hs : s.storeWords a (strideWords s src nf (sv.toNat / 8) (sv.toNat / 8 * (s.vl - 1) + nf) ws) with _ | s'
+              · simp [hs, State.fail] at hne
+              · simp only [Option.map_some, strideWords_length]; rfl
+        · simp [if_neg hc, State.fail] at hne
 
 theorem writes_wm (s : State (BitVec 64)) (m' : Region → Int → BitVec 64) (i : Instr) :
     writes ({ s with mem := m' } : State (BitVec 64)) i = writes s i := by

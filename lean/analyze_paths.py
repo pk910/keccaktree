@@ -181,9 +181,10 @@ def du(t):
         elif op == '.br':    U += [('r', nums[0]), ('r', nums[1])]; X['branch'] = True
         elif op in ('.j', '.ret', '.nop', '.unsupported'): pass
         elif op == '.vsetvli': U += [('r', nums[1])]; D += [('r', nums[0]), ('vl',)]; X['fresh'] = nums[0]
-        elif op in ('.vlseg', '.vsseg'):
+        elif op in ('.vlseg', '.vsseg', '.vlsseg', '.vssseg'):
             U += [('r', nums[1]), ('vl',)]
-            if op == '.vlseg': D += [('v', nums[0] + k) for k in range(nums[2])]
+            if op in ('.vlsseg', '.vssseg'): U += [('r', nums[3])]      # the byte stride
+            if op in ('.vlseg', '.vlsseg'): D += [('v', nums[0] + k) for k in range(nums[2])]
             else: U += [('v', nums[0] + k) for k in range(nums[2])]
         elif op in ('.vmvx', '.vxorx', '.vshiftx'):
             U += [('r', nums[-1] if op != '.vshiftx' else nums[-1]), ('vl',)] + ([('v', nums[1])] if op != '.vmvx' else [])
@@ -225,9 +226,9 @@ def taint_path(path):
             addr_regs = {('r', g) for g, _ in mems(t)}
         elif isa == 'arm' and t.split()[0] in ('.ldr', '.str', '.ldp', '.stp'):
             addr_regs = {('r', int(re.sub(r'\(\.[xqd] \d+\)', '', t).split()[1]))}
-        elif isa == 'riscv' and t.split()[0] in ('.ld', '.sd', '.vlseg', '.vsseg'):
+        elif isa == 'riscv' and t.split()[0] in ('.ld', '.sd', '.vlseg', '.vsseg', '.vlsseg', '.vssseg'):
             nums_ = [int(x) for x in re.findall(r'(?<![#x\w])(-?\d+)(?![#\w])', t)]
-            addr_regs = {('r', nums_[1])}
+            addr_regs = {('r', nums_[1])} | ({('r', nums_[3])} if t.split()[0] in ('.vlsseg', '.vssseg') else set())
         Un = [norm(u) for u in U]
         addr_t = [u for u in Un if u in addr_regs and u in tr]
         vl_t = [u for u in Un if u == ('vl',) and u in tr]

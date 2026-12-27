@@ -9,7 +9,7 @@ set_option linter.unusedVariables false
 /-!
 # RISC-V in place: footprints of relocated runs, the aliased machine, the in-place library
 
-As `ArmAliasTrace.lean`: `cells_map`, `cells_reloc` (`ld`/`vlseg`/`lbu`/`vle8`, `sd`/`vsseg`/`sb`/`vse8`), **`Riscv.alIsa vlmax`**,
+As `ArmAliasTrace.lean`: `cells_map`, `cells_reloc` (`ld`/`vlseg`/`vlsseg`/`lbu`/`vle8`, `sd`/`vsseg`/`vssseg`/`sb`/`vse8`), **`Riscv.alIsa vlmax`**,
 **`mkKernelRvAl`**, **`lib_inplace_rv`**.  The vector loads and stores move `nf·vl` words, so their
 footprint depends on `vl`: it is control-independent exactly when the instruction may run with the
 dirty set (`fpOk := ctlOk`, no vector instruction with `vl` dirty) — what the kernels' `vl`
@@ -42,6 +42,12 @@ theorem reads_ovr (D : Dom) (c : Ctl) (s : State α) (i : Instr) (h : ctlOk D i 
   case vse8 src base =>
     have hv : D.vl = false := by simpa [ctlOk, isVec] using h
     simp only [reads, ovr_vl_clean D c s hv] <;> rfl
+  case vlsseg d base nf x =>
+    have hv : D.vl = false := by simpa [ctlOk, isVec] using h
+    simp only [reads, ovr_vl_clean D c s hv] <;> rfl
+  case vssseg src base nf x =>
+    have hv : D.vl = false := by simpa [ctlOk, isVec] using h
+    simp only [reads, ovr_vl_clean D c s hv] <;> rfl
   all_goals rfl
 
 theorem writes_ovr (D : Dom) (c : Ctl) (s : State α) (i : Instr) (h : ctlOk D i = true) :
@@ -51,6 +57,9 @@ theorem writes_ovr (D : Dom) (c : Ctl) (s : State α) (i : Instr) (h : ctlOk D i
     have hv : D.vl = false := by simpa [ctlOk, isVec] using h
     simp only [writes, ovr_vl_clean D c s hv] <;> rfl
   case vse8 src base =>
+    have hv : D.vl = false := by simpa [ctlOk, isVec] using h
+    simp only [writes, ovr_vl_clean D c s hv] <;> rfl
+  case vssseg src base nf x =>
     have hv : D.vl = false := by simpa [ctlOk, isVec] using h
     simp only [writes, ovr_vl_clean D c s hv] <;> rfl
   all_goals rfl
@@ -98,6 +107,20 @@ theorem cells_map {f : α → β} (hf : IsHom f) (vlmax : Nat) (rodata : Array (
     obtain ⟨a, ha⟩ := addr_some_of_withAddr _ _ _ _ hne
     have hv : (mapState f X).vl = X.vl := rfl
     refine ⟨?_, ?_⟩ <;> simp only [reads, writes, ha, addr_map_some hf _ _ _ _ ha, hv]
+  case vlsseg d base nf x =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    obtain ⟨a, ha⟩ := addr_some_of_withAddr _ _ _ _ hne
+    have hv : (mapState f X).vl = X.vl := rfl
+    rcases hx : LaneOps.asConst (getR X x) with _ | sv
+    · simp [withAddr, ha, hx, State.fail] at hne
+    · refine ⟨?_, ?_⟩ <;> simp only [reads, writes, ha, addr_map_some hf _ _ _ _ ha, hv, getR_map hf, hx, hf.asConst _ _ hx]
+  case vssseg src base nf x =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    obtain ⟨a, ha⟩ := addr_some_of_withAddr _ _ _ _ hne
+    have hv : (mapState f X).vl = X.vl := rfl
+    rcases hx : LaneOps.asConst (getR X x) with _ | sv
+    · simp [withAddr, ha, hx, State.fail] at hne
+    · refine ⟨?_, ?_⟩ <;> simp only [reads, writes, ha, addr_map_some hf _ _ _ _ ha, hv, getR_map hf, hx, hf.asConst _ _ hx]
   all_goals exact ⟨rfl, rfl⟩
 
 set_option maxHeartbeats 4000000 in
@@ -155,6 +178,24 @@ theorem cells_reloc (ρ : Reloc) (hρ : ρ.ok) (vlmax : Nat) (rodata : Array (Bi
     have hv : (relocState ρ X).vl = X.vl := rfl
     by_cases hk : byteOf a = 0 <;>
       refine ⟨?_, ?_⟩ <;> simp only [reads, writes, ha, hr, hv, wordOf_reloc ρ hρ, byteOf_reloc ρ hρ, hk, ↓reduceIte,
+        X86.storeCells_addr ρ hρ, List.map_nil]
+  case vlsseg d base nf x =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    obtain ⟨a, ha⟩ := addr_some_of_withAddr _ _ _ _ hne
+    have hr := addr_reloc ρ hρ X base 0 a ha (hok _ (by simp [decodes]))
+    have hv : (relocState ρ X).vl = X.vl := rfl
+    rcases hx : LaneOps.asConst (getR X x) with _ | sv
+    · simp [withAddr, ha, hx, State.fail] at hne
+    · refine ⟨?_, ?_⟩ <;> simp only [reads, writes, ha, hr, hv, getR_reloc, X86.reloc_asConst ρ hρ, hx,
+        X86.storeCells_addr ρ hρ, List.map_nil]
+  case vssseg src base nf x =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    obtain ⟨a, ha⟩ := addr_some_of_withAddr _ _ _ _ hne
+    have hr := addr_reloc ρ hρ X base 0 a ha (hok _ (by simp [decodes]))
+    have hv : (relocState ρ X).vl = X.vl := rfl
+    rcases hx : LaneOps.asConst (getR X x) with _ | sv
+    · simp [withAddr, ha, hx, State.fail] at hne
+    · refine ⟨?_, ?_⟩ <;> simp only [reads, writes, ha, hr, hv, getR_reloc, X86.reloc_asConst ρ hρ, hx,
         X86.storeCells_addr ρ hρ, List.map_nil]
   all_goals exact ⟨rfl, rfl⟩
 

@@ -1194,6 +1194,169 @@ theorem exec_map_nop (rodata : Array (BitVec 64)) (st : State α)
   · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte, next_map]
   · simp [exec, mapState, hh]
 
+theorem withByteAddr_map (s : State α) (base idx : Nat) (k : Addr → State α) (k' : Addr → State β)
+    (hne : (withByteAddr s base idx k).err = false)
+    (hk : ∀ a, (k a).err = false → k' a = mapState f (k a)) :
+    withByteAddr (mapState f s) base idx k' = mapState f (withByteAddr s base idx k) := by
+  simp only [withByteAddr] at hne ⊢
+  apply withX_map hf _ _ _ _ hne
+  intro b _ hne2
+  apply withX_map hf _ _ _ _ hne2
+  intro i _ hne3
+  by_cases hi : i.region = 0
+  · simp only [hi, ↓reduceIte] at hne3 ⊢; exact hk _ hne3
+  · simp only [hi, ↓reduceIte, fail_map]
+
+theorem exec_map_ormi (rodata : Array (BitVec 64)) (st : State α) (m : _) (imm : _)
+    (hne : (exec rodata (.ormi m imm) st).err = false) :
+    exec rodata (.ormi m imm) (mapState f st) = mapState f (exec rodata (.ormi m imm) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    apply withMem_map hf _ _ _ _ hne
+    intro a _ hne2
+    apply withLoad_map hf _ _ _ _ _ _ hne2
+    intro ws _ hne3
+    apply withStore_map hf _ _ _ _ (by rw [headD_map hf.lane]; simp only [List.map_cons, List.map_nil, hf.or, hf.const]) _ _ hne3
+    intro s' _ _; rfl
+  · simp [exec, mapState, hh]
+
+theorem exec_map_rdpid (rodata : Array (BitVec 64)) (st : State α) (d : _)
+    (hne : (exec rodata (.rdpid d) st).err = false) :
+    exec rodata (.rdpid d) (mapState f st) = mapState f (exec rodata (.rdpid d) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte]
+    rw [← next_map]; exact congrArg next (setGD_map' _ _ _ _ (by simp [lo32, State.oracle, hf.and, hf.const]))
+  · simp [exec, mapState, hh]
+
+theorem exec_map_cpuid (rodata : Array (BitVec 64)) (st : State α)
+    (hne : (exec rodata (.cpuid) st).err = false) :
+    exec rodata (.cpuid) (mapState f st) = mapState f (exec rodata (.cpuid) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte]
+    have ho : ∀ j : Int, lo32 ((mapState f st).oracle (4 * ((mapState f st).pc : Int) + j)) =
+        f (lo32 (st.oracle (4 * (st.pc : Int) + j))) := by
+      intro j; simp [lo32, State.oracle, hf.and, hf.const]
+    rw [← next_map]; apply congrArg next
+    simp only [ho, setGD_map]
+  · simp [exec, mapState, hh]
+
+theorem exec_map_movzxb (rodata : Array (BitVec 64)) (st : State α) (d : _) (src : _)
+    (hne : (exec rodata (.movzxb d src) st).err = false) :
+    exec rodata (.movzxb d src) (mapState f st) = mapState f (exec rodata (.movzxb d src) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte]
+    rw [← next_map]; exact congrArg next (setGD_map' _ _ _ _ (by simp [getGD_map hf, hf.and, hf.const]))
+  · simp [exec, mapState, hh]
+
+theorem exec_map_mov32 (rodata : Array (BitVec 64)) (st : State α) (d : _) (src : _)
+    (hne : (exec rodata (.mov32 d src) st).err = false) :
+    exec rodata (.mov32 d src) (mapState f st) = mapState f (exec rodata (.mov32 d src) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte]
+    rw [← next_map]; exact congrArg next (setGD_map' _ _ _ _ (by simp [lo32, getGD_map hf, hf.and, hf.const]))
+  · simp [exec, mapState, hh]
+
+theorem exec_map_shr32 (rodata : Array (BitVec 64)) (st : State α) (d : _) (imm : _)
+    (hne : (exec rodata (.shr32 d imm) st).err = false) :
+    exec rodata (.shr32 d imm) (mapState f st) = mapState f (exec rodata (.shr32 d imm) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte]
+    rw [← next_map]; exact congrArg next (setGD_map' _ _ _ _ (by simp [lo32, getGD_map hf, hf.and, hf.shr, hf.const]))
+  · simp [exec, mapState, hh]
+
+theorem exec_map_inc32 (rodata : Array (BitVec 64)) (st : State α) (d : _)
+    (hne : (exec rodata (.inc32 d) st).err = false) :
+    exec rodata (.inc32 d) (mapState f st) = mapState f (exec rodata (.inc32 d) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte]
+    rw [← next_map]; exact congrArg next (setGD_map' _ _ _ _ (by simp [lo32, getGD_map hf, hf.and, hf.add, hf.const]))
+  · simp [exec, mapState, hh]
+
+theorem exec_map_setcc (rodata : Array (BitVec 64)) (st : State α) (c : _) (d : _)
+    (hne : (exec rodata (.setcc c d) st).err = false) :
+    exec rodata (.setcc c d) (mapState f st) = mapState f (exec rodata (.setcc c d) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte]
+    rw [← next_map]; exact congrArg next (setGD_map' _ _ _ _ (by simp [getGD_map hf, hf.and, hf.or, hf.const, condHolds_map]))
+  · simp [exec, mapState, hh]
+
+theorem exec_map_leaw (rodata : Array (BitVec 64)) (st : State α) (d : _) (off : _)
+    (hne : (exec rodata (.leaw d off) st).err = false) :
+    exec rodata (.leaw d off) (mapState f st) = mapState f (exec rodata (.leaw d off) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte, setX_map hf, next_map]
+  · simp [exec, mapState, hh]
+
+theorem exec_map_loadb (rodata : Array (BitVec 64)) (st : State α) (d : _) (base : _) (idx : _)
+    (hne : (exec rodata (.loadb d base idx) st).err = false) :
+    exec rodata (.loadb d base idx) (mapState f st) = mapState f (exec rodata (.loadb d base idx) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    apply withByteAddr_map hf _ _ _ _ _ hne
+    intro a hne2
+    apply withLoad_map hf _ _ _ _ _ _ hne2
+    intro ws _ _
+    rw [headD_map hf.lane, ← next_map]
+    exact congrArg next (setGD_map' _ _ _ _ (by simp [hf.and, hf.shr, hf.const]))
+  · simp [exec, mapState, hh]
+
+theorem exec_map_storeb (rodata : Array (BitVec 64)) (st : State α) (base : _) (idx : _) (src : _)
+    (hne : (exec rodata (.storeb base idx src) st).err = false) :
+    exec rodata (.storeb base idx src) (mapState f st) = mapState f (exec rodata (.storeb base idx src) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    apply withByteAddr_map hf _ _ _ _ _ hne
+    intro a hne2
+    apply withLoad_map hf _ _ _ _ _ _ hne2
+    intro ws _ hne3
+    apply withStore_map hf _ _ _ _ (by rw [headD_map hf.lane, getGD_map hf]; simp only [List.map_cons, List.map_nil, hf.or, hf.and, hf.shl, hf.const]) _ _ hne3
+    intro s' _ _; rfl
+  · simp [exec, mapState, hh]
+
+theorem exec_map_vextr128 (rodata : Array (BitVec 64)) (st : State α) (lanes : _) (d : _) (a : _) (imm : _)
+    (hne : (exec rodata (.vextr128 lanes d a imm) st).err = false) :
+    exec rodata (.vextr128 lanes d a imm) (mapState f st) = mapState f (exec rodata (.vextr128 lanes d a imm) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte]
+    rw [← next_map]; apply congrArg next
+    apply writeV_map' hf
+    rw [getV_map hf, ← List.map_take, lane128_map hf.lane]
+  · simp [exec, mapState, hh]
+
+theorem exec_map_vextracti64x4 (rodata : Array (BitVec 64)) (st : State α) (m : _) (a : _) (imm : _)
+    (hne : (exec rodata (.vextracti64x4 m a imm) st).err = false) :
+    exec rodata (.vextracti64x4 m a imm) (mapState f st) = mapState f (exec rodata (.vextracti64x4 m a imm) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    apply withMem_map hf _ _ _ _ hne
+    intro ad _ hne2
+    apply withStore_map hf _ _ _ _ (by rw [getV_map hf, List.map_take, List.map_drop]) _ _ hne2
+    intro s' _ _; rfl
+  · simp [exec, mapState, hh]
+
+theorem exec_map_vinserti32x4 (rodata : Array (BitVec 64)) (st : State α) (d : _) (a : _) (b : _) (imm : _)
+    (hne : (exec rodata (.vinserti32x4 d a b imm) st).err = false) :
+    exec rodata (.vinserti32x4 d a b imm) (mapState f st) = mapState f (exec rodata (.vinserti32x4 d a b imm) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    apply withSrc_map hf _ _ _ _ _ _ hne
+    intro bs _ _
+    rw [← next_map]; apply congrArg next
+    apply writeV_map' hf
+    simp only [getV_map hf, ← List.map_take, List.map_map, Function.comp_def, getD_map hf.lane, map_ite]
+  · simp [exec, mapState, hh]
+
+theorem exec_map_vstoreh (rodata : Array (BitVec 64)) (st : State α) (m : _) (src : _)
+    (hne : (exec rodata (.vstoreh m src) st).err = false) :
+    exec rodata (.vstoreh m src) (mapState f st) = mapState f (exec rodata (.vstoreh m src) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    apply withMem_map hf _ _ _ _ hne
+    intro a _ hne2
+    apply withStore_map hf _ _ _ _ (by rw [getV_map hf, getD_map hf.lane]; rfl) _ _ hne2
+    intro s' _ _; rfl
+  · simp [exec, mapState, hh]
+
 theorem exec_map (rodata : Array (BitVec 64)) (i : Instr) (st : State α) (hne : (exec rodata i st).err = false) :
     exec rodata i (mapState f st) = mapState f (exec rodata i st) := by
   cases i with
@@ -1259,6 +1422,21 @@ theorem exec_map (rodata : Array (BitVec 64)) (i : Instr) (st : State α) (hne :
   | repmovsb => exact exec_map_repmovsb hf rodata st hne
   | tailcall name => exact exec_map_tailcall hf rodata st name hne
   | nop => exact exec_map_nop hf rodata st hne
+  | ormi m imm => exact exec_map_ormi hf rodata st m imm hne
+  | rdpid d => exact exec_map_rdpid hf rodata st d hne
+  | cpuid => exact exec_map_cpuid hf rodata st hne
+  | movzxb d src => exact exec_map_movzxb hf rodata st d src hne
+  | mov32 d src => exact exec_map_mov32 hf rodata st d src hne
+  | shr32 d imm => exact exec_map_shr32 hf rodata st d imm hne
+  | inc32 d => exact exec_map_inc32 hf rodata st d hne
+  | setcc c d => exact exec_map_setcc hf rodata st c d hne
+  | leaw d off => exact exec_map_leaw hf rodata st d off hne
+  | loadb d base idx => exact exec_map_loadb hf rodata st d base idx hne
+  | storeb base idx src => exact exec_map_storeb hf rodata st base idx src hne
+  | vextr128 lanes d a imm => exact exec_map_vextr128 hf rodata st lanes d a imm hne
+  | vextracti64x4 m a imm => exact exec_map_vextracti64x4 hf rodata st m a imm hne
+  | vinserti32x4 d a b imm => exact exec_map_vinserti32x4 hf rodata st d a b imm hne
+  | vstoreh m src => exact exec_map_vstoreh hf rodata st m src hne
 
 /-! Errors are sticky: an erroneous state stays erroneous (one lemma per instruction). -/
 omit hf in
@@ -1882,6 +2060,156 @@ theorem err_exec_nop (rodata : Array (BitVec 64)) (st : State α) (h : st.err = 
   · simp [exec, hh, h]
 
 omit hf in
+theorem err_exec_ormi (rodata : Array (BitVec 64)) (st : State α) (m : _) (imm : _) (h : st.err = true) :
+    (exec rodata (.ormi m imm) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_rdpid (rodata : Array (BitVec 64)) (st : State α) (d : _) (h : st.err = true) :
+    (exec rodata (.rdpid d) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_cpuid (rodata : Array (BitVec 64)) (st : State α) (h : st.err = true) :
+    (exec rodata (.cpuid) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_movzxb (rodata : Array (BitVec 64)) (st : State α) (d : _) (src : _) (h : st.err = true) :
+    (exec rodata (.movzxb d src) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_mov32 (rodata : Array (BitVec 64)) (st : State α) (d : _) (src : _) (h : st.err = true) :
+    (exec rodata (.mov32 d src) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_shr32 (rodata : Array (BitVec 64)) (st : State α) (d : _) (imm : _) (h : st.err = true) :
+    (exec rodata (.shr32 d imm) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_inc32 (rodata : Array (BitVec 64)) (st : State α) (d : _) (h : st.err = true) :
+    (exec rodata (.inc32 d) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_setcc (rodata : Array (BitVec 64)) (st : State α) (c : _) (d : _) (h : st.err = true) :
+    (exec rodata (.setcc c d) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_leaw (rodata : Array (BitVec 64)) (st : State α) (d : _) (off : _) (h : st.err = true) :
+    (exec rodata (.leaw d off) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_loadb (rodata : Array (BitVec 64)) (st : State α) (d : _) (base : _) (idx : _) (h : st.err = true) :
+    (exec rodata (.loadb d base idx) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_storeb (rodata : Array (BitVec 64)) (st : State α) (base : _) (idx : _) (src : _) (h : st.err = true) :
+    (exec rodata (.storeb base idx src) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_vextr128 (rodata : Array (BitVec 64)) (st : State α) (lanes : _) (d : _) (a : _) (imm : _) (h : st.err = true) :
+    (exec rodata (.vextr128 lanes d a imm) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_vextracti64x4 (rodata : Array (BitVec 64)) (st : State α) (m : _) (a : _) (imm : _) (h : st.err = true) :
+    (exec rodata (.vextracti64x4 m a imm) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_vinserti32x4 (rodata : Array (BitVec 64)) (st : State α) (d : _) (a : _) (b : _) (imm : _) (h : st.err = true) :
+    (exec rodata (.vinserti32x4 d a b imm) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
+theorem err_exec_vstoreh (rodata : Array (BitVec 64)) (st : State α) (m : _) (src : _) (h : st.err = true) :
+    (exec rodata (.vstoreh m src) st).err = true := by
+  cases hh : st.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withX, withMem, withSrc, withLoad, withStore, withByteAddr,
+      readG, binop, repBody, next, setX, State.setGD, State.setV, writeV, setFlagsSub, setFlagsNum, State.fail, h] <;>
+    (repeat' split) <;> (try simp_all) <;>
+      (try (rw [storeWords_err _ _ _ _ ‹State.storeWords _ _ _ = some _›]; exact h))
+  · simp [exec, hh, h]
+
+omit hf in
 theorem err_exec (rodata : Array (BitVec 64)) (i : Instr) (st : State α) (h : st.err = true) : (exec rodata i st).err = true := by
   cases i with
   | vmov lanes dst src mask => exact err_exec_vmov rodata st lanes dst src mask h
@@ -1946,6 +2274,21 @@ theorem err_exec (rodata : Array (BitVec 64)) (i : Instr) (st : State α) (h : s
   | repmovsb => exact err_exec_repmovsb rodata st h
   | tailcall name => exact err_exec_tailcall rodata st name h
   | nop => exact err_exec_nop rodata st h
+  | ormi m imm => exact err_exec_ormi rodata st m imm h
+  | rdpid d => exact err_exec_rdpid rodata st d h
+  | cpuid => exact err_exec_cpuid rodata st h
+  | movzxb d src => exact err_exec_movzxb rodata st d src h
+  | mov32 d src => exact err_exec_mov32 rodata st d src h
+  | shr32 d imm => exact err_exec_shr32 rodata st d imm h
+  | inc32 d => exact err_exec_inc32 rodata st d h
+  | setcc c d => exact err_exec_setcc rodata st c d h
+  | leaw d off => exact err_exec_leaw rodata st d off h
+  | loadb d base idx => exact err_exec_loadb rodata st d base idx h
+  | storeb base idx src => exact err_exec_storeb rodata st base idx src h
+  | vextr128 lanes d a imm => exact err_exec_vextr128 rodata st lanes d a imm h
+  | vextracti64x4 m a imm => exact err_exec_vextracti64x4 rodata st m a imm h
+  | vinserti32x4 d a b imm => exact err_exec_vinserti32x4 rodata st d a b imm h
+  | vstoreh m src => exact err_exec_vstoreh rodata st m src h
 
 end X86
 end Keccaktree.Asm

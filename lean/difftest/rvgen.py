@@ -36,6 +36,7 @@ class Roles:
         self.count = set()
         self.shift = set()
         self.bptr = set()
+        self.stride = set()
         self.seg = 0
 
 
@@ -66,6 +67,18 @@ def analyze(lines):
         m = re.match(r'^v[ls]seg(\d)e64\.v$', op)
         if m:
             roles.seg = int(m.group(1))
+        m = re.match(r'^v[ls]sseg(\d)e64\.v$', op)
+        if m:
+            roles.seg = int(m.group(1))
+            roles.stride.add(args[2])          # the byte stride register
+    # a pointer copied with `mv d, s` before its use as a base: s has d's role (the keccak320 bounce copies)
+    for text in lines:
+        m = re.match(r'^(?:\d+:\s*)?mv\s+(\w+),\s*(\w+)$', text.strip())
+        if m:
+            if m.group(1) in roles.ptr:
+                roles.ptr.add(m.group(2))
+            if m.group(1) in roles.bptr:
+                roles.bptr.add(m.group(2))
     return roles
 
 
@@ -118,6 +131,13 @@ def make_state(roles, vlmax):
     for r in roles.bptr:
         if r in IDX and IDX[r] not in (0, 1, 2, 3, 4):
             g[IDX[r]] = ('p', rng.choice([1, 2, 3]), MID + rng.randrange(-1600, 1600))
+    for r in roles.stride:
+        # the kernels' strides are 80 and 40; any multiple of 8 (the model's domain), sometimes anything
+        # (not whole words, negative: the model refuses, the state is counted as `model err`)
+        if r in IDX and IDX[r] not in (0, 1, 2, 3, 4):
+            k = rng.random()
+            g[IDX[r]] = ('d', 8 * rng.choice([roles.seg, roles.seg, 10, 5, rng.randrange(0, 24)]) if k < 0.85
+                         else rng.randrange(0, 200) if k < 0.93 else (1 << 64) - 8 * rng.randrange(1, 12))
     out = []
     for i in range(32):
         h, p = enc(g[i])
@@ -162,7 +182,50 @@ def mem(nf=1):
 
 
 VLMAX = 2
-NTEMPL = 33
+NTEMPL = 39
+
+
+def t_k320(c):
+    """the forms of the keccak320 twins: strided segment loads / stores (the stride in a register), an e8
+    vsetvli asking for more than VLMAX, and the twins' bounce sequences (80-byte nodes, 40-byte digests)"""
+    if c in (34, 35):
+        nf = rng.randrange(2, 9)
+        d = rng.randrange(0, 33 - nf)
+        b = rng.choice(['a0', 'a1', 'a3', 's2', 'sp', 't1'])
+        s = rng.choice(['a6', 't4', 's3', 'a5'])
+        pre = []
+        if rng.random() < 0.5:      # a constant stride, as in the kernels (`li a6, 80`)
+            lo = nf if c == 35 and rng.random() < 0.8 else 0
+            pre = ['li %s, %d' % (s, 8 * rng.choice([nf, 10, 5, rng.randrange(lo, 24)]))]
+        if rng.random() < 0.3:      # with a vl set just before
+            pre.append('vsetvli zero, %s, e64, m1, ta, ma' % rng.choice(['t0', 't3']))
+        return pre + ['%s%de64.v v%d, (%s), %s' % ('vlsseg' if c == 34 else 'vssseg', nf, d, b, s)]
+    if c == 36:
+        # e8 vsetvli around and beyond VLMAX (= lmul * VLEN / 8 bytes)
+        lmul = rng.choice([1, 2, 4, 8])
+        vb = 8 * VLMAX * lmul
+        n = rng.choice([vb, vb + 1, vb + 8, 2 * vb - 1, 2 * vb, 2 * vb + 1, rng.randrange(0, 3 * vb + 1), 8 * rng.randrange(0, 3 * vb // 8 + 1)])
+        t = rng.choice(['t3', 't4', 'a5'])
+        return ['li %s, %d' % (t, n), 'vsetvli %s, %s, e8, m%d, ta, ma' % (rng.choice(['zero', 'a5', 'a6', t]), t, lmul)]
+    if c == 37:
+        # the same, followed by a copy of the granted bytes (whole words)
+        lmul = rng.choice([1, 2, 4, 8])
+        vb = 8 * VLMAX * lmul
+        n = 8 * rng.randrange(0, 3 * vb // 8 + 1)
+        d = lmul * rng.randrange(32 // lmul)
+        return ['li t3, %d' % n, 'vsetvli a5, t3, e8, m%d, ta, ma' % lmul, 'vle8.v v%d, (a3)' % d, 'vse8.v v%d, (a4)' % d,
+                'add a3, a3, a5', 'add a4, a4, a5', 'sub t3, t3, a5']
+    # the twins' bounce sequences (rvv / rvv_zvkb), with vl = k nodes
+    k = rng.randrange(1, min(8, VLMAX) + 1)
+    if c == 38:
+        return ['li t0, %d' % k, 'vsetvli zero, t0, e64, m1, ta, ma', 'li a6, 80', 'mv a3, a1', 'slli t3, t0, 6',
+                'slli t4, t0, 4', 'add t3, t3, t4', 'mv a4, sp',
+                '3: vsetvli a5, t3, e8, m8, ta, ma', 'vle8.v v24, (a3)', 'vse8.v v24, (a4)', 'add a3, a3, a5',
+                'add a4, a4, a5', 'sub t3, t3, a5', 'bnez t3, 3b', 'vsetvli zero, t0, e64, m1, ta, ma', 'mv a3, sp',
+                'vlsseg8e64.v v0, (a3), a6', 'addi a3, a3, 64', 'vlsseg2e64.v v8, (a3), a6']
+    return ['li t0, %d' % k, 'vsetvli zero, t0, e64, m1, ta, ma', 'li a6, 40', 'slli t3, t0, 5', 'slli t4, t0, 3',
+            'add a5, t3, t4', 'vssseg5e64.v v0, (sp), a6', 'vsetvli zero, a5, e8, m8, ta, ma', 'vle8.v v24, (sp)',
+            'vse8.v v24, (a0)']
 
 
 def t_bytes(c):
@@ -195,6 +258,8 @@ def t_bytes(c):
 
 def t_rv():
     c = rng.randrange(NTEMPL + 1)
+    if c >= 34:
+        return t_k320(c)
     if c >= 27:
         return t_bytes(c)
     if c == 0:

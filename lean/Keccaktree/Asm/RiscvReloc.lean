@@ -18,6 +18,7 @@ def decodes (rodata : Array (BitVec 64)) (i : Instr) (s : State E) : List E :=
   match i with
   | .ld _ b _ | .sd _ b _ | .vlseg _ b _ | .vsseg _ b _ => [s.getGD b]
   | .lbu _ b _ | .sb _ b _ | .vle8 _ b | .vse8 _ b => [s.getGD b]
+  | .vlsseg _ b _ _ | .vssseg _ b _ _ => [s.getGD b]
   | .br _ a b _ => [getR s a, getR s b]
   | _ => []
 
@@ -68,6 +69,15 @@ theorem setGroup_reloc (vlmax : Nat) (s : State E) (d : Nat) (ws : List E) (n : 
   unfold setGroup
   exact (X86.foldl_hom (relocState ρ) _ _ (fun acc r => (setLanes_reloc' ρ acc (d + r) _ _ _
     (fun l => (getD_reloc ρ ws _).symm)).symm) _ _).symm
+
+theorem strideWords_reloc (s : State E) (src nf sw n : Nat) (ws : List E) :
+    strideWords (relocState ρ s) src nf sw n (ws.map (E.reloc ρ)) = (strideWords s src nf sw n ws).map (E.reloc ρ) := by
+  simp only [strideWords, List.map_map]
+  apply List.map_congr_left; intro q _
+  simp only [Function.comp_apply]
+  by_cases hc : q % sw < nf
+  · simp only [hc, ↓reduceIte]; exact lane_reloc ρ s _ _
+  · simp only [hc, ↓reduceIte]; exact getD_reloc ρ ws _
 
 theorem groupWord_reloc (vlmax : Nat) (s : State E) (src j : Nat) :
     groupWord vlmax (relocState ρ s) src j = E.reloc ρ (groupWord vlmax s src j) := lane_reloc ρ s _ _
@@ -300,11 +310,9 @@ theorem exec_reloc (vlmax : Nat) (rodata : Array (BitVec 64)) (i : Instr) (st : 
       rcases hx : LaneOps.asConst (getR st a) with _ | x
       · simp only [hx, fail_err''] at hne; exact absurd hne (by decide)
       · simp only [hx]
-        split
-        · have e : setR (relocState ρ st) d (const (BitVec.ofNat 64 x.toNat)) =
-              relocState ρ (setR st d (const (BitVec.ofNat 64 x.toNat))) := setR_reloc' ρ st d _ _ rfl
-          rw [e]; rfl
-        · rfl
+        have e : setR (relocState ρ st) d (const (BitVec.ofNat 64 (min x.toNat (8 * vlmax * lmul)))) =
+            relocState ρ (setR st d (const (BitVec.ofNat 64 (min x.toNat (8 * vlmax * lmul))))) := setR_reloc' ρ st d _ _ rfl
+        rw [e]; rfl
     | vle8 d base =>
       simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte, withAddr, vl_reloc'] at hne ⊢
       rcases ha : addr st base 0 with _ | a
@@ -333,6 +341,45 @@ theorem exec_reloc (vlmax : Nat) (rodata : Array (BitVec 64)) (i : Instr) (st : 
             · rfl
             · simp only [Option.map_some, next_reloc']
         · rfl
+    | vlsseg d base nf x =>
+      simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte, withAddr, vl_reloc', getR_reloc] at hne ⊢
+      rw [reloc_asConst ρ hρ]
+      rcases ha : addr st base 0 with _ | a
+      · simp only [ha, fail_err''] at hne; exact absurd hne (by decide)
+      · simp only [addr_reloc ρ hρ _ _ _ _ ha (hok _ (by simp [decodes]))]
+        rcases hx : LaneOps.asConst (getR st x) with _ | sv
+        · rfl
+        · dsimp only
+          split
+          · rw [loadWords_reloc ρ hρ]
+            rcases hl : st.loadWords rodata a (sv.toNat / 8 * (st.vl - 1) + nf) with _ | ws
+            · rfl
+            · simp only [Option.map_some]
+              rw [← next_reloc']; congr 1
+              exact (X86.foldl_hom (relocState ρ) _ _ (fun acc i => (setActive_reloc' ρ acc (d + i) _ _ (fun l => (getD_reloc ρ ws _).symm)).symm) _ _).symm
+          · rfl
+    | vssseg src base nf x =>
+      simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte, withAddr, vl_reloc', getR_reloc] at hne ⊢
+      rw [reloc_asConst ρ hρ]
+      rcases ha : addr st base 0 with _ | a
+      · simp only [ha, fail_err''] at hne; exact absurd hne (by decide)
+      · simp only [addr_reloc ρ hρ _ _ _ _ ha (hok _ (by simp [decodes]))]
+        rcases hx : LaneOps.asConst (getR st x) with _ | sv
+        · rfl
+        · dsimp only
+          split
+          · by_cases h0 : st.vl = 0
+            · simp only [h0, ↓reduceIte]; rfl
+            · simp only [h0, ↓reduceIte]
+              rw [loadWords_reloc ρ hρ]
+              rcases hl : st.loadWords rodata a (sv.toNat / 8 * (st.vl - 1) + nf) with _ | ws
+              · rfl
+              · simp only [Option.map_some]
+                rw [strideWords_reloc ρ, storeWords_reloc ρ hρ]
+                rcases hs : st.storeWords a (strideWords st src nf (sv.toNat / 8) (sv.toNat / 8 * (st.vl - 1) + nf) ws) with _ | s'
+                · rfl
+                · simp only [Option.map_some, next_reloc']
+          · rfl
   · simp [exec, relocState, hh]
 
 end

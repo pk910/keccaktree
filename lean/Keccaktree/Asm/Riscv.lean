@@ -6,7 +6,7 @@ set_option linter.unusedVariables false
 # RISC-V kernel semantics
 
 The instruction subset of `src/keccak256_{rv64_x1,zbb_x1,rvv,rvv_zvkb}.S` on
-the shared machine state.  The general registers `x0..x31` are data words in
+the shared machine state, and of their keccak320 twins (`keccak320_<k>.o`).  The general registers `x0..x31` are data words in
 `gd` (`x0` reads as zero; pointers and counts are constants in the `gprWord`
 encoding, decoded by `Arm.gx`); the vector registers `v0..v31` hold
 `vlmax = VLEN/64` lanes (`vlmax ≤ 8`), of which the first `vl` are active.
@@ -15,6 +15,17 @@ Vector operations leave the tail lanes undisturbed (one of the behaviours
 are `e64, m1` (`vsetvli`) and, for the byte copies of misaligned buffers,
 `e8, m4/m8` (`vsetvlie8`: `vl` counts bytes, read by `vle8`/`vse8` only; the
 translator checks that no `e64` operation runs under an `e8` setting).
+
+**Strided segments** (keccak320: 80-byte nodes, 40-byte digests).  `vlsseg<nf>e64.v` / `vssseg<nf>e64.v`
+take the byte stride from a general register; the model needs it to be a known non-negative multiple
+of 8 (whole words) and moves field `f` of segment `l < vl` between register `d + f`, lane `l`, and the
+word `stride/8 · l + f` after the base (see `exec`).
+
+**`vsetvli … e8` beyond `VLMAX`.**  `vsetvlie8` sets `vl = min(avl, VLMAX)` with `VLMAX = lmul·VLEN/8`
+bytes.  For `avl ≤ VLMAX` that is the only legal value; for `VLMAX < avl < 2·VLMAX` RVV 1.0 §6.3 also
+allows any `vl ≥ ⌈avl/2⌉`, which the model does not cover (the keccak256 kernels never ask for more
+than `VLMAX`; the keccak320 RVV twins do, in the byte copy of a misaligned input: `80·vl` bytes at
+`e8, m8`, where `VLMAX` is `VLEN` bytes, i.e. 64 bytes per `e64` lane).  `Riscv.isaCh` models the hardware's choice at the `e64` `vsetvli` only.
 
 **Bytes.**  Memory is word-addressed per region; a byte address `⟨r, o⟩` is byte
 `o % 8` of word `o / 8` (little endian).  `lbu`/`sb` read / insert one byte;
@@ -78,6 +89,9 @@ inductive Instr where
   | vsetvlie8 (d a lmul : Nat)                -- `vsetvli d, a, e8, m<lmul>`: `vl` in bytes
   | vle8 (d base : Nat)
   | vse8 (src base : Nat)
+  -- strided segments (`e64, m1`; the keccak320 twins): the byte stride is general register `x`
+  | vlsseg (d base nf x : Nat)                -- `vlsseg<nf>e64.v v<d>, (base), x`
+  | vssseg (src base nf x : Nat)              -- `vssseg<nf>e64.v v<src>, (base), x`
   deriving Repr, DecidableEq
 
 variable {α : Type} [LaneOps α]
@@ -175,6 +189,15 @@ def setGroup (vlmax : Nat) (s : State α) (d : Nat) (ws : List α) (n : Nat) : S
 /-- Word `j` of the register group at `src`. -/
 def groupWord (vlmax : Nat) (s : State α) (src j : Nat) : α := lane s (src + j / vlmax) (j % vlmax)
 
+/-- The words a strided segment store (`nf` fields per segment, segments `sw ≥ nf` words apart) writes
+back over the `n` words `ws` of its span: word `q` is field `q % sw` of segment `q / sw` (register
+`src + q % sw`, lane `q / sw`) if `q % sw < nf`, and stays `ws[q]` between the segments. -/
+def strideWords (s : State α) (src nf sw n : Nat) (ws : List α) : List α :=
+  (List.range n).map fun q => if q % sw < nf then lane s (src + q % sw) (q / sw) else ws.getD q (const 0)
+
+@[simp] theorem strideWords_length (s : State α) (src nf sw n : Nat) (ws : List α) :
+    (strideWords s src nf sw n ws).length = n := by simp [strideWords]
+
 /-- Branch condition on two offsets of the same region (counts, or pointers
 into the same region; both non-negative on the machine). -/
 def brHolds : BCond → Int → Int → Bool
@@ -249,9 +272,10 @@ def exec (vlmax : Nat) (rodata : Array (BitVec 64)) (i : Instr) (s : State α) :
   | .vsetvlie8 d a lmul =>
     match asConst (getR s a) with
     | some avl =>
-      -- `VLMAX = lmul · VLEN / 8` bytes; the kernels never ask for more (no choice to model)
-      if avl.toNat ≤ 8 * vlmax * lmul then next { setR s d (const (BitVec.ofNat 64 avl.toNat)) with vl := avl.toNat }
-      else s.fail
+      -- RVV 1.0 §6.3: `vl = AVL` if `AVL ≤ VLMAX` (`VLMAX = lmul · VLEN / 8` bytes); above that the model
+      -- takes `VLMAX`, the choice of the deterministic model (as `vsetvli`; see the header)
+      let vl := min avl.toNat (8 * vlmax * lmul)
+      next { setR s d (const (BitVec.ofNat 64 vl)) with vl := vl }
     | none => s.fail
   | .vle8 d base => withAddr s base 0 fun a =>
     if s.vl % 8 = 0 ∧ 0 < vlmax then
@@ -266,6 +290,41 @@ def exec (vlmax : Nat) (rodata : Array (BitVec 64)) (i : Instr) (s : State α) :
       | some s' => next s'
       | none => s.fail
     else s.fail
+  -- RVV 1.0 §7.5 (strided: element `l` at `x[rs1] + l · x[rs2]`, the stride in bytes) and §7.8.2
+  -- (strided segment: field `f` of segment `l < vl` is element `l` of register `vd + f`, at byte
+  -- `x[rs1] + l · x[rs2] + 8·f` for `EEW = 64`).  The model takes a stride that is a known
+  -- non-negative multiple of 8, `8·sw`, so that field `f` of segment `l` is word `sw · l + f` after
+  -- the base, and loads the whole span of `sw · (vl - 1) + nf` words (it fails unless the base is
+  -- word-aligned; the words between segments are read but not used).
+  | .vlsseg d base nf x => withAddr s base 0 fun a =>
+    match asConst (getR s x) with
+    | some st =>
+      if st.toNat % 8 = 0 ∧ st.toNat < 2 ^ 63 then
+        match s.loadWords rodata a (st.toNat / 8 * (s.vl - 1) + nf) with
+        | some ws =>
+          let s' := (List.range nf).foldl (fun s' f => setActive s' (d + f) fun l => ws.getD (st.toNat / 8 * l + f) (const 0)) s
+          next s'
+        | none => s.fail
+      else s.fail
+    | none => s.fail
+  -- The strided segment store (§7.8.2).  Segments must not overlap (`nf ≤ sw`: the order of
+  -- overlapping accesses is not specified, §7.8).  The span of `sw · (vl - 1) + nf` words is loaded
+  -- and stored back with the field words replaced: the words between segments keep their values
+  -- (the hardware does not touch them; the model needs them readable and writable).  `vl = 0`
+  -- stores nothing.
+  | .vssseg src base nf x => withAddr s base 0 fun a =>
+    match asConst (getR s x) with
+    | some st =>
+      if st.toNat % 8 = 0 ∧ st.toNat < 2 ^ 63 ∧ nf ≤ st.toNat / 8 then
+        if s.vl = 0 then next s else
+        match s.loadWords rodata a (st.toNat / 8 * (s.vl - 1) + nf) with
+        | some ws =>
+          match s.storeWords a (strideWords s src nf (st.toNat / 8) (st.toNat / 8 * (s.vl - 1) + nf) ws) with
+          | some s' => next s'
+          | none => s.fail
+        | none => s.fail
+      else s.fail
+    | none => s.fail
 
 def step (vlmax : Nat) (rodata : Array (BitVec 64)) (prog : Array Instr) (s : State α) : State α :=
   exec vlmax rodata (prog.getD s.pc .nop) s

@@ -25,8 +25,17 @@ import Keccaktree.Kernels.Rv64X1.Program
 import Keccaktree.Kernels.ZbbX1.Program
 import Keccaktree.Kernels.K320.X86X1.Program
 import Keccaktree.Kernels.K320.ScalarX1.Program
+import Keccaktree.Kernels.K320.Sha3X2.Program
+import Keccaktree.Kernels.K320.NeonX2.Program
+import Keccaktree.Kernels.K320.Sha3X3.Program
+import Keccaktree.Kernels.K320.Sha3X3r.Program
+import Keccaktree.Kernels.K320.Sha3X3u.Program
+import Keccaktree.Kernels.K320.Sha3X3s.Program
+import Keccaktree.Kernels.K320.NeonX3.Program
 import Keccaktree.Kernels.K320.Rv64X1.Program
 import Keccaktree.Kernels.K320.ZbbX1.Program
+import Keccaktree.Kernels.K320.Rvv.Program
+import Keccaktree.Kernels.K320.RvvZvkb.Program
 import Keccaktree.Kernels.Rvv.Program
 import Keccaktree.Kernels.RvvZvkb.Program
 /-! `kttool`: the proof-generation tools as a native executable.
@@ -68,8 +77,21 @@ def kernels : List (String × Kernel) :=
    ("scalar_x1", ⟨armTool, Keccaktree.Kernels.ScalarX1.prog, Keccaktree.Kernels.ScalarX1.rodata, Keccaktree.Kernels.ScalarX1.entry⟩),
    ("k320_x86_x1", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.X86X1.prog, Keccaktree.Kernels.K320.X86X1.rodata, Keccaktree.Kernels.K320.X86X1.entry⟩),
    ("k320_scalar_x1", ⟨{ armTool with k320 := true }, Keccaktree.Kernels.K320.ScalarX1.prog, Keccaktree.Kernels.K320.ScalarX1.rodata, Keccaktree.Kernels.K320.ScalarX1.entry⟩),
+   ("k320_sha3_x2", ⟨{ armTool with k320 := true }, Keccaktree.Kernels.K320.Sha3X2.prog, Keccaktree.Kernels.K320.Sha3X2.rodata, Keccaktree.Kernels.K320.Sha3X2.entry⟩),
+   ("k320_neon_x2", ⟨{ armTool with k320 := true }, Keccaktree.Kernels.K320.NeonX2.prog, Keccaktree.Kernels.K320.NeonX2.rodata, Keccaktree.Kernels.K320.NeonX2.entry⟩),
+   ("k320_sha3_x3", ⟨{ armTool with k320 := true }, Keccaktree.Kernels.K320.Sha3X3.prog, Keccaktree.Kernels.K320.Sha3X3.rodata, Keccaktree.Kernels.K320.Sha3X3.entry⟩),
+   ("k320_sha3_x3r", ⟨{ armTool with k320 := true }, Keccaktree.Kernels.K320.Sha3X3r.prog, Keccaktree.Kernels.K320.Sha3X3r.rodata, Keccaktree.Kernels.K320.Sha3X3r.entry⟩),
+   ("k320_sha3_x3u", ⟨{ armTool with k320 := true }, Keccaktree.Kernels.K320.Sha3X3u.prog, Keccaktree.Kernels.K320.Sha3X3u.rodata, Keccaktree.Kernels.K320.Sha3X3u.entry⟩),
+   ("k320_sha3_x3s", ⟨{ armTool with k320 := true }, Keccaktree.Kernels.K320.Sha3X3s.prog, Keccaktree.Kernels.K320.Sha3X3s.rodata, Keccaktree.Kernels.K320.Sha3X3s.entry⟩),
+   ("k320_neon_x3", ⟨{ armTool with k320 := true }, Keccaktree.Kernels.K320.NeonX3.prog, Keccaktree.Kernels.K320.NeonX3.rodata, Keccaktree.Kernels.K320.NeonX3.entry⟩),
    ("k320_rv64_x1", ⟨{ riscvTool 2 with k320 := true }, Keccaktree.Kernels.K320.Rv64X1.prog, Keccaktree.Kernels.K320.Rv64X1.rodata, Keccaktree.Kernels.K320.Rv64X1.entry⟩),
    ("k320_zbb_x1", ⟨{ riscvTool 2 with k320 := true }, Keccaktree.Kernels.K320.ZbbX1.prog, Keccaktree.Kernels.K320.ZbbX1.rodata, Keccaktree.Kernels.K320.ZbbX1.entry⟩),
+   ("k320_rvv_v2", ⟨{ riscvTool 2 with k320 := true }, Keccaktree.Kernels.K320.Rvv.prog, Keccaktree.Kernels.K320.Rvv.rodata, Keccaktree.Kernels.K320.Rvv.entry⟩),
+   ("k320_rvv_v4", ⟨{ riscvTool 4 with k320 := true }, Keccaktree.Kernels.K320.Rvv.prog, Keccaktree.Kernels.K320.Rvv.rodata, Keccaktree.Kernels.K320.Rvv.entry⟩),
+   ("k320_rvv_v8", ⟨{ riscvTool 8 with k320 := true }, Keccaktree.Kernels.K320.Rvv.prog, Keccaktree.Kernels.K320.Rvv.rodata, Keccaktree.Kernels.K320.Rvv.entry⟩),
+   ("k320_rvv_zvkb_v2", ⟨{ riscvTool 2 with k320 := true }, Keccaktree.Kernels.K320.RvvZvkb.prog, Keccaktree.Kernels.K320.RvvZvkb.rodata, Keccaktree.Kernels.K320.RvvZvkb.entry⟩),
+   ("k320_rvv_zvkb_v4", ⟨{ riscvTool 4 with k320 := true }, Keccaktree.Kernels.K320.RvvZvkb.prog, Keccaktree.Kernels.K320.RvvZvkb.rodata, Keccaktree.Kernels.K320.RvvZvkb.entry⟩),
+   ("k320_rvv_zvkb_v8", ⟨{ riscvTool 8 with k320 := true }, Keccaktree.Kernels.K320.RvvZvkb.prog, Keccaktree.Kernels.K320.RvvZvkb.rodata, Keccaktree.Kernels.K320.RvvZvkb.entry⟩),
    ("rv64_x1", ⟨riscvTool 2, Keccaktree.Kernels.Rv64X1.prog, Keccaktree.Kernels.Rv64X1.rodata, Keccaktree.Kernels.Rv64X1.entry⟩),
    ("zbb_x1", ⟨riscvTool 2, Keccaktree.Kernels.ZbbX1.prog, Keccaktree.Kernels.ZbbX1.rodata, Keccaktree.Kernels.ZbbX1.entry⟩),
    ("rvv_v2", ⟨riscvTool 2, Keccaktree.Kernels.Rvv.prog, Keccaktree.Kernels.Rvv.rodata, Keccaktree.Kernels.Rvv.entry⟩),

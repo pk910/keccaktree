@@ -21,11 +21,17 @@ inductive Cond where
   deriving Repr, DecidableEq
 
 /-- Register operand of a load/store: a 128-bit `q` register (both lanes), a
-64-bit `d` register (lane 0), or a general register. -/
+64-bit `d` register (lane 0), a general register, or `dh n`: the 64-bit element 1
+(bits 64..127) of vector register `n`, the operand `{v<n>.d}[1]` of the
+single-structure forms `st1` / `ld1` (Arm ARM DDI 0487, chapter C7.2, "ST1 (single
+structure)" and "LD1 (single structure)", no-offset form with a 64-bit element:
+`Mem[address, 8] = Elem[V[t], index, 64]`, resp. `Elem[rval, index, 64] = Mem[address, 8]`
+with `rval = V[t]`, i.e. the other element of the register is unchanged). -/
 inductive LReg where
   | q (n : Nat)
   | d (n : Nat)
   | x (n : Nat)
+  | dh (n : Nat)
   deriving Repr, DecidableEq
 
 inductive Instr where
@@ -55,7 +61,11 @@ inductive Instr where
   | subs (d a : Nat) (imm : Int)
   | cmp (a : Nat) (imm : Int)
   | csel (d a b : Nat) (c : Cond)
-  -- loads and stores; `wb`: 0 none, 1 pre-index, 2 post-index (`off` applied to the base)
+  -- loads and stores; `wb`: 0 none, 1 pre-index, 2 post-index (`off` applied to the base).
+  -- `off` is any byte offset: the scaled (`ldr`/`str`, LDR/STR (immediate), unsigned offset) and the
+  -- unscaled (`ldur`/`stur`, Arm ARM DDI 0487, chapters C6.2 and C7.2, "LDUR" / "STUR" and "LDUR (SIMD&FP)" /
+  -- "STUR (SIMD&FP)": `address = X[n] + SignExtend(imm9)`, no write-back) encodings are both `ldr`/`str`;
+  -- `st1 {v<n>.d}[1], [base]` / `ld1 {v<n>.d}[1], [base]` are `str` / `ldr` of `.dh n` with offset 0
   | ldr (r : LReg) (base : Nat) (off : Int)
   | ldrlit (r : LReg) (lo hi : BitVec 64)   -- literal pool
   | str (r : LReg) (base : Nat) (off : Int)
@@ -129,11 +139,13 @@ def regWords (s : State α) : LReg → List α
   | .q n => [lane s n 0, lane s n 1]
   | .d n => [lane s n 0]
   | .x n => [s.getGD n]
+  | .dh n => [lane s n 1]
 
 def regSize : LReg → Int
   | .q _ => 16
   | .d _ => 8
   | .x _ => 8
+  | .dh _ => 8
 
 /-- Load a register operand from words. -/
 def loadReg (s : State α) (r : LReg) (ws : List α) : State α :=
@@ -141,6 +153,7 @@ def loadReg (s : State α) (r : LReg) (ws : List α) : State α :=
   | .q n => setLanes s n (ws.getD 0 (const 0)) (ws.getD 1 (const 0))
   | .d n => setLanes s n (ws.getD 0 (const 0)) (lane s n 1)
   | .x n => s.setGD n (ws.getD 0 (const 0))
+  | .dh n => setLanes s n (lane s n 0) (ws.getD 0 (const 0))
 
 def next (s : State α) : State α := { s with pc := s.pc + 1 }
 

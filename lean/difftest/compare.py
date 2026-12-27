@@ -88,14 +88,29 @@ def wmatch(m, h, j):
     if m == h:
         return True
     r = m >> 56
-    if 1 <= r <= 4 and r in hdr and h == (hdr[r] + (m & MASK)) % (1 << 64):
+    if 1 <= r <= 5 and r in hdr and h == (hdr[r] + (m & MASK)) % (1 << 64):
         return True
     if isa == 'x86' and m < len(ins['addr']) and h == hdr['T'] + ins['addr'][m]:
         return True     # a return address (model: instruction index)
     return False
 
 
-FLAG_IGNORE = {'.alu', '.andn', '.add', '.andi', '.shl', '.addm', '.xorm', '.btc'}
+FLAG_IGNORE = {'.alu', '.andn', '.add', '.andi', '.shl', '.addm', '.xorm', '.btc', '.ormi', '.shr32', '.inc32'}
+
+
+def stale_after_vzeroupper(j):
+    """The model's `vzeroupper` keeps lanes 2.. of registers 0-15 (the CPU zeroes them); the translator
+    (`check_vzeroupper`) only lets a later instruction read the low two lanes of such a register, or reload
+    it with an unmasked `vmov` (which makes the model's register the CPU's again).  The registers still
+    stale at the end of the snippet: compared on lanes 0 and 1 only."""
+    stale = set()
+    for x in snip_instrs(j):
+        f = x.replace('(', ' ').replace(')', ' ').split()
+        if f[0] == '.vzeroupper':
+            stale = set(range(16))
+        elif f[0] == '.vmov' and f[-1] == 'none':
+            stale.discard(int(f[2]))
+    return stale
 
 
 def flags_policy(j, st):
@@ -149,11 +164,16 @@ for n, (m, h, st, mt) in enumerate(zip(mo, hw, init, meta)):
         for k in flags_policy(j, st):
             if m['F'][k] != h['F'][k]:
                 diffs.append('flag %s model %d hw %d' % ('zcnv'[k], m['F'][k], h['F'][k]))
+        stale = stale_after_vzeroupper(j) if isa == 'x86' else set()
         for i in range(NV):
             hv = h['V'].get(i)
             if hv is None:
                 continue
             mv = m['V'][i][:NL]
+            if i in stale:
+                if hv[2:NL] != [0] * (NL - 2):
+                    diffs.append('V%d hw upper lanes not zero after vzeroupper' % i)
+                mv, hv = mv[:2], hv[:2]
             if mv != hv[:NL]:
                 diffs.append('V%d model %s hw %s' % (i, ' '.join('%x' % x for x in mv), ' '.join('%x' % x for x in hv[:NL])))
         for i, hv in h['K'].items():

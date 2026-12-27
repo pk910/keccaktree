@@ -32,9 +32,10 @@ structure Reloc where
 
 namespace Reloc
 
-/-- A relocation moves input/output regions only, by multiples of 8 bytes, forwards. -/
+/-- A relocation moves input/output regions only, by multiples of 8 bytes, forwards (the stack, the
+constants and the object's writable data stay). -/
 def ok (ρ : Reloc) : Prop :=
-  ρ.δ 0 = 0 ∧ ρ.δ rStack = 0 ∧ ρ.δ rRodata = 0 ∧ ∀ r, 0 ≤ ρ.δ r ∧ (8 : Int) ∣ ρ.δ r
+  ρ.δ 0 = 0 ∧ ρ.δ rStack = 0 ∧ ρ.δ rRodata = 0 ∧ ρ.δ rData = 0 ∧ ∀ r, 0 ≤ ρ.δ r ∧ (8 : Int) ∣ ρ.δ r
 
 def addr (ρ : Reloc) (a : Addr) : Addr := ⟨a.region, a.off + ρ.δ a.region⟩
 
@@ -48,7 +49,7 @@ def var (ρ : Reloc) (i : Nat) : Nat :=
 @[simp] theorem addr_region (ρ : Reloc) (a : Addr) : (ρ.addr a).region = a.region := rfl
 
 theorem δ_eq (ρ : Reloc) (h : ρ.ok) (r : Region) : ρ.δ r = 8 * ρ.wshift r := by
-  obtain ⟨k, hk⟩ := (h.2.2.2 r).2
+  obtain ⟨k, hk⟩ := (h.2.2.2.2 r).2
   simp only [wshift, hk, Int.mul_ediv_cancel_left _ (by decide : (8 : Int) ≠ 0)]
 
 theorem addr_num (ρ : Reloc) (h : ρ.ok) (n : Int) : ρ.addr (Addr.num n) = Addr.num n := by
@@ -62,6 +63,9 @@ theorem addr_stack (ρ : Reloc) (h : ρ.ok) (a : Addr) (ha : a.region = rStack) 
 
 theorem addr_rodata (ρ : Reloc) (h : ρ.ok) (a : Addr) (ha : a.region = rRodata) : ρ.addr a = a := by
   rcases a with ⟨r, o⟩; simp only at ha; subst ha; simp [addr, h.2.2.1]
+
+theorem addr_data (ρ : Reloc) (h : ρ.ok) (a : Addr) (ha : a.region = rData) : ρ.addr a = a := by
+  rcases a with ⟨r, o⟩; simp only at ha; subst ha; simp [addr, h.2.2.2.1]
 
 theorem addr_add (ρ : Reloc) (a : Addr) (n : Int) :
     ρ.addr ⟨a.region, a.off + n⟩ = ⟨a.region, (ρ.addr a).off + n⟩ := by
@@ -1559,6 +1563,222 @@ theorem exec_reloc_nop (rodata : Array (BitVec 64)) (st : State E)
 
 
 include hρ in
+theorem oracle_reloc (s : State E) (q : Int) : (relocState ρ s).oracle q = E.reloc ρ (s.oracle q) := by
+  have : ρ.wshift rRodata = 0 := by simp [Reloc.wshift, hρ.2.2.1]
+  simp only [State.oracle, relocState, this, Int.sub_zero]
+
+include hρ in
+theorem byteWord_reloc (a : Addr) : byteWord (ρ.addr a) = ρ.addr (byteWord a) := by
+  have h := Reloc.addr_mod8 ρ hρ a
+  simp only [byteWord, Reloc.addr, Addr.mk.injEq, true_and] at h ⊢; omega
+
+include hρ in
+theorem byteShift_reloc (a : Addr) : byteShift (ρ.addr a) = byteShift a := by
+  simp only [byteShift, Reloc.addr_mod8 ρ hρ]
+
+include hρ in
+theorem withByteAddr_reloc (s : State E) (base idx : Nat) (k k' : Addr → State E)
+    (hne : (withByteAddr s base idx k).err = false)
+    (hok1 : (s.getGD base).relocOk ρ) (hok2 : (s.getGD idx).relocOk ρ)
+    (hk : ∀ a, (k a).err = false → k' (ρ.addr a) = relocState ρ (k a)) :
+    withByteAddr (relocState ρ s) base idx k' = relocState ρ (withByteAddr s base idx k) := by
+  simp only [withByteAddr] at hne ⊢
+  apply withX_reloc ρ hρ _ _ _ _ hne hok1
+  intro b _ hne2
+  apply withX_reloc ρ hρ _ _ _ _ hne2 hok2
+  intro i _ hne3
+  by_cases hi : i.region = 0
+  · rw [Reloc.addr_region0 ρ hρ i hi]
+    simp only [hi, ↓reduceIte] at hne3 ⊢
+    have h : (⟨(ρ.addr b).region, (ρ.addr b).off + i.off⟩ : Addr) = ρ.addr ⟨b.region, b.off + i.off⟩ := by
+      simp only [Reloc.addr, Addr.mk.injEq, true_and]; omega
+    rw [h]; exact hk _ hne3
+  · simp only [Reloc.addr_region, hi, ↓reduceIte, fail_reloc]
+
+include hρ in
+theorem exec_reloc_ormi (rodata : Array (BitVec 64)) (st : State E) (m : _) (imm : _)
+    (hne : (exec rodata (.ormi m imm) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.ormi m imm) st, E.relocOk ρ e) :
+    exec rodata (.ormi m imm) (relocState ρ st) = relocState ρ (exec rodata (.ormi m imm) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    apply withMem_reloc ρ hρ _ _ _ _ hne (fun g disp hm => hok _ (by subst hm; simp [decodes]))
+    intro a _ hne2
+    apply withLoad_reloc ρ hρ _ _ _ _ _ _ hne2
+    intro ws _ hne3
+    apply withStore_reloc ρ hρ _ _ _ _ (by simp only [headD_reloc, List.map_cons, List.map_nil, reloc_or, reloc_const]) _ _ hne3
+    intro s' _ _; rfl
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_rdpid (rodata : Array (BitVec 64)) (st : State E) (d : _)
+    (hne : (exec rodata (.rdpid d) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.rdpid d) st, E.relocOk ρ e) :
+    exec rodata (.rdpid d) (relocState ρ st) = relocState ρ (exec rodata (.rdpid d) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    rw [← next_reloc]; exact congrArg next (setGD_reloc' ρ _ _ _ _ (by simp only [lo32, oracle_reloc ρ hρ, pc_reloc, reloc_and, reloc_const]))
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_cpuid (rodata : Array (BitVec 64)) (st : State E)
+    (hne : (exec rodata (.cpuid) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.cpuid) st, E.relocOk ρ e) :
+    exec rodata (.cpuid) (relocState ρ st) = relocState ρ (exec rodata (.cpuid) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    have ho : ∀ j : Int, lo32 ((relocState ρ st).oracle (4 * ((relocState ρ st).pc : Int) + j)) =
+        E.reloc ρ (lo32 (st.oracle (4 * (st.pc : Int) + j))) := by
+      intro j; simp only [lo32, oracle_reloc ρ hρ, pc_reloc, reloc_and, reloc_const]
+    rw [← next_reloc]; apply congrArg next
+    simp only [ho, setGD_reloc]
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_movzxb (rodata : Array (BitVec 64)) (st : State E) (d : _) (src : _)
+    (hne : (exec rodata (.movzxb d src) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.movzxb d src) st, E.relocOk ρ e) :
+    exec rodata (.movzxb d src) (relocState ρ st) = relocState ρ (exec rodata (.movzxb d src) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    rw [← next_reloc]; exact congrArg next (setGD_reloc' ρ _ _ _ _ (by simp only [getGD_reloc, reloc_and, reloc_const]))
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_mov32 (rodata : Array (BitVec 64)) (st : State E) (d : _) (src : _)
+    (hne : (exec rodata (.mov32 d src) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.mov32 d src) st, E.relocOk ρ e) :
+    exec rodata (.mov32 d src) (relocState ρ st) = relocState ρ (exec rodata (.mov32 d src) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    rw [← next_reloc]; exact congrArg next (setGD_reloc' ρ _ _ _ _ (by simp only [lo32, getGD_reloc, reloc_and, reloc_const]))
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_shr32 (rodata : Array (BitVec 64)) (st : State E) (d : _) (imm : _)
+    (hne : (exec rodata (.shr32 d imm) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.shr32 d imm) st, E.relocOk ρ e) :
+    exec rodata (.shr32 d imm) (relocState ρ st) = relocState ρ (exec rodata (.shr32 d imm) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    rw [← next_reloc]; exact congrArg next (setGD_reloc' ρ _ _ _ _ (by simp only [lo32, getGD_reloc, reloc_and, reloc_shr, reloc_const]))
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_inc32 (rodata : Array (BitVec 64)) (st : State E) (d : _)
+    (hne : (exec rodata (.inc32 d) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.inc32 d) st, E.relocOk ρ e) :
+    exec rodata (.inc32 d) (relocState ρ st) = relocState ρ (exec rodata (.inc32 d) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    rw [← next_reloc]; exact congrArg next (setGD_reloc' ρ _ _ _ _ (by simp only [lo32, getGD_reloc, reloc_and, reloc_add, reloc_const]))
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_setcc (rodata : Array (BitVec 64)) (st : State E) (c : _) (d : _)
+    (hne : (exec rodata (.setcc c d) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.setcc c d) st, E.relocOk ρ e) :
+    exec rodata (.setcc c d) (relocState ρ st) = relocState ρ (exec rodata (.setcc c d) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    rw [← next_reloc]; exact congrArg next (setGD_reloc' ρ _ _ _ _ (by simp only [getGD_reloc, reloc_and, reloc_or, reloc_const, condHolds_reloc]))
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_leaw (rodata : Array (BitVec 64)) (st : State E) (d : _) (off : _)
+    (hne : (exec rodata (.leaw d off) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.leaw d off) st, E.relocOk ρ e) :
+    exec rodata (.leaw d off) (relocState ρ st) = relocState ρ (exec rodata (.leaw d off) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    rw [← next_reloc]; exact congrArg next (setX_relocFix ρ _ _ _ (Reloc.addr_data ρ hρ _ rfl))
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_loadb (rodata : Array (BitVec 64)) (st : State E) (d : _) (base : _) (idx : _)
+    (hne : (exec rodata (.loadb d base idx) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.loadb d base idx) st, E.relocOk ρ e) :
+    exec rodata (.loadb d base idx) (relocState ρ st) = relocState ρ (exec rodata (.loadb d base idx) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    apply withByteAddr_reloc ρ hρ _ _ _ _ _ hne (hok _ (by simp [decodes])) (hok _ (by simp [decodes]))
+    intro a hne2
+    rw [byteWord_reloc ρ hρ, byteShift_reloc ρ hρ]
+    apply withLoad_reloc ρ hρ _ _ _ _ _ _ hne2
+    intro ws _ _
+    rw [headD_reloc, ← next_reloc]
+    exact congrArg next (setGD_reloc' ρ _ _ _ _ (by simp only [reloc_and, reloc_shr, reloc_const]))
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_storeb (rodata : Array (BitVec 64)) (st : State E) (base : _) (idx : _) (src : _)
+    (hne : (exec rodata (.storeb base idx src) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.storeb base idx src) st, E.relocOk ρ e) :
+    exec rodata (.storeb base idx src) (relocState ρ st) = relocState ρ (exec rodata (.storeb base idx src) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    apply withByteAddr_reloc ρ hρ _ _ _ _ _ hne (hok _ (by simp [decodes])) (hok _ (by simp [decodes]))
+    intro a hne2
+    rw [byteWord_reloc ρ hρ, byteShift_reloc ρ hρ]
+    apply withLoad_reloc ρ hρ _ _ _ _ _ _ hne2
+    intro ws _ hne3
+    apply withStore_reloc ρ hρ _ _ _ _ (by simp only [headD_reloc, getGD_reloc, List.map_cons, List.map_nil, reloc_or, reloc_and, reloc_shl, reloc_const]) _ _ hne3
+    intro s' _ _; rfl
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_vextr128 (rodata : Array (BitVec 64)) (st : State E) (lanes : _) (d : _) (a : _) (imm : _)
+    (hne : (exec rodata (.vextr128 lanes d a imm) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.vextr128 lanes d a imm) st, E.relocOk ρ e) :
+    exec rodata (.vextr128 lanes d a imm) (relocState ρ st) = relocState ρ (exec rodata (.vextr128 lanes d a imm) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    rw [← next_reloc ρ]; apply congrArg next
+    apply writeV_reloc' ρ
+    rw [getV_reloc ρ, ← List.map_take, lane128_map (relocLane ρ hρ)]
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_vextracti64x4 (rodata : Array (BitVec 64)) (st : State E) (m : _) (a : _) (imm : _)
+    (hne : (exec rodata (.vextracti64x4 m a imm) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.vextracti64x4 m a imm) st, E.relocOk ρ e) :
+    exec rodata (.vextracti64x4 m a imm) (relocState ρ st) = relocState ρ (exec rodata (.vextracti64x4 m a imm) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    apply withMem_reloc ρ hρ _ _ _ _ hne (fun g disp hm => hok _ (by subst hm; simp [decodes]))
+    intro ad _ hne2
+    apply withStore_reloc ρ hρ _ _ _ _ (by rw [getV_reloc ρ, List.map_take, List.map_drop]) _ _ hne2
+    intro s' _ _; rfl
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_vinserti32x4 (rodata : Array (BitVec 64)) (st : State E) (d : _) (a : _) (b : _) (imm : _)
+    (hne : (exec rodata (.vinserti32x4 d a b imm) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.vinserti32x4 d a b imm) st, E.relocOk ρ e) :
+    exec rodata (.vinserti32x4 d a b imm) (relocState ρ st) = relocState ρ (exec rodata (.vinserti32x4 d a b imm) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    apply withSrc_reloc ρ hρ _ _ _ _ _ _ hne (fun m g disp hb hm => hok _ (by rcases hb with rfl | rfl <;> subst hm <;> simp [decodes]))
+    intro bs _ _
+    rw [← next_reloc ρ]; apply congrArg next
+    apply writeV_reloc' ρ
+    simp only [getV_reloc ρ, ← List.map_take, List.map_map, Function.comp_def, getD_reloc, map_ite]
+  · simp [exec, relocState, hh]
+
+include hρ in
+theorem exec_reloc_vstoreh (rodata : Array (BitVec 64)) (st : State E) (m : _) (src : _)
+    (hne : (exec rodata (.vstoreh m src) st).err = false)
+    (hok : ∀ e ∈ decodes rodata (.vstoreh m src) st, E.relocOk ρ e) :
+    exec rodata (.vstoreh m src) (relocState ρ st) = relocState ρ (exec rodata (.vstoreh m src) st) := by
+  cases hh : st.halted
+  · simp only [exec, hh, halted_reloc, Bool.false_eq_true, ↓reduceIte] at hne ⊢
+    apply withMem_reloc ρ hρ _ _ _ _ hne (fun g disp hm => hok _ (by subst hm; simp [decodes]))
+    intro a _ hne2
+    apply withStore_reloc ρ hρ _ _ _ _ (by rw [getV_reloc ρ, getD_reloc]; rfl) _ _ hne2
+    intro s' _ _; rfl
+  · simp [exec, relocState, hh]
+
+include hρ in
 /-- **`exec` commutes with relocation** (x86), for every instruction whose symbolic
 step does not fail and whose decoded addresses stay representable. -/
 theorem exec_reloc (rodata : Array (BitVec 64)) (i : Instr) (st : State E)
@@ -1627,6 +1847,21 @@ theorem exec_reloc (rodata : Array (BitVec 64)) (i : Instr) (st : State E)
   | repmovsb => exact exec_reloc_repmovsb ρ hρ rodata st hne hok
   | tailcall name => exact exec_reloc_tailcall ρ hρ rodata st name hne hok
   | nop => exact exec_reloc_nop ρ hρ rodata st hne hok
+  | ormi m imm => exact exec_reloc_ormi ρ hρ rodata st m imm hne hok
+  | rdpid d => exact exec_reloc_rdpid ρ hρ rodata st d hne hok
+  | cpuid => exact exec_reloc_cpuid ρ hρ rodata st hne hok
+  | movzxb d src => exact exec_reloc_movzxb ρ hρ rodata st d src hne hok
+  | mov32 d src => exact exec_reloc_mov32 ρ hρ rodata st d src hne hok
+  | shr32 d imm => exact exec_reloc_shr32 ρ hρ rodata st d imm hne hok
+  | inc32 d => exact exec_reloc_inc32 ρ hρ rodata st d hne hok
+  | setcc c d => exact exec_reloc_setcc ρ hρ rodata st c d hne hok
+  | leaw d off => exact exec_reloc_leaw ρ hρ rodata st d off hne hok
+  | loadb d base idx => exact exec_reloc_loadb ρ hρ rodata st d base idx hne hok
+  | storeb base idx src => exact exec_reloc_storeb ρ hρ rodata st base idx src hne hok
+  | vextr128 lanes d a imm => exact exec_reloc_vextr128 ρ hρ rodata st lanes d a imm hne hok
+  | vextracti64x4 m a imm => exact exec_reloc_vextracti64x4 ρ hρ rodata st m a imm hne hok
+  | vinserti32x4 d a b imm => exact exec_reloc_vinserti32x4 ρ hρ rodata st d a b imm hne hok
+  | vstoreh m src => exact exec_reloc_vstoreh ρ hρ rodata st m src hne hok
 
 end State
 end X86
@@ -1753,7 +1988,7 @@ theorem E.relocOk_of_below (ρ : Reloc) (hρ : ρ.ok) (B : Int) (hw : ρ.within 
   have hb : a.off < B := by
     simp only [E.addrsBelow, List.all_eq_true, decide_eq_true_eq] at h; exact h a ha
   simp only [Addr.wf, Reloc.addr] at hwf ⊢
-  have := (hρ.2.2.2 a.region).1; have := hw a.region
+  have := (hρ.2.2.2.2 a.region).1; have := hw a.region
   omega
 
 namespace X86

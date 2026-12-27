@@ -55,7 +55,7 @@ theorem exec_pcX (rodata : Array (BitVec 64)) (i : Instr) (s : State α) (hh : s
     (he : (exec rodata i s).err = false) : PcOk i s (exec rodata i s) := by
   unfold PcOk
   cases i <;> simp only [exec, hh, Bool.false_eq_true, ↓reduceIte] at he ⊢
-  all_goals (try simp only [withX, withMem, withSrc, withLoad, readG, binop, withStore, setFlagsSub, repBody] at he ⊢)
+  all_goals (try simp only [withX, withMem, withSrc, withLoad, readG, binop, withStore, withByteAddr, setFlagsSub, repBody] at he ⊢)
   all_goals (repeat' split)
   all_goals (try (simp only [State.fail] at he; exact absurd he (by decide)))
   all_goals (try simp only [State.storeWords, Option.ite_none_right_eq_some, Option.some.injEq] at *)
@@ -198,7 +198,7 @@ set_option maxRecDepth 20000 in
 theorem exec_depthX (rodata : Array (BitVec 64)) (i : Instr) (s : State α) (hh : s.halted = false)
     (he : (exec rodata i s).err = false) : (exec rodata i s).depth = depthStep s.depth i := by
   cases i <;> simp only [exec, hh, Bool.false_eq_true, ↓reduceIte] at he ⊢
-  all_goals (try simp only [withX, withMem, withSrc, withLoad, readG, binop, withStore, setFlagsSub, repBody] at he ⊢)
+  all_goals (try simp only [withX, withMem, withSrc, withLoad, readG, binop, withStore, withByteAddr, setFlagsSub, repBody] at he ⊢)
   all_goals (repeat' split)
   all_goals (try (simp only [State.fail] at he; exact absurd he (by decide)))
   all_goals (try simp only [State.storeWords, Option.ite_none_right_eq_some, Option.some.injEq] at *)

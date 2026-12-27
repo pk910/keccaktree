@@ -6,12 +6,22 @@ set_option linter.unusedVariables false
 # x86-64 (AVX2 / AVX-512) kernel semantics
 
 The instruction subset of `src/keccak256_avx2_*.S` and
-`src/keccak256_avx512*.S` (see `lean/asm2lean.py`, which translates
-`objdump -d -r` output into `Instr` literals).  Vector registers are 8
+`src/keccak256_avx512*.S`, of their keccak320 twins, of the Win64 frames
+and of the per-core dispatcher `src/keccak256_avx2_hybrid.S` (see
+`lean/asm2lean.py`, which translates `objdump -d -r` output into `Instr`
+literals).  Vector registers are 8
 lanes of 64 bits (zmm); ymm/xmm forms work on the low 4/2 lanes and zero
 the rest (VEX/EVEX zeroing).  Memory operands are `[gpr + disp]`, or
 rip-relative references into the read-only data region (`.rodata`),
 resolved by the translator to region/offset.
+
+Results the program cannot determine (`rdpid`, `cpuid`: they depend on the
+core the thread happens to run on) are read from an *oracle*: the memory
+function at the constants' region, `mem rRodata`, which no load reads (loads
+of that region read the `rodata` image) and no store writes (stores to it
+fail).  An entry state leaves it arbitrary, so the theorems hold for every
+result; the cell is indexed by the instruction's index, and the translator
+checks that no such instruction can run twice in a call.
 -/
 
 namespace Keccaktree.Asm.X86
@@ -115,6 +125,29 @@ inductive Instr where
   | repmovsb
   | tailcall (name : String)        -- jmp to another function (SMALL_TAIL)
   | nop
+  -- the Win64 stack probe
+  | ormi (m : MemOp) (imm : Int)    -- or qword ptr [m], imm (flags not modelled)
+  -- the per-core dispatcher (`avx2_hybrid`)
+  | rdpid (d : Gpr)                 -- d := IA32_TSC_AUX, zero-extended (an oracle word)
+  | cpuid                           -- eax, ebx, ecx, edx := four oracle words (32 bits each)
+  | movzxb (d s : Gpr)              -- movzx r32, r8 (low byte register): d := s & 0xff
+  | mov32 (d s : Gpr)               -- mov r32, r32: d := s & 0xffffffff
+  | shr32 (d : Gpr) (imm : Nat)     -- shr r32, imm (flags not modelled)
+  | inc32 (d : Gpr)                 -- inc r32 (flags not modelled)
+  | setcc (c : Cond) (d : Gpr)      -- setcc r8 (low byte register): byte 0 of d := c ? 1 : 0
+  | leaw (d : Gpr) (off : Nat)      -- lea d, [rip + .bss + off]: a pointer into the writable data
+  | loadb (d base idx : Gpr)        -- movzx r32, byte ptr [base + idx]
+  | storeb (base idx src : Gpr)     -- mov byte ptr [base + idx], r8 (low byte register)
+  -- the keccak320 twins (a 40-byte digest / 80-byte node is not a multiple of the vector width)
+  /-- `vextracti128 xmm, ymm, imm` / `vextracti32x4 xmm, ymm|zmm, imm` (register destination):
+  128-bit lane `imm mod (lanes/2)` of the `lanes`-wide source; the rest of the destination is zeroed -/
+  | vextr128 (lanes : Nat) (d a : Nat) (imm : Nat)
+  /-- `vextracti64x4 ymmword ptr [m], zmm, imm`: store the 256-bit half `imm mod 2` -/
+  | vextracti64x4 (m : MemOp) (a : Nat) (imm : Nat)
+  /-- `vinserti32x4 zmm, zmm, xmm/m128, imm`: 128-bit lane `imm mod 4` replaced by the source -/
+  | vinserti32x4 (d a : Nat) (b : Src) (imm : Nat)
+  /-- `vmovhpd qword ptr [m], xmm` / `vpextrq qword ptr [m], xmm, 1`: store lane 1 -/
+  | vstoreh (m : MemOp) (src : Nat)
   deriving Repr, DecidableEq
 
 open LaneOps
@@ -148,6 +181,8 @@ def rInput : Region := 1
 def rOutput : Region := 2
 def rStack : Region := 3
 def rRodata : Region := 4
+/-- The kernel object's writable static data (`.bss`: the per-CPU table of `avx2_hybrid`). -/
+def rData : Region := 5
 
 def State.getV (s : State α) (n : Nat) : List α := (s.v.getD n (Vector.replicate 8 (const 0))).toList
 def State.setV (s : State α) (n : Nat) (x : Vector α 8) : State α := { s with v := s.v.setIfInBounds n x }
@@ -294,6 +329,23 @@ def repBody (rodata : Array (BitVec 64)) (s : State α) (n src dst : Addr) : Sta
 def condHolds (s : State α) : Cond → Bool
   | .e => s.zf | .ne => !s.zf | .b => s.cf | .a => !s.cf && !s.zf | .ae => !s.cf | .be => s.cf || s.zf
 
+/-- The low 32 bits, zero-extended: what a write to a 32-bit register leaves in the 64-bit one
+(Intel SDM vol. 1, 3.4.1.1: "32-bit operands generate a 32-bit result, zero-extended to a 64-bit
+result in the destination general-purpose register"). -/
+def lo32 (x : α) : α := and x (const 0xffffffff#64)
+
+/-- Oracle word `q`: a value the program does not determine (see the file header). -/
+def State.oracle (s : State α) (q : Int) : α := s.mem rRodata q
+
+/-- The word of byte address `a` and the bit position of that byte in it (little endian). -/
+def byteWord (a : Addr) : Addr := ⟨a.region, a.off - a.off % 8⟩
+def byteShift (a : Addr) : Nat := 8 * (a.off % 8).toNat
+
+/-- The address `[base + idx]` of a byte access: a pointer plus a plain number. -/
+def withByteAddr (s : State α) (base idx : Nat) (k : Addr → State α) : State α :=
+  withX s base fun b => withX s idx fun i =>
+    if i.region = 0 then k ⟨b.region, b.off + i.off⟩ else s.fail
+
 /-- Execute one instruction (`rodata` holds the read-only constants). -/
 def exec (rodata : Array (BitVec 64)) (i : Instr) (s : State α) : State α :=
   if s.halted then s else
@@ -392,6 +444,21 @@ def exec (rodata : Array (BitVec 64)) (i : Instr) (s : State α) : State α :=
     next (writeV s d 4 (if imm % 2 = 0 then bs ++ lane128 as_ 1 else lane128 as_ 0 ++ bs))
   | .vextracti128 m a imm => withMem s m fun ad =>
     withStore s ad (lane128 ((s.getV a).take 4) (imm % 2)) next
+  -- Intel SDM vol. 2C, VEXTRACTI128 / VEXTRACTI32x4 (register destination): DEST[127:0] := the 128-bit
+  -- lane of the source selected by imm8[0] (256-bit source) or imm8[1:0] (512-bit source);
+  -- DEST[MAXVL-1:128] := 0
+  | .vextr128 lanes d a imm => next (writeV s d 2 (lane128 ((s.getV a).take lanes) (imm % (lanes / 2))))
+  -- SDM VEXTRACTI64x4 (memory destination, no mask): the 256 bits SRC[255:0] (imm8[0] = 0) or
+  -- SRC[511:256] (imm8[0] = 1) are stored
+  | .vextracti64x4 m a imm => withMem s m fun ad =>
+    withStore s ad (((s.getV a).drop (4 * (imm % 2))).take 4) next
+  -- SDM VINSERTI32x4 (512-bit, no mask): TMP := SRC1; the 128-bit lane imm8[1:0] of TMP := SRC2
+  | .vinserti32x4 d a b imm => withSrc rodata s 2 b fun bs =>
+    let as_ := (s.getV a).take 8
+    next (writeV s d 8 ((List.range 8).map fun i =>
+      if i / 2 = imm % 4 then bs.getD (i % 2) (const 0) else as_.getD i (const 0)))
+  -- SDM MOVHPD m64, xmm: DEST[63:0] := SRC[127:64]; PEXTRQ m64, xmm, 1: the same qword
+  | .vstoreh m src => withMem s m fun a => withStore s a [(s.getV src).getD 1 (const 0)] next
   | .vshufi64x2 lanes d a b imm => withSrc rodata s lanes b fun bs =>
     let as_ := (s.getV a).take lanes
     let n := lanes / 2   -- 128-bit lanes
@@ -491,6 +558,45 @@ def exec (rodata : Array (BitVec 64)) (i : Instr) (s : State α) : State α :=
   | .repmovsb => withX s 1 fun n => withX s 6 fun src => withX s 7 fun dst => repBody rodata s n src dst
   | .tailcall name => { s with halted := true, tail := some name }
   | .nop => next s
+  -- SDM OR m64, imm8: DEST := DEST OR SignExtend(imm8) (the Win64 frames probe the stack guard
+  -- page with `or qword ptr [rsp - 4096], 0`: a load and a store of the same word); the flags it
+  -- writes are not modelled
+  | .ormi m imm => withMem s m fun a => withLoad rodata s a 1 fun ws =>
+    withStore s a [or (ws.headD (const 0)) (const (BitVec.ofInt 64 imm))] next
+  -- SDM vol. 2B, RDPID r64: "Reads IA32_TSC_AUX into the destination register"; the upper 32 bits
+  -- of the 64-bit destination are zeroed; no flags.  The value (the logical CPU number under Linux
+  -- and Windows) depends on where the thread runs: oracle word `4 * pc`.
+  | .rdpid d => next (s.setGD d (lo32 (s.oracle (4 * (s.pc : Int)))))
+  -- SDM vol. 2A, CPUID: EAX, EBX, ECX, EDX := processor identification selected by EAX (and ECX);
+  -- in 64-bit mode the upper halves of RAX, RBX, RCX, RDX are cleared; no flags.  Leaf 1AH reports
+  -- the core the instruction runs on: oracle words `4 * pc .. 4 * pc + 3`, for any leaf.
+  | .cpuid =>
+    let o (j : Int) : α := lo32 (s.oracle (4 * (s.pc : Int) + j))
+    next ((((s.setGD 0 (o 0)).setGD 3 (o 1)).setGD 1 (o 2)).setGD 2 (o 3))
+  -- SDM MOVZX r32, r8: DEST := ZeroExtend(SRC) (and the 32-bit result is zero-extended to 64)
+  | .movzxb d src => next (s.setGD d (and (s.getGD src) (const 0xff#64)))
+  -- SDM MOV r32, r32 (zero-extended to 64 bits)
+  | .mov32 d src => next (s.setGD d (lo32 (s.getGD src)))
+  -- SDM SHR r32, imm8: the count is masked to 5 bits; a logical shift of the low 32 bits,
+  -- zero-extended (the translator rejects a masked count of 0); flags not modelled
+  | .shr32 d imm => next (s.setGD d (shr (lo32 (s.getGD d)) (imm % 32)))
+  -- SDM INC r32: DEST := DEST + 1 on 32 bits, zero-extended; flags not modelled
+  | .inc32 d => next (s.setGD d (lo32 (add (s.getGD d) (const 1#64))))
+  -- SDM SETcc r8: the byte is 1 if the condition holds, else 0; the other 56 bits of the register
+  -- are unchanged; no flags
+  | .setcc c d =>
+    next (s.setGD d (or (and (s.getGD d) (const 0xffffffffffffff00#64)) (const (if condHolds s c then 1#64 else 0#64))))
+  | .leaw d off => next (setX s d ⟨rData, off⟩)
+  -- SDM MOVZX r32, m8: the byte at `base + idx`, zero-extended
+  | .loadb d base idx => withByteAddr s base idx fun a =>
+    withLoad rodata s (byteWord a) 1 fun ws =>
+      next (s.setGD d (and (shr (ws.headD (const 0)) (byteShift a)) (const 0xff#64)))
+  -- SDM MOV m8, r8: one byte of the word at `base + idx` is replaced
+  | .storeb base idx src => withByteAddr s base idx fun a =>
+    withLoad rodata s (byteWord a) 1 fun ws =>
+      withStore s (byteWord a)
+        [or (and (ws.headD (const 0)) (const (~~~(0xff#64 <<< byteShift a))))
+            (shl (and (s.getGD src) (const 0xff#64)) (byteShift a))] next
 
 /-- The lane values an instruction decodes as addresses (pointers, counts): the
 base registers of its memory operands, its pointer/count registers, and the
@@ -512,9 +618,11 @@ def decodes (rodata : Array (BitVec 64)) (i : Instr) (s : State α) : List α :=
   | .vpxor _ _ _ b | .vpand _ _ _ b | .vpandn _ _ _ b | .vpor _ _ _ b | .vpaddq _ _ _ b
   | .vpsllvq _ _ _ b | .vpsrlvq _ _ _ b | .vpternlogq _ _ _ b _ | .vpshufb _ _ _ b
   | .vpblendd _ _ _ b _ | .vpalignr _ _ _ b _ | .vpunpcklqdq _ _ _ b | .vpunpckhqdq _ _ _ b
-  | .vperm2i128 _ _ b _ | .vinserti128 _ _ b _ | .vshufi64x2 _ _ _ b _ | .vpermt2q _ _ _ b => sb b
+  | .vperm2i128 _ _ b _ | .vinserti128 _ _ b _ | .vshufi64x2 _ _ _ b _ | .vpermt2q _ _ _ b
+  | .vinserti32x4 _ _ b _ => sb b
   | .vextracti128 m _ _ | .kmovw _ m | .lea _ m | .xorm m _ | .storeqi m _ | .addm m _
-  | .storeq m _ | .loadq _ m => mb m
+  | .storeq m _ | .loadq _ m | .vextracti64x4 m _ _ | .vstoreh m _ | .ormi m _ => mb m
+  | .loadb _ base idx | .storeb base idx _ => [s.getGD base, s.getGD idx]
   | .add d _ | .sub d _ | .andi d _ | .shl d _ | .dec d | .cmpi d _ => [s.getGD d]
   | .cmpr a b | .test a b => [s.getGD a, s.getGD b]
   | .cmpm m b => mb m ++ word m ++ [s.getGD b]

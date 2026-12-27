@@ -83,6 +83,7 @@ theorem loadReg_reloc (s : State E) (r : LReg) (ws : List E) :
   | q n => simp only [loadReg, getD_reloc, setLanes_reloc]
   | d n => simp only [loadReg, getD_reloc, lane_reloc, setLanes_reloc]
   | x n => simp only [loadReg, getD_reloc, setGD_reloc]
+  | dh n => simp only [loadReg, getD_reloc, lane_reloc, setLanes_reloc]
 
 /-- The vector instructions: `next (setLanes ..)` with lane functions built from the lane operations. -/
 syntax "arm_vec_reloc" : tactic

@@ -143,7 +143,7 @@ theorem condHolds_ovr (D : Dom) (c : Ctl) (s : State α) (cnd : Cond)
 
 /-- The instruction reads no dirty component (and does not conditionally write one). -/
 def ctlOk (D : Dom) : Instr → Bool
-  | .jcc cnd _ | .jcct cnd _ => !(D.zf && condReadsZ cnd) && !(D.cf && condReadsC cnd)
+  | .jcc cnd _ | .jcct cnd _ | .setcc cnd _ => !(D.zf && condReadsZ cnd) && !(D.cf && condReadsC cnd)
   | .sub _ _ => !D.zf && !D.cf
   | .vmov _ _ _ (some j) => !D.k.contains j
   | _ => true
@@ -182,7 +182,7 @@ theorem setFlagsSub_ovr_clean (D : Dom) (c : Ctl) (s : State α) (a b : Addr) (h
 -- The generic case: unfold the helpers, split every decision, and compare.
 set_option hygiene false in
 macro "ovr_gen" : tactic => `(tactic| (
-  try simp only [withX, withMem, withSrc, withLoad, readG, binop, gx_ovr, memAddr_ovr, readSrc_ovr,
+  try simp only [withX, withMem, withSrc, withLoad, readG, binop, withByteAddr, State.oracle, gx_ovr, memAddr_ovr, readSrc_ovr,
     loadWords_ovr, getV_ovr, getGD_ovr, withStore_ovr, fail_ovr, setFlagsSub, repBody] at he ⊢
   try simp only [withStore] at he ⊢
   try simp only [ovr_v, ovr_g, ovr_gd, ovr_mem, ovr_pc, ovr_depth, ovr_err, ovr_halted, ovr_tail, setX_ovr, setGD_ovr, writeV_ovr, next_ovr, hh] at he ⊢
@@ -208,6 +208,10 @@ theorem exec_ovr (rodata : Array (BitVec 64)) (D : Dom) (c : Ctl) (i : Instr) (s
     simp only [ctlOk, Bool.and_eq_true] at hok
     simp only [exec, ovr_halted, hh, Bool.false_eq_true, ↓reduceIte, ctlAfter, condHolds_ovr D c s cnd hok.1 hok.2]
     split <;> rfl
+  case setcc cnd d =>
+    simp only [ctlOk, Bool.and_eq_true] at hok
+    simp only [exec, ovr_halted, hh, Bool.false_eq_true, ↓reduceIte, ctlAfter, condHolds_ovr D c s cnd hok.1 hok.2]
+    rfl
   case sub d imm =>
     simp only [ctlOk, Bool.and_eq_true, Bool.not_eq_true'] at hok
     simp only [exec, ovr_halted, hh, Bool.false_eq_true, ↓reduceIte, ctlAfter, withX, gx_ovr, fail_ovr, setX_ovr,

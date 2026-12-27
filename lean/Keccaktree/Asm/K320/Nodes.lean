@@ -28,7 +28,7 @@ theorem rho_δ (m : Nat) (r : Region) :
     (rho m).δ r = if r = rInput then 80 * (m : Int) else if r = rOutput then 40 * (m : Int) else 0 := rfl
 
 theorem rho_ok (m : Nat) : (rho m).ok := by
-  refine ⟨rfl, rfl, rfl, fun r => ?_⟩
+  refine ⟨rfl, rfl, rfl, rfl, fun r => ?_⟩
   rw [rho_δ]
   by_cases h1 : r = rInput
   · subst h1; simp only [↓reduceIte]; exact ⟨by omega, 10 * (m : Int), by omega⟩

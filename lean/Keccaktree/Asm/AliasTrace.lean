@@ -32,9 +32,10 @@ def fpMems : Instr → List MemOp
   | .vpxor _ _ _ b | .vpand _ _ _ b | .vpandn _ _ _ b | .vpor _ _ _ b | .vpaddq _ _ _ b
   | .vpsllvq _ _ _ b | .vpsrlvq _ _ _ b | .vpternlogq _ _ _ b _ | .vpshufb _ _ _ b
   | .vpblendd _ _ _ b _ | .vpalignr _ _ _ b _ | .vpunpcklqdq _ _ _ b | .vpunpckhqdq _ _ _ b
-  | .vshufi64x2 _ _ _ b _ | .vpermt2q _ _ _ b | .vperm2i128 _ _ b _ | .vinserti128 _ _ b _ => srcMems b
+  | .vshufi64x2 _ _ _ b _ | .vpermt2q _ _ _ b | .vperm2i128 _ _ b _ | .vinserti128 _ _ b _
+  | .vinserti32x4 _ _ b _ => srcMems b
   | .vstore _ m _ | .vextracti128 m _ _ | .kmovw _ m | .cmpm m _ | .cmprm _ m | .xorm m _ | .storeqi m _
-  | .addm m _ | .decm m | .storeq m _ | .loadq _ m => [m]
+  | .addm m _ | .decm m | .storeq m _ | .loadq _ m | .ormi m _ | .vextracti64x4 m _ _ | .vstoreh m _ => [m]
   | .alu _ _ b | .andn _ _ b | .rorx _ b _ => gsrcMems b
   | _ => []
 
@@ -43,6 +44,7 @@ def fpRegs (s : State α) : Instr → List Nat
   | .ret => if s.depth = 0 then [] else [4]
   | .pop _ | .call _ | .push _ => [4]
   | .repmovsb => [1, 6, 7]
+  | .loadb _ base idx | .storeb base idx _ => [base, idx]
   | _ => []
 
 /-- The decodings the footprints use succeed (and the `rep movsb` count is a number). -/
@@ -323,6 +325,68 @@ theorem decOk_of_exec (rodata : Array (BitVec 64)) (i : Instr) (s : State α) (h
   | nop =>
     simp only [exec, hT, ↓reduceIte] at hne
     exact ⟨fun m hm => by simp [fpMems] at hm, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+  | rdpid d =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    exact ⟨fun m hm => by simp [fpMems] at hm, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+  | cpuid  =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    exact ⟨fun m hm => by simp [fpMems] at hm, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+  | movzxb d src =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    exact ⟨fun m hm => by simp [fpMems] at hm, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+  | mov32 d src =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    exact ⟨fun m hm => by simp [fpMems] at hm, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+  | shr32 d imm =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    exact ⟨fun m hm => by simp [fpMems] at hm, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+  | inc32 d =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    exact ⟨fun m hm => by simp [fpMems] at hm, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+  | setcc c d =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    exact ⟨fun m hm => by simp [fpMems] at hm, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+  | leaw d off =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    exact ⟨fun m hm => by simp [fpMems] at hm, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+  | vextr128 lanes d a imm =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    exact ⟨fun m hm => by simp [fpMems] at hm, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+  | ormi m imm =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    refine ⟨fun m' hm => ?_, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+    simp only [fpMems, List.mem_singleton] at hm; subst hm; exact withMem_some s _ _ hne
+  | vextracti64x4 m a imm =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    refine ⟨fun m' hm => ?_, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+    simp only [fpMems, List.mem_singleton] at hm; subst hm; exact withMem_some s _ _ hne
+  | vstoreh m src =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    refine ⟨fun m' hm => ?_, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+    simp only [fpMems, List.mem_singleton] at hm; subst hm; exact withMem_some s _ _ hne
+  | vinserti32x4 d a b imm =>
+    simp only [exec, hT, ↓reduceIte] at hne
+    exact ⟨withSrc_some rodata s _ _ _ hne, fun n hn => by simp [fpRegs] at hn, fun h => by cases h⟩
+  | loadb d base idx =>
+    simp only [exec, hT, ↓reduceIte, withByteAddr] at hne
+    obtain ⟨b, hb⟩ := withX_some s _ _ hne
+    simp only [withX, hb] at hne
+    obtain ⟨i, hi⟩ := withX_some s _ _ hne
+    refine ⟨fun m hm => by simp [fpMems] at hm, fun n hn => ?_, fun h => by cases h⟩
+    simp only [fpRegs, List.mem_cons, List.mem_nil_iff, or_false] at hn
+    rcases hn with rfl | rfl
+    · exact ⟨_, hb⟩
+    · exact ⟨_, hi⟩
+  | storeb base idx src =>
+    simp only [exec, hT, ↓reduceIte, withByteAddr] at hne
+    obtain ⟨b, hb⟩ := withX_some s _ _ hne
+    simp only [withX, hb] at hne
+    obtain ⟨i, hi⟩ := withX_some s _ _ hne
+    refine ⟨fun m hm => by simp [fpMems] at hm, fun n hn => ?_, fun h => by cases h⟩
+    simp only [fpRegs, List.mem_cons, List.mem_nil_iff, or_false] at hn
+    rcases hn with rfl | rfl
+    · exact ⟨_, hb⟩
+    · exact ⟨_, hi⟩
 
 section transfer
 variable {f : α → β} (hf : IsHom f)
@@ -560,6 +624,49 @@ theorem cells_map (i : Instr) (X : State α) (hd : DecOk X i) :
     simp [reads, writes]
   | nop =>
     simp [reads, writes]
+  | rdpid d =>
+    simp [reads, writes]
+  | cpuid  =>
+    simp [reads, writes]
+  | movzxb d src =>
+    simp [reads, writes]
+  | mov32 d src =>
+    simp [reads, writes]
+  | shr32 d imm =>
+    simp [reads, writes]
+  | inc32 d =>
+    simp [reads, writes]
+  | setcc c d =>
+    simp [reads, writes]
+  | leaw d off =>
+    simp [reads, writes]
+  | vextr128 lanes d a imm =>
+    simp [reads, writes]
+  | ormi m imm =>
+    obtain ⟨hm, -, -⟩ := hd
+    obtain ⟨a', ha⟩ := hm m (by simp [fpMems]); simp [reads, writes, memCells, srcCells, gsrcCells, ha, memAddr?_map_some hf _ _ _ ha, getV_map hf]
+  | vextracti64x4 m a imm =>
+    obtain ⟨hm, -, -⟩ := hd
+    obtain ⟨a', ha⟩ := hm m (by simp [fpMems]); simp [reads, writes, memCells, srcCells, gsrcCells, ha, memAddr?_map_some hf _ _ _ ha, getV_map hf]
+  | vstoreh m src =>
+    obtain ⟨hm, -, -⟩ := hd
+    obtain ⟨a', ha⟩ := hm m (by simp [fpMems]); simp [reads, writes, memCells, srcCells, gsrcCells, ha, memAddr?_map_some hf _ _ _ ha, getV_map hf]
+  | vinserti32x4 d a b imm =>
+    obtain ⟨hm, -, -⟩ := hd
+    cases b with
+    | reg _ => simp [reads, writes, srcCells]
+    | mem m' => obtain ⟨a', ha⟩ := hm m' (by simp [fpMems, srcMems]); simp [reads, writes, memCells, srcCells, gsrcCells, ha, memAddr?_map_some hf _ _ _ ha, getV_map hf]
+    | bcst m' => obtain ⟨a', ha⟩ := hm m' (by simp [fpMems, srcMems]); simp [reads, writes, memCells, srcCells, gsrcCells, ha, memAddr?_map_some hf _ _ _ ha, getV_map hf]
+  | loadb d base idx =>
+    obtain ⟨-, hr, -⟩ := hd
+    obtain ⟨b, hb⟩ := hr base (by simp [fpRegs])
+    obtain ⟨i, hi⟩ := hr idx (by simp [fpRegs])
+    simp [reads, writes, hb, hi, gx_map_some hf _ _ _ hb, gx_map_some hf _ _ _ hi]
+  | storeb base idx src =>
+    obtain ⟨-, hr, -⟩ := hd
+    obtain ⟨b, hb⟩ := hr base (by simp [fpRegs])
+    obtain ⟨i, hi⟩ := hr idx (by simp [fpRegs])
+    simp [reads, writes, hb, hi, gx_map_some hf _ _ _ hb, gx_map_some hf _ _ _ hi]
 
 end transfer
 
@@ -798,6 +905,65 @@ theorem cells_reloc (ρ : Reloc) (hρ : ρ.ok) (rodata : Array (BitVec 64)) (i :
     simp [reads, writes]
   | nop =>
     simp [reads, writes]
+  | movzxb d src =>
+    simp [reads, writes]
+  | mov32 d src =>
+    simp [reads, writes]
+  | shr32 d imm =>
+    simp [reads, writes]
+  | inc32 d =>
+    simp [reads, writes]
+  | setcc c d =>
+    simp [reads, writes]
+  | leaw d off =>
+    simp [reads, writes]
+  | vextr128 lanes d a imm =>
+    simp [reads, writes]
+  | rdpid d =>
+    simp [reads, writes, shiftCell, Reloc.wshift, hρ.2.2.1]
+  | cpuid  =>
+    simp [reads, writes, shiftCell, Reloc.wshift, hρ.2.2.1]
+  | ormi m imm =>
+    obtain ⟨hm, -, -⟩ := hd
+    obtain ⟨a', ha⟩ := hm m (by simp [fpMems]); simp [reads, writes, memCells, srcCells, gsrcCells, ha, memAddr?_reloc ρ hρ _ _ _ ha (fun g disp h => hok _ (by simp [decodes, h])), getV_reloc, storeCells_addr ρ hρ]
+  | vextracti64x4 m a imm =>
+    obtain ⟨hm, -, -⟩ := hd
+    obtain ⟨a', ha⟩ := hm m (by simp [fpMems]); simp [reads, writes, memCells, srcCells, gsrcCells, ha, memAddr?_reloc ρ hρ _ _ _ ha (fun g disp h => hok _ (by simp [decodes, h])), getV_reloc, storeCells_addr ρ hρ]
+  | vstoreh m src =>
+    obtain ⟨hm, -, -⟩ := hd
+    obtain ⟨a', ha⟩ := hm m (by simp [fpMems]); simp [reads, writes, memCells, srcCells, gsrcCells, ha, memAddr?_reloc ρ hρ _ _ _ ha (fun g disp h => hok _ (by simp [decodes, h])), getV_reloc, storeCells_addr ρ hρ]
+  | vinserti32x4 d a b imm =>
+    obtain ⟨hm, -, -⟩ := hd
+    cases b with
+    | reg _ => simp [reads, writes, srcCells]
+    | mem m' => obtain ⟨a', ha⟩ := hm m' (by simp [fpMems, srcMems]); simp [reads, writes, memCells, srcCells, gsrcCells, ha, memAddr?_reloc ρ hρ _ _ _ ha (fun g disp h => hok _ (by simp [decodes, h])), getV_reloc, storeCells_addr ρ hρ]
+    | bcst m' => obtain ⟨a', ha⟩ := hm m' (by simp [fpMems, srcMems]); simp [reads, writes, memCells, srcCells, gsrcCells, ha, memAddr?_reloc ρ hρ _ _ _ ha (fun g disp h => hok _ (by simp [decodes, h])), getV_reloc, storeCells_addr ρ hρ]
+  | loadb d base idx =>
+    obtain ⟨-, hr, -⟩ := hd
+    obtain ⟨b, hb⟩ := hr base (by simp [fpRegs])
+    obtain ⟨i, hi⟩ := hr idx (by simp [fpRegs])
+    have gb := gx_reloc ρ hρ _ _ _ hb (hok _ (by simp [decodes]))
+    have gi := gx_reloc ρ hρ _ _ _ hi (hok _ (by simp [decodes]))
+    by_cases hz : i.region = 0
+    · have hi0 : ρ.addr i = i := Reloc.addr_region0 ρ hρ i hz
+      have hbw : byteWord ⟨b.region, (ρ.addr b).off + i.off⟩ = ρ.addr (byteWord ⟨b.region, b.off + i.off⟩) := by
+        rw [← byteWord_reloc ρ hρ]; congr 1; simp only [Reloc.addr, Addr.mk.injEq, true_and]; omega
+      rw [hi0] at gi
+      simp [reads, writes, hb, hi, hz, gb, gi, hbw, storeCells_addr ρ hρ]
+    · simp [reads, writes, hb, hi, hz, gb, gi]
+  | storeb base idx src =>
+    obtain ⟨-, hr, -⟩ := hd
+    obtain ⟨b, hb⟩ := hr base (by simp [fpRegs])
+    obtain ⟨i, hi⟩ := hr idx (by simp [fpRegs])
+    have gb := gx_reloc ρ hρ _ _ _ hb (hok _ (by simp [decodes]))
+    have gi := gx_reloc ρ hρ _ _ _ hi (hok _ (by simp [decodes]))
+    by_cases hz : i.region = 0
+    · have hi0 : ρ.addr i = i := Reloc.addr_region0 ρ hρ i hz
+      have hbw : byteWord ⟨b.region, (ρ.addr b).off + i.off⟩ = ρ.addr (byteWord ⟨b.region, b.off + i.off⟩) := by
+        rw [← byteWord_reloc ρ hρ]; congr 1; simp only [Reloc.addr, Addr.mk.injEq, true_and]; omega
+      rw [hi0] at gi
+      simp [reads, writes, hb, hi, hz, gb, gi, hbw, storeCells_addr ρ hρ]
+    · simp [reads, writes, hb, hi, hz, gb, gi]
 
 end X86
 end Keccaktree.Asm

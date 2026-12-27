@@ -61,7 +61,13 @@ def writes (s : State α) : Instr → List (Region × Int)
   | .vextracti128 m _ _ => match memAddr? s m with
     | some a => storeCells a 2
     | none => []
-  | .storeq m _ | .storeqi m _ | .xorm m _ | .addm m _ | .decm m => match memAddr? s m with
+  | .vextracti64x4 m a imm => match memAddr? s m with
+    | some ad => storeCells ad (((s.getV a).drop (4 * (imm % 2))).take 4).length
+    | none => []
+  | .storeb base idx _ => match gx s base, gx s idx with
+    | some b, some i => if i.region = 0 then storeCells (byteWord ⟨b.region, b.off + i.off⟩) 1 else []
+    | _, _ => []
+  | .storeq m _ | .storeqi m _ | .xorm m _ | .addm m _ | .decm m | .ormi m _ | .vstoreh m _ => match memAddr? s m with
     | some a => storeCells a 1
     | none => []
   | .call _ | .push _ => match gx s 4 with
@@ -107,6 +113,14 @@ theorem withMem_mem (s : State α) (m : MemOp) (k : Addr → State α) (hk : ∀
   · exact hk _
   · rfl
 
+theorem withByteAddr_mem (s : State α) (base idx : Nat) (k : Addr → State α) (hk : ∀ a, (k a).mem = s.mem) :
+    (withByteAddr s base idx k).mem = s.mem := by
+  simp only [withByteAddr]
+  apply withX_mem; intro b; apply withX_mem; intro i
+  split
+  · exact hk _
+  · rfl
+
 theorem readG_mem (rodata : Array (BitVec 64)) (s : State α) (b : GSrc) (k : α → State α) (hk : ∀ y, (k y).mem = s.mem) :
     (readG rodata s b k).mem = s.mem := by
   cases b with
@@ -133,6 +147,7 @@ macro_rules
     | (apply withMem_mem; intro _; (repeat' split) <;> mk_mem)
     | (apply withX_mem; intro _; (repeat' split) <;> mk_mem)
     | (apply withLoad_mem; intro _; (repeat' split) <;> mk_mem)
+    | (apply withByteAddr_mem; intro _; (repeat' split) <;> mk_mem)
     | (apply readG_mem; intro _; mk_mem)
     | (simp only [next_mem, setFlagsSub_mem, setX_mem, setGD_mem, writeV_mem, fail_mem, setV_mem]; done)
     | (split <;> mk_mem)
@@ -457,6 +472,73 @@ theorem exec_mem_nop (rodata : Array (BitVec 64)) (s : State α)  :
   · rfl
   · mk_mem
 
+theorem exec_mem_rdpid (rodata : Array (BitVec 64)) (s : State α) (x_d : _) :
+    (exec rodata (.rdpid x_d) s).mem = s.mem := by
+  simp only [exec]; split
+  · rfl
+  · mk_mem
+
+theorem exec_mem_cpuid (rodata : Array (BitVec 64)) (s : State α) :
+    (exec rodata (.cpuid) s).mem = s.mem := by
+  simp only [exec]; split
+  · rfl
+  · mk_mem
+
+theorem exec_mem_movzxb (rodata : Array (BitVec 64)) (s : State α) (x_d : _) (x_src : _) :
+    (exec rodata (.movzxb x_d x_src) s).mem = s.mem := by
+  simp only [exec]; split
+  · rfl
+  · mk_mem
+
+theorem exec_mem_mov32 (rodata : Array (BitVec 64)) (s : State α) (x_d : _) (x_src : _) :
+    (exec rodata (.mov32 x_d x_src) s).mem = s.mem := by
+  simp only [exec]; split
+  · rfl
+  · mk_mem
+
+theorem exec_mem_shr32 (rodata : Array (BitVec 64)) (s : State α) (x_d : _) (x_imm : _) :
+    (exec rodata (.shr32 x_d x_imm) s).mem = s.mem := by
+  simp only [exec]; split
+  · rfl
+  · mk_mem
+
+theorem exec_mem_inc32 (rodata : Array (BitVec 64)) (s : State α) (x_d : _) :
+    (exec rodata (.inc32 x_d) s).mem = s.mem := by
+  simp only [exec]; split
+  · rfl
+  · mk_mem
+
+theorem exec_mem_setcc (rodata : Array (BitVec 64)) (s : State α) (x_c : _) (x_d : _) :
+    (exec rodata (.setcc x_c x_d) s).mem = s.mem := by
+  simp only [exec]; split
+  · rfl
+  · mk_mem
+
+theorem exec_mem_leaw (rodata : Array (BitVec 64)) (s : State α) (x_d : _) (x_off : _) :
+    (exec rodata (.leaw x_d x_off) s).mem = s.mem := by
+  simp only [exec]; split
+  · rfl
+  · mk_mem
+
+theorem exec_mem_loadb (rodata : Array (BitVec 64)) (s : State α) (x_d : _) (x_base : _) (x_idx : _) :
+    (exec rodata (.loadb x_d x_base x_idx) s).mem = s.mem := by
+  simp only [exec]; split
+  · rfl
+  · mk_mem
+
+theorem exec_mem_vextr128 (rodata : Array (BitVec 64)) (s : State α) (x_lanes : _) (x_d : _) (x_a : _) (x_imm : _) :
+    (exec rodata (.vextr128 x_lanes x_d x_a x_imm) s).mem = s.mem := by
+  simp only [exec]; split
+  · rfl
+  · mk_mem
+
+theorem exec_mem_vinserti32x4 (rodata : Array (BitVec 64)) (s : State α) (x_d : _) (x_a : _) (x_b : _) (x_imm : _) :
+    (exec rodata (.vinserti32x4 x_d x_a x_b x_imm) s).mem = s.mem := by
+  cases hh : s.halted
+  · simp only [exec, hh, Bool.false_eq_true, ↓reduceIte]
+    exact withSrc_mem rodata s _ _ _ (fun _ => rfl)
+  · simp only [exec, hh, ↓reduceIte]
+
 set_option maxHeartbeats 4000000 in
 /-- **The footprint of a step**: a non-failing step changes memory only in the cells it stores to. -/
 theorem exec_frame (rodata : Array (BitVec 64)) (i : Instr) (s : State α) (hne : (exec rodata i s).err = false)
@@ -619,6 +701,57 @@ theorem exec_frame (rodata : Array (BitVec 64)) (i : Instr) (s : State α) (hne 
     | loadq x_d x_m => rw [exec_mem_loadq]
     | tailcall x_name => rw [exec_mem_tailcall]
     | nop => rw [exec_mem_nop]
+    | ormi m imm =>
+      simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, writes] at hne hw ⊢
+      simp only [withMem] at hne ⊢
+      rcases ha : memAddr? s m with _ | a
+      · simp only [ha] at hne ⊢; rfl
+      · simp only [ha] at hne hw ⊢
+        simp only [withLoad] at hne ⊢
+        rcases hl : s.loadWords rodata a 1 with _ | ws
+        · simp only [hl] at hne ⊢; rfl
+        · simp only [hl] at hne ⊢
+          exact withStore_frame s a _ _ hne (fun _ => rfl) r q hw
+    | vstoreh m src =>
+      simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, writes] at hne hw ⊢
+      simp only [withMem] at hne ⊢
+      rcases ha : memAddr? s m with _ | a
+      · simp only [ha] at hne ⊢; rfl
+      · simp only [ha] at hne hw ⊢
+        exact withStore_frame s a _ _ hne (fun _ => rfl) r q hw
+    | vextracti64x4 m a' imm =>
+      simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, writes] at hne hw ⊢
+      simp only [withMem] at hne ⊢
+      rcases ha : memAddr? s m with _ | a
+      · simp only [ha] at hne ⊢; rfl
+      · simp only [ha] at hne hw ⊢
+        exact withStore_frame s a _ _ hne (fun _ => rfl) r q hw
+    | storeb base idx src =>
+      simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, writes] at hne hw ⊢
+      simp only [withByteAddr, withX] at hne ⊢
+      rcases hb : gx s base with _ | b
+      · simp only [hb] at hne ⊢; rfl
+      · rcases hi : gx s idx with _ | i
+        · simp only [hb, hi] at hne ⊢; rfl
+        · simp only [hb, hi] at hne hw ⊢
+          by_cases hr : i.region = 0
+          · simp only [hr, ↓reduceIte, withLoad] at hne hw ⊢
+            rcases hl : s.loadWords rodata (byteWord ⟨b.region, b.off + i.off⟩) 1 with _ | ws
+            · simp only [hl] at hne ⊢; rfl
+            · simp only [hl] at hne ⊢
+              exact withStore_frame s _ _ _ hne (fun _ => rfl) r q hw
+          · simp only [hr, ↓reduceIte]; rfl
+    | rdpid x_d => rw [exec_mem_rdpid]
+    | cpuid => rw [exec_mem_cpuid]
+    | movzxb x_d x_src => rw [exec_mem_movzxb]
+    | mov32 x_d x_src => rw [exec_mem_mov32]
+    | shr32 x_d x_imm => rw [exec_mem_shr32]
+    | inc32 x_d => rw [exec_mem_inc32]
+    | setcc x_c x_d => rw [exec_mem_setcc]
+    | leaw x_d x_off => rw [exec_mem_leaw]
+    | loadb x_d x_base x_idx => rw [exec_mem_loadb]
+    | vextr128 x_lanes x_d x_a x_imm => rw [exec_mem_vextr128]
+    | vinserti32x4 x_d x_a x_b x_imm => rw [exec_mem_vinserti32x4]
   · simp only [exec, hh, ↓reduceIte]
 
 end X86

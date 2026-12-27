@@ -1,13 +1,14 @@
 #!/bin/bash
 # The RISC-V differential tests only (VLEN 128/256/512 under qemu): run_rv.sh <work dir> <seed> [states per
-# kernel instruction] [instances per template].  KOBJ: the assembled RISC-V kernel objects.
+# kernel instruction] [instances per template].  KOBJ: the RISC-V kernel objects (keccak256 and keccak320;
+# `ar x lib/linux_riscv64/libkeccaktree.a`).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 LEAN=$(dirname "$HERE")
 WD=$1; SEED=$2; NS=${3:-2}; NT=${4:-40}
 KOBJ=${KOBJ:-/root/kt-diff/kobj}
 mkdir -p "$WD" "$LEAN/Tools/DiffCases"
-for o in $KOBJ/keccak256_{rv64,zbb,rvv}*.o; do riscv64-linux-gnu-objdump -d -r --no-show-raw-insn $o; done > "$WD/rv.dis"
+for o in $KOBJ/keccak256_{rv64,zbb,rvv}*.o $KOBJ/keccak320_{rv64,zbb,rvv}*.o; do riscv64-linux-gnu-objdump -d -r --no-show-raw-insn $o; done > "$WD/rv.dis"
 for v in 128 256 512; do
   python3 "$HERE/rvgen.py" "$WD/rv.dis" "$WD" "$SEED" $v "$NS" "$NT"
   D=$WD/rv$v

@@ -65,8 +65,10 @@ extern void *kt_cases[];
 extern char *kt_ro_addr, kt_text0[];
 #define kt_ro kt_ro_addr
 
-static uint64_t *base[5];
-static uint64_t *snap[4];
+#define W5 1024                /* words of region 5: the test object's writable data (kt_bss) */
+extern char *kt_bss_addr __attribute__((weak));
+static uint64_t *base[6];
+static uint64_t *snap[6];
 static sigjmp_buf env;
 static volatile int fault;
 
@@ -82,6 +84,7 @@ static uint64_t conv(uint64_t w, int isptr) {
   uint64_t r = w >> 56;
   if (r >= 1 && r <= 3) return (uint64_t)base[r] + (w & MASK56);
   if (r == 4) return (uint64_t)kt_ro + (w & MASK56);
+  if (r == 5 && base[5]) return (uint64_t)base[5] + (w & MASK56);
   return w;
 }
 
@@ -92,6 +95,7 @@ int main(void) {
     base[r] = mmap(NULL, W * 8, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     snap[r] = malloc(W * 8);
   }
+  if (&kt_bss_addr) { base[5] = (uint64_t *)kt_bss_addr; snap[5] = malloc(W5 * 8); }
   static char altstack[1 << 16];
   stack_t ss = {.ss_sp = altstack, .ss_size = sizeof altstack, .ss_flags = 0};
   sigaltstack(&ss, NULL);
@@ -105,6 +109,7 @@ int main(void) {
   sigaction(SIGFPE, &sa, NULL);
   printf("B 1 %llx\nB 2 %llx\nB 3 %llx\nB 4 %llx\nT %llx\n", (unsigned long long)base[1], (unsigned long long)base[2],
          (unsigned long long)base[3], (unsigned long long)kt_ro, (unsigned long long)kt_text0);
+  if (base[5]) printf("B 5 %llx\n", (unsigned long long)base[5]);
   char line[4096];
   long cidx = -1, ncase = 0;
   unsigned long long seed = 0;
@@ -147,6 +152,12 @@ int main(void) {
         for (long q = 0; q < W; q++) base[r][q] = mix(seed, r, q);
       for (int i = 0; i < nov; i++)
         if (ov[i].r >= 1 && ov[i].r <= 3 && ov[i].q >= 0 && ov[i].q < W) base[ov[i].r][ov[i].q] = conv(ov[i].w, ov[i].p);
+      if (base[5]) {
+        for (long q = 0; q < W5; q++) base[5][q] = mix(seed, 5, q);
+        for (int i = 0; i < nov; i++)
+          if (ov[i].r == 5 && ov[i].q >= 0 && ov[i].q < W5) base[5][ov[i].q] = conv(ov[i].w, ov[i].p);
+        memcpy(snap[5], base[5], W5 * 8);
+      }
       for (int r = 1; r <= 3; r++) memcpy(snap[r], base[r], W * 8);
 #if defined(__x86_64__)
       *(uint64_t *)(kt_in + OFF_FL) = 0x202 | (zf ? 0x40 : 0) | (cf ? 1 : 0);
@@ -182,6 +193,9 @@ int main(void) {
       for (int r = 1; r <= 3; r++)
         for (long q = 0; q < W; q++)
           if (base[r][q] != snap[r][q]) printf("M %d %ld %llx\n", r, q, (unsigned long long)base[r][q]);
+      if (base[5])
+        for (long q = 0; q < W5; q++)
+          if (base[5][q] != snap[5][q]) printf("M 5 %ld %llx\n", q, (unsigned long long)base[5][q]);
       printf("E\n");
     }
   }

@@ -84,6 +84,7 @@ theorem loadReg_map (s : State α) (r : LReg) (ws : List α) :
   | q n => simp only [loadReg, getD_map hf, setLanes_map hf]
   | d n => simp only [loadReg, getD_map hf, lane_map hf, setLanes_map hf]
   | x n => simp only [loadReg, getD_map hf, setGD_map]
+  | dh n => simp only [loadReg, getD_map hf, lane_map hf, setLanes_map hf]
 
 omit hf in
 theorem next_map (s : State α) : next (mapState f s) = mapState f (next s) := rfl

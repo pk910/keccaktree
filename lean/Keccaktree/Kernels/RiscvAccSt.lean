@@ -159,7 +159,7 @@ end
 
 /-- The instructions without memory cells (in any state). -/
 def rvQuiet : Riscv.Instr → Bool
-  | .ld .. | .sd .. | .vlseg .. | .vsseg .. | .lbu .. | .sb .. | .vle8 .. | .vse8 .. => false
+  | .ld .. | .sd .. | .vlseg .. | .vsseg .. | .lbu .. | .sb .. | .vle8 .. | .vse8 .. | .vlsseg .. | .vssseg .. => false
   | _ => true
 
 theorem rvQuiet_cells (s : State (BitVec 64)) (i : Riscv.Instr) (h : rvQuiet i = true) :

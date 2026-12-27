@@ -207,7 +207,7 @@ theorem cutVar_reloc_closed (ctl : List Nat) (sc S' : State (BitVec 64)) (i : Na
     simp only [ctlTreeOk, decide_eq_true_eq] at htree
     obtain ⟨⟨h0, h1⟩, hB, hreg⟩ := htree
     simp only [E.reloc, E.eval] at henv ⊢
-    have hδ0 := (hρ.2.2.2 a.region).1
+    have hδ0 := (hρ.2.2.2.2 a.region).1
     have hδ := hw a.region
     have hwf : (ρ.addr a).wf := by
       simp only [Addr.wf, Reloc.addr]; constructor <;> omega
@@ -326,7 +326,7 @@ end SliceCert
 def Reloc.id : Reloc := ⟨fun _ => 0⟩
 
 theorem Reloc.id_ok : Reloc.id.ok := by
-  refine ⟨rfl, rfl, rfl, fun r => ⟨by simp [Reloc.id], by simp [Reloc.id]⟩⟩
+  refine ⟨rfl, rfl, rfl, rfl, fun r => ⟨by simp [Reloc.id], by simp [Reloc.id]⟩⟩
 
 theorem Reloc.id_within (B : Int) (hB : B ≤ 2 ^ 55) : Reloc.id.within B := by
   intro r; simp only [Reloc.id]; omega
@@ -372,9 +372,10 @@ theorem relocState_id (s : State E) : relocState Reloc.id s = s := by
 def Reloc.add (ρ σ : Reloc) : Reloc := ⟨fun r => ρ.δ r + σ.δ r⟩
 
 theorem Reloc.add_ok (ρ σ : Reloc) (hρ : ρ.ok) (hσ : σ.ok) : (ρ.add σ).ok := by
-  obtain ⟨a1, a2, a3, a4⟩ := hρ
-  obtain ⟨b1, b2, b3, b4⟩ := hσ
-  refine ⟨by simp [Reloc.add, a1, b1], by simp [Reloc.add, a2, b2], by simp [Reloc.add, a3, b3], fun r => ?_⟩
+  obtain ⟨a1, a2, a3, a5, a4⟩ := hρ
+  obtain ⟨b1, b2, b3, b5, b4⟩ := hσ
+  refine ⟨by simp [Reloc.add, a1, b1], by simp [Reloc.add, a2, b2], by simp [Reloc.add, a3, b3],
+    by simp [Reloc.add, a5, b5], fun r => ?_⟩
   obtain ⟨c1, c2⟩ := a4 r
   obtain ⟨d1, d2⟩ := b4 r
   exact ⟨by simp only [Reloc.add]; omega, Int.dvd_add c2 d2⟩

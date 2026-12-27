@@ -23,7 +23,7 @@ variable {α : Type} [LaneOps α]
 
 def isVec : Instr → Bool
   | .vop .. | .vnot .. | .vshifti .. | .vshiftx .. | .vxorx .. | .vmvi .. | .vmvx .. | .vmvv .. | .vlseg ..
-  | .vsseg .. | .vle8 .. | .vse8 .. => true
+  | .vsseg .. | .vle8 .. | .vse8 .. | .vlsseg .. | .vssseg .. => true
   | _ => false
 
 def ctlOk (D : Dom) (i : Instr) : Bool := !(isVec i && D.vl)
@@ -77,6 +77,9 @@ theorem storeBytes_ovr (D : Dom) (c : Ctl) (rodata : Array (BitVec 64)) (s : Sta
 
 theorem groupWord_ovr (D : Dom) (c : Ctl) (vlmax : Nat) (s : State α) (src j : Nat) :
     groupWord vlmax (ovr D c s) src j = groupWord vlmax s src j := rfl
+
+theorem strideWords_ovr (D : Dom) (c : Ctl) (s : State α) (src nf sw n : Nat) (ws : List α) :
+    strideWords (ovr D c s) src nf sw n ws = strideWords s src nf sw n ws := rfl
 
 theorem storeBytes_some (rodata : Array (BitVec 64)) (s : State α) (a : Addr) (vs : List α) (n : Nat) (s' : State α)
     (h : storeBytes rodata s a vs n = some s') : s'.halted = s.halted ∧ s'.pc = s.pc := by
@@ -178,12 +181,53 @@ theorem exec_ovr (vlmax : Nat) (rodata : Array (BitVec 64)) (D : Dom) (c : Ctl) 
     simp only [exec, ovr_halted, hh, Bool.false_eq_true, ↓reduceIte, ctlAfter] at he ⊢
     have e : getR (ovr ⟨zf, cf, nf', vf, vl, k⟩ c s) a = getR s a := rfl
     rw [e]
-    rcases hx : asConst (getR s a) with _ | avl
-    · simp [hx, State.fail] at he
-    · simp only [hx] at he ⊢
-      by_cases h : avl.toNat ≤ 8 * vlmax * lmul
-      · simp only [h, ↓reduceIte]; simp only [setR]; split <;> rfl
-      · simp [h, State.fail] at he
+    split
+    · simp only [setR]; split <;> rfl
+    · rename_i h; simp [h, State.fail] at he
+  case vlsseg d b nf x =>
+    obtain ⟨zf, cf, nf', vf, vl, k⟩ := D
+    simp only [ctlOk, isVec, Bool.true_and, Bool.not_eq_true'] at hok
+    subst hok
+    simp only [exec, ovr_halted, hh, Bool.false_eq_true, ↓reduceIte, ctlAfter, withAddr, addr, gx, getGD_ovr,
+      fail_ovr] at he ⊢
+    have ex : getR (ovr ⟨zf, cf, nf', vf, false, k⟩ c s) x = getR s x := rfl
+    have e1 : (ovr ⟨zf, cf, nf', vf, false, k⟩ c s).vl = s.vl := rfl
+    simp only [ex, e1, loadWords_ovr]
+    split
+    · rename_i a _
+      rcases hx : asConst (getR s x) with _ | sv
+      · rfl
+      · dsimp only
+        split
+        · rcases hl : s.loadWords rodata a (sv.toNat / 8 * (s.vl - 1) + nf) with _ | ws
+          · rfl
+          · show next (List.foldl _ (ovr _ c s) _) = _
+            rw [foldl_setActive_ovr]; rfl
+        · rfl
+    · rfl
+  case vssseg src b nf x =>
+    obtain ⟨zf, cf, nf', vf, vl, k⟩ := D
+    simp only [ctlOk, isVec, Bool.true_and, Bool.not_eq_true'] at hok
+    subst hok
+    simp only [exec, ovr_halted, hh, Bool.false_eq_true, ↓reduceIte, ctlAfter, withAddr, addr, gx, getGD_ovr,
+      fail_ovr] at he ⊢
+    have ex : getR (ovr ⟨zf, cf, nf', vf, false, k⟩ c s) x = getR s x := rfl
+    have e1 : (ovr ⟨zf, cf, nf', vf, false, k⟩ c s).vl = s.vl := rfl
+    simp only [ex, e1, loadWords_ovr, strideWords_ovr, storeWords_ovr']
+    split
+    · rename_i a _
+      rcases hx : asConst (getR s x) with _ | sv
+      · rfl
+      · dsimp only
+        split
+        · split
+          · rfl
+          · rcases hl : s.loadWords rodata a (sv.toNat / 8 * (s.vl - 1) + nf) with _ | ws
+            · rfl
+            · dsimp only
+              rcases (s.storeWords a (strideWords s src nf (sv.toNat / 8) (sv.toNat / 8 * (s.vl - 1) + nf) ws)) with _ | s' <;> rfl
+        · rfl
+    · rfl
   case sb src b off =>
     simp only [exec, ovr_halted, hh, Bool.false_eq_true, ↓reduceIte, ctlAfter, ctlOk, withAddr, addr, gx,
       getGD_ovr, fail_ovr, loadWords_ovr] at he hok ⊢
@@ -300,6 +344,51 @@ theorem exec_pc (vlmax : Nat) (rodata : Array (BitVec 64)) (i : Instr) (s : Stat
       · simp only [hst]
         obtain ⟨h1, h2⟩ := X86.storeWords_some _ _ _ _ hst
         left; exact ⟨by simp [h1, hh], by simp [succs, h2]⟩
+  case vlsseg d b nf x =>
+    simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withAddr] at he ⊢
+    rcases ha : addr s b 0 with _ | a
+    · simp [ha, State.fail] at he
+    · simp only [ha] at he
+      dsimp only
+      rcases hx : asConst (getR s x) with _ | sv
+      · simp [hx, State.fail] at he
+      · simp only [hx] at he
+        dsimp only
+        split
+        · rename_i hc
+          simp only [hc, ↓reduceIte] at he
+          rcases hl : s.loadWords rodata a (sv.toNat / 8 * (s.vl - 1) + nf) with _ | ws
+          · simp [hl, State.fail] at he
+          · dsimp only
+            left; exact ⟨by simp [foldl_setActive_pc, hh], by simp [succs, foldl_setActive_pc]⟩
+        · rename_i hc; simp [hc, State.fail] at he
+  case vssseg src b nf x =>
+    simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withAddr] at he ⊢
+    rcases ha : addr s b 0 with _ | a
+    · simp [ha, State.fail] at he
+    · simp only [ha] at he
+      dsimp only
+      rcases hx : asConst (getR s x) with _ | sv
+      · simp [hx, State.fail] at he
+      · simp only [hx] at he
+        dsimp only
+        split
+        · rename_i hc
+          simp only [hc, ↓reduceIte] at he
+          split
+          · left; exact ⟨by simp [hh], by simp [succs]⟩
+          · rename_i h0
+            simp only [h0, ↓reduceIte] at he
+            rcases hl : s.loadWords rodata a (sv.toNat / 8 * (s.vl - 1) + nf) with _ | ws
+            · simp [hl, State.fail] at he
+            · simp only [hl] at he
+              dsimp only
+              rcases hst : s.storeWords a (strideWords s src nf (sv.toNat / 8) (sv.toNat / 8 * (s.vl - 1) + nf) ws) with _ | s'
+              · simp [hst, State.fail] at he
+              · dsimp only
+                obtain ⟨h1, h2⟩ := X86.storeWords_some _ _ _ _ hst
+                left; exact ⟨by simp [h1, hh], by simp [succs, h2]⟩
+        · rename_i hc; simp [hc, State.fail] at he
   all_goals simp only [exec, hh, Bool.false_eq_true, ↓reduceIte] at he ⊢
   all_goals (try simp only [withAddr, addr] at he ⊢)
   all_goals (repeat' split)

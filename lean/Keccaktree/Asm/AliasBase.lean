@@ -51,8 +51,14 @@ def reads (s : State α) : Instr → List (Region × Int)
   | .vpblendd lanes _ _ b _ | .vpalignr lanes _ _ b _ | .vpunpcklqdq lanes _ _ b | .vpunpckhqdq lanes _ _ b
   | .vshufi64x2 lanes _ _ b _ | .vpermt2q lanes _ _ b => srcCells s lanes b
   | .vperm2i128 _ _ b _ => srcCells s 4 b
-  | .vinserti128 _ _ b _ => srcCells s 2 b
-  | .kmovw _ m | .cmpm m _ | .cmprm _ m | .xorm m _ | .addm m _ | .decm m | .loadq _ m => memCells s m 1
+  | .vinserti128 _ _ b _ | .vinserti32x4 _ _ b _ => srcCells s 2 b
+  | .kmovw _ m | .cmpm m _ | .cmprm _ m | .xorm m _ | .addm m _ | .decm m | .loadq _ m | .ormi m _ => memCells s m 1
+  | .rdpid _ => [(rRodata, 4 * (s.pc : Int))]
+  | .cpuid => [(rRodata, 4 * (s.pc : Int) + 0), (rRodata, 4 * (s.pc : Int) + 1), (rRodata, 4 * (s.pc : Int) + 2),
+      (rRodata, 4 * (s.pc : Int) + 3)]
+  | .loadb _ base idx | .storeb base idx _ => match gx s base, gx s idx with
+    | some b, some i => if i.region = 0 then storeCells (byteWord ⟨b.region, b.off + i.off⟩) 1 else []
+    | _, _ => []
   | .alu _ _ b | .andn _ _ b | .rorx _ b _ => gsrcCells s b
   | .ret => if s.depth = 0 then [] else match gx s 4 with
     | some sp => storeCells sp 1
@@ -174,6 +180,18 @@ theorem withX_loc (s : State α) (n : Nat) (W : List (Region × Int)) (k k' : Ad
   rcases hx : gx s n with _ | a
   · simp only [hx, fail_err] at hne; simp [State.fail] at hne
   · simp only [hx] at hne ⊢; exact hk a hx hne
+
+theorem withByteAddr_loc (s : State α) (base idx : Nat) (W : List (Region × Int)) (k k' : Addr → State α)
+    (hne : (withByteAddr s base idx k).err = false)
+    (hk : ∀ b i, gx s base = some b → gx s idx = some i → i.region = 0 → (k ⟨b.region, b.off + i.off⟩).err = false →
+      k' ⟨b.region, b.off + i.off⟩ = rebase W m' (k ⟨b.region, b.off + i.off⟩)) :
+    withByteAddr ({ s with mem := m' } : State α) base idx k' = rebase W m' (withByteAddr s base idx k) := by
+  simp only [withByteAddr] at hne ⊢
+  apply withX_loc m' s base W _ _ hne; intro b hb hne2
+  apply withX_loc m' s idx W _ _ hne2; intro i hi hne3
+  by_cases hr : i.region = 0
+  · simp only [hr, ↓reduceIte] at hne3 ⊢; exact hk b i hb hi hr hne3
+  · exfalso; simp [hr, State.fail] at hne3
 
 theorem withLoad_loc (s : State α) (a : Addr) (n : Nat) (W : List (Region × Int)) (k k' : List α → State α)
     (hag : Agree m' (storeCells a n) s) (hne : (withLoad rodata s a n k).err = false)

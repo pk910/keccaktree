@@ -260,8 +260,11 @@ def Instr.usesVlmax : Instr → Bool
   | .vsetvli _ _ | .vsetvlie8 _ _ _ | .vle8 _ _ | .vse8 _ _ => true
   | _ => false
 
-/-- The instruction whose `vl` the hardware may choose (RVV 1.0 §6.3): `vsetvli … e64` (the `e8`
-settings of the kernels ask for at most `VLMAX`, where the choice is forced; the model fails otherwise). -/
+/-- The instruction whose `vl` the hardware's choice is modelled for (RVV 1.0 §6.3): `vsetvli … e64`.
+The `e8` settings of the keccak256 kernels ask for at most `VLMAX`, where the choice is forced.  The
+keccak320 RVV twins ask for more in the byte copy of a misaligned input; there `vsetvlie8` is
+`min(avl, VLMAX)` in `isa` and in `isaCh` alike, so a theorem over `isaCh` says nothing more than one
+over `isa` about a run through that copy (see the header of `Riscv.lean`). -/
 def Instr.isVset : Instr → Bool
   | .vsetvli _ _ => true
   | _ => false

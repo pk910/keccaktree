@@ -103,6 +103,15 @@ theorem setGroup_map (vlmax : Nat) (s : State α) (d : Nat) (ws : List α) (n : 
 theorem groupWord_map (vlmax : Nat) (s : State α) (src j : Nat) :
     groupWord vlmax (mapState f s) src j = f (groupWord vlmax s src j) := lane_map hf s _ _
 
+theorem strideWords_map (s : State α) (src nf sw n : Nat) (ws : List α) :
+    strideWords (mapState f s) src nf sw n (ws.map f) = (strideWords s src nf sw n ws).map f := by
+  simp only [strideWords, List.map_map]
+  apply List.map_congr_left; intro q _
+  simp only [Function.comp_apply]
+  by_cases hc : q % sw < nf
+  · simp only [hc, ↓reduceIte]; exact lane_map hf s _ _
+  · simp only [hc, ↓reduceIte]; exact X86.getD_map hf.lane ws _
+
 theorem loadBytes_map (rodata : Array (BitVec 64)) (s : State α) (a : Addr) (n : Nat) :
     loadBytes rodata (mapState f s) a n = (loadBytes rodata s a n).map (List.map f) := by
   unfold loadBytes
@@ -313,9 +322,7 @@ theorem exec_map (vlmax : Nat) (rodata : Array (BitVec 64)) (i : Instr) (st : St
       rcases hx : LaneOps.asConst (getR st a) with _ | x
       · simp only [hx, fail_err'] at hne; exact absurd hne (by decide)
       · simp only [hx, hf.asConst _ _ hx]
-        split
-        · rw [setR_map' _ _ _ _ (hf.const _)]; rfl
-        · rfl
+        rw [setR_map' _ _ _ _ (hf.const _)]; rfl
     | vle8 d base =>
       simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte, withAddr, vl_map] at hne ⊢
       rcases ha : addr st base 0 with _ | a
@@ -344,6 +351,40 @@ theorem exec_map (vlmax : Nat) (rodata : Array (BitVec 64)) (i : Instr) (st : St
             · rfl
             · simp only [Option.map_some, next_map]
         · rfl
+    | vlsseg d base nf x =>
+      simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte, withAddr, vl_map, getR_map hf] at hne ⊢
+      rcases ha : addr st base 0 with _ | a
+      · simp only [ha, fail_err'] at hne; exact absurd hne (by decide)
+      · simp only [ha] at hne
+        rcases hx : LaneOps.asConst (getR st x) with _ | sv
+        · simp only [hx, fail_err'] at hne; exact absurd hne (by decide)
+        · simp only [addr_map_some hf _ _ _ _ ha, hf.asConst _ _ hx, loadWords_map hf]
+          split
+          · rcases hl : st.loadWords rodata a (sv.toNat / 8 * (st.vl - 1) + nf) with _ | ws
+            · rfl
+            · simp only [Option.map_some]
+              rw [← next_map]; congr 1
+              exact (foldl_hom (mapState f) _ _ (fun acc i => (setActive_map' hf acc (d + i) _ _ (fun l => (X86.getD_map hf.lane ws _).symm)).symm) _ _).symm
+          · rfl
+    | vssseg src base nf x =>
+      simp only [exec, hh, halted_map, Bool.false_eq_true, ↓reduceIte, withAddr, vl_map, getR_map hf] at hne ⊢
+      rcases ha : addr st base 0 with _ | a
+      · simp only [ha, fail_err'] at hne; exact absurd hne (by decide)
+      · simp only [ha] at hne
+        rcases hx : LaneOps.asConst (getR st x) with _ | sv
+        · simp only [hx, fail_err'] at hne; exact absurd hne (by decide)
+        · simp only [addr_map_some hf _ _ _ _ ha, hf.asConst _ _ hx, loadWords_map hf]
+          split
+          · split
+            · rfl
+            · rcases hl : st.loadWords rodata a (sv.toNat / 8 * (st.vl - 1) + nf) with _ | ws
+              · rfl
+              · simp only [Option.map_some]
+                rw [strideWords_map hf, storeWords_map hf]
+                rcases hs : st.storeWords a (strideWords st src nf (sv.toNat / 8) (sv.toNat / 8 * (st.vl - 1) + nf) ws) with _ | s'
+                · rfl
+                · simp only [Option.map_some, next_map]
+          · rfl
   · simp [exec, mapState, hh]
 
 omit hf in

@@ -80,6 +80,10 @@ def emit (out : IO.FS.Stream) (n : Nat) (c : Case) (s : State (BitVec 64)) (ng n
     for q in [0:W] do
       let w := s.mem rr q
       if w != c.initMem rr q then b := b ++ s!"M {r} {q} {hex w}\n"
+  -- region 5: the test object's writable data (`kt_bss`, 1024 words)
+  for q in [0:1024] do
+    let w := s.mem 5 q
+    if w != c.initMem 5 q then b := b ++ s!"M 5 {q} {hex w}\n"
   b := b ++ "E\n"
   out.putStr b
 

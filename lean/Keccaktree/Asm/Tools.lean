@@ -74,9 +74,15 @@ def x86StoreCells [LaneOps α] (s : State α) : Instr → List (Region × Int)
   | .vstore lanes dst _ => match memAddr? s dst with
     | some a => (List.range lanes).map fun (i : Nat) => (a.region, a.off / 8 + Int.ofNat i)
     | none => []
-  | .storeq m _ | .storeqi m _ | .xorm m _ | .addm m _ | .decm m => match memAddr? s m with
+  | .storeq m _ | .storeqi m _ | .xorm m _ | .addm m _ | .decm m | .ormi m _ | .vstoreh m _ => match memAddr? s m with
     | some a => [(a.region, a.off / 8)]
     | none => []
+  | .vextracti64x4 m _ _ => match memAddr? s m with
+    | some a => (List.range 4).map fun (i : Nat) => (a.region, a.off / 8 + Int.ofNat i)
+    | none => []
+  | .storeb base idx _ => match gx s base, gx s idx with
+    | some b, some i => [(b.region, (b.off + i.off) / 8)]
+    | _, _ => []
   | .vextracti128 m _ _ => match memAddr? s m with
     | some a => [(a.region, a.off / 8), (a.region, a.off / 8 + 1)]
     | none => []
@@ -121,6 +127,10 @@ def riscvStoreCells [LaneOps α] (s : State α) : Riscv.Instr → List (Region �
   | .vse8 _ base => match Arm.addr s base 0 with
     | some a => (List.range (s.vl / 8 + 1)).map fun (i : Nat) => (a.region, a.off / 8 + Int.ofNat i)
     | none => []
+  | .vssseg _ base nf x => match Arm.addr s base 0, LaneOps.asConst (Riscv.getR s x) with
+    | some a, some st => (List.range (nf * s.vl)).map fun (i : Nat) =>
+        (a.region, a.off / 8 + Int.ofNat (st.toNat / 8 * (i / nf) + i % nf))
+    | _, _ => []
   | _ => []
 
 /-- A RISC-V entry state with the buffers at byte offsets `mi` (input) and `mo` (output) of their

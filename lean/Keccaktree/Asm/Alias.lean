@@ -315,6 +315,82 @@ theorem exec_local (i : Instr) (s : State α) (hh : s.halted = false) (hne : (ex
     simp only [exec, hT, ↓reduceIte] at hne ⊢ <;> rw [show writes s _ = [] from rfl, rebase_nil] <;> wm_close
   | nop =>
     simp only [exec, hT, ↓reduceIte] at hne ⊢ <;> rw [show writes s _ = [] from rfl, rebase_nil] <;> wm_close
+  | ormi m imm =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢
+    simp only [writes]
+    rcases hm : memAddr? s m with _ | ad
+    · simp only [withMem, memAddr?_loc, hm, fail_err] at hne; simp [State.fail] at hne
+    · simp only [hm]
+      apply withMem_loc m' s m _ _ _ hne; intro ad' had' hne2
+      rw [hm] at had'; cases had'
+      apply withLoad_loc rodata m' s ad 1 _ _ _ (by simpa [reads, memCells, hm] using hag) hne2; intro ws _ hne3
+      apply withStore_loc m' s ad _ _ _ _ hne3 <;> intro _ _ _ <;> rfl
+  | rdpid d =>
+    have h : m' rRodata (4 * (s.pc : Int)) = s.mem rRodata (4 * (s.pc : Int)) := hag (rRodata, _) (by simp [reads])
+    simp only [exec, hT, ↓reduceIte, State.oracle, h] at hne ⊢
+    rw [show writes s _ = [] from rfl, rebase_nil]; rfl
+  | cpuid =>
+    have h0 : m' rRodata (4 * (s.pc : Int) + 0) = s.mem rRodata (4 * (s.pc : Int) + 0) := hag (rRodata, _) (by simp [reads])
+    have h1 : m' rRodata (4 * (s.pc : Int) + 1) = s.mem rRodata (4 * (s.pc : Int) + 1) := hag (rRodata, _) (by simp [reads])
+    have h2 : m' rRodata (4 * (s.pc : Int) + 2) = s.mem rRodata (4 * (s.pc : Int) + 2) := hag (rRodata, _) (by simp [reads])
+    have h3 : m' rRodata (4 * (s.pc : Int) + 3) = s.mem rRodata (4 * (s.pc : Int) + 3) := hag (rRodata, _) (by simp [reads])
+    simp only [exec, hT, ↓reduceIte, State.oracle, State.setGD, h0, h1, h2, h3] at hne ⊢
+    rw [show writes s _ = [] from rfl, rebase_nil]; rfl
+  | movzxb d src =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢ <;> rw [show writes s _ = [] from rfl, rebase_nil] <;> wm_close
+  | mov32 d src =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢ <;> rw [show writes s _ = [] from rfl, rebase_nil] <;> wm_close
+  | shr32 d imm =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢ <;> rw [show writes s _ = [] from rfl, rebase_nil] <;> wm_close
+  | inc32 d =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢ <;> rw [show writes s _ = [] from rfl, rebase_nil] <;> wm_close
+  | setcc c d =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢ <;> rw [show writes s _ = [] from rfl, rebase_nil] <;> wm_close
+  | leaw d off =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢ <;> rw [show writes s _ = [] from rfl, rebase_nil] <;> wm_close
+  | loadb d base idx =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢; rw [show writes s _ = [] from rfl]
+    apply withByteAddr_loc m' s base idx [] _ _ hne; intro b i hb hi hr hne2
+    apply withLoad_loc rodata m' s _ 1 [] _ _ (by simpa [reads, hb, hi, hr] using hag) hne2
+    intro _ _ _; rw [rebase_nil]; wm_close
+  | storeb base idx src =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢
+    simp only [writes]
+    rcases hb : gx s base with _ | b
+    · exfalso; simp [withByteAddr, withX, hb, State.fail] at hne
+    rcases hi : gx s idx with _ | i
+    · exfalso; simp [withByteAddr, withX, hb, hi, State.fail] at hne
+    by_cases hr : i.region = 0
+    · simp only [hr, ↓reduceIte]
+      apply withByteAddr_loc m' s base idx _ _ _ hne; intro b' i' hb' hi' _ hne2
+      rw [hb] at hb'; cases hb'; rw [hi] at hi'; cases hi'
+      apply withLoad_loc rodata m' s _ 1 _ _ _ (by simpa [reads, hb, hi, hr] using hag) hne2; intro ws _ hne3
+      apply withStore_loc m' s _ _ _ _ _ hne3 <;> intro _ _ _ <;> rfl
+    · exfalso; simp [withByteAddr, withX, hb, hi, hr, State.fail] at hne
+  | vextr128 lanes d a imm =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢ <;> rw [show writes s _ = [] from rfl, rebase_nil] <;> wm_close
+  | vextracti64x4 m a imm =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢
+    simp only [writes]
+    rcases hm : memAddr? s m with _ | ad
+    · simp only [withMem, memAddr?_loc, hm, fail_err] at hne; simp [State.fail] at hne
+    · simp only [hm]
+      apply withMem_loc m' s m _ _ _ hne; intro ad' had' hne2
+      rw [hm] at had'; cases had'
+      apply withStore_loc m' s ad _ _ _ _ hne2; intro _ _ _
+      rfl
+  | vinserti32x4 d a b imm =>
+    simp only [exec, binop, hT, ↓reduceIte] at hne ⊢; rw [show writes s _ = [] from rfl]
+    apply withSrc_loc rodata m' s 2 b [] _ _ hag hne; intro _ _ _; rw [rebase_nil]; wm_close
+  | vstoreh m src =>
+    simp only [exec, hT, ↓reduceIte] at hne ⊢
+    simp only [writes]
+    rcases hm : memAddr? s m with _ | ad
+    · simp only [withMem, memAddr?_loc, hm, fail_err] at hne; simp [State.fail] at hne
+    · simp only [hm]
+      apply withMem_loc m' s m _ _ _ hne; intro ad' had' hne2
+      rw [hm] at had'; cases had'
+      apply withStore_loc m' s ad _ _ _ _ hne2 <;> intro _ _ _ <;> rfl
 
 end exec_local
 

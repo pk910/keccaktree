@@ -61,8 +61,12 @@ def noReadW (w : Nat) (i : Instr) (s : State α) : Bool :=
   | .vpunpcklqdq lanes _ _ b | .vpunpckhqdq lanes _ _ b | .vshufi64x2 lanes _ _ b _
   | .vpermt2q lanes _ _ b => srcW s w lanes b
   | .vperm2i128 _ _ b _ => srcW s w 4 b
-  | .vinserti128 _ _ b _ => srcW s w 2 b
-  | .kmovw _ m | .xorm m _ | .addm m _ | .decm m | .cmpm m _ | .cmprm _ m | .loadq _ m => memW s w m 1
+  | .vinserti128 _ _ b _ | .vinserti32x4 _ _ b _ => srcW s w 2 b
+  | .kmovw _ m | .xorm m _ | .addm m _ | .decm m | .cmpm m _ | .cmprm _ m | .loadq _ m | .ormi m _ => memW s w m 1
+  | .loadb _ base idx | .storeb base idx _ =>
+    match gx s base, gx s idx with
+    | some b, some i => i.region == 0 && avoidsW w (byteWord ⟨b.region, b.off + i.off⟩) 1
+    | _, _ => false
   | .alu _ _ b | .andn _ _ b | .rorx _ b _ => gsrcW s w b
   | .ret | .pop _ => spW s w
   | .repmovsb =>
@@ -149,6 +153,15 @@ theorem exec_rodata_eq {r1 r2 : Array (BitVec 64)} {w : Nat} (hr : AgreeExcept r
   case cmpm m _ => rod_mem m
   case cmprm _ m => rod_mem m
   case loadq _ m => rod_mem m
+  case ormi m _ => rod_mem m
+  case loadb _ base idx =>
+    simp only [withByteAddr, withX]
+    cases hb : gx s base <;> cases hi : gx s idx <;> simp only [hb, hi, Bool.and_eq_true] at h ⊢
+    rw [loadWords_eqW hr s _ 1 h.2]
+  case storeb base idx _ =>
+    simp only [withByteAddr, withX]
+    cases hb : gx s base <;> cases hi : gx s idx <;> simp only [hb, hi, Bool.and_eq_true] at h ⊢
+    rw [loadWords_eqW hr s _ 1 h.2]
   case alu _ _ b => cases b <;> simp only [] at h ⊢ <;> try rfl
                     rename_i m; rod_mem m
   case andn _ _ b => cases b <;> simp only [] at h ⊢ <;> try rfl
@@ -275,6 +288,7 @@ theorem noReadW_reloc (ρ : Reloc) (hρ : ρ.ok) (rodata : Array (BitVec 64)) (w
   case vpermt2q => rel_src
   case vperm2i128 => rel_src
   case vinserti128 => rel_src
+  case vinserti32x4 => rel_src
   case kmovw => rel_mem
   case xorm => rel_mem
   case addm => rel_mem
@@ -282,6 +296,33 @@ theorem noReadW_reloc (ρ : Reloc) (hρ : ρ.ok) (rodata : Array (BitVec 64)) (w
   case cmpm => rel_mem
   case cmprm => rel_mem
   case loadq => rel_mem
+  case ormi => rel_mem
+  case loadb _ base idx =>
+    cases hb : gx s base with
+    | none => simp [hb] at h
+    | some b =>
+      cases hi : gx s idx with
+      | none => simp [hb, hi] at h
+      | some i =>
+        simp only [hb, hi, Bool.and_eq_true, beq_iff_eq] at h
+        rw [gx_reloc ρ hρ s base b hb (hok _ (by simp [decodes])), gx_reloc ρ hρ s idx i hi (hok _ (by simp [decodes])),
+          Reloc.addr_region0 ρ hρ i h.1]
+        have hbw : byteWord ⟨b.region, (ρ.addr b).off + i.off⟩ = ρ.addr (byteWord ⟨b.region, b.off + i.off⟩) := by
+          rw [← byteWord_reloc ρ hρ]; congr 1; simp only [Reloc.addr, Addr.mk.injEq, true_and]; omega
+        simp [h.1, hbw, avoidsW_reloc ρ hρ, h.2]
+  case storeb base idx _ =>
+    cases hb : gx s base with
+    | none => simp [hb] at h
+    | some b =>
+      cases hi : gx s idx with
+      | none => simp [hb, hi] at h
+      | some i =>
+        simp only [hb, hi, Bool.and_eq_true, beq_iff_eq] at h
+        rw [gx_reloc ρ hρ s base b hb (hok _ (by simp [decodes])), gx_reloc ρ hρ s idx i hi (hok _ (by simp [decodes])),
+          Reloc.addr_region0 ρ hρ i h.1]
+        have hbw : byteWord ⟨b.region, (ρ.addr b).off + i.off⟩ = ρ.addr (byteWord ⟨b.region, b.off + i.off⟩) := by
+          rw [← byteWord_reloc ρ hρ]; congr 1; simp only [Reloc.addr, Addr.mk.injEq, true_and]; omega
+        simp [h.1, hbw, avoidsW_reloc ρ hρ, h.2]
   case alu b => cases b <;> simp only [gsrcW] at h ⊢ <;> try rfl
                 rel_mem
   case andn b => cases b <;> simp only [gsrcW] at h ⊢ <;> try rfl

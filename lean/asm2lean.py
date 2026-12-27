@@ -20,6 +20,24 @@ for i in range(8, 16):
     GPR32['r%dd' % i] = i
 
 
+# low-byte registers (never ah/ch/dh/bh: with a REX prefix those encodings are spl/bpl/sil/dil)
+GPR8 = {n: i for i, n in enumerate(['al', 'cl', 'dl', 'bl', 'spl', 'bpl', 'sil', 'dil'])}
+for i in range(8, 16):
+    GPR8['r%db' % i] = i
+
+
+def gpr8(name):
+    if name in GPR8:
+        return GPR8[name]
+    raise ValueError('gpr8 ' + name)
+
+
+def gpr64(name):
+    if name in GPR:
+        return GPR[name]
+    raise ValueError('gpr64 ' + name)
+
+
 def gpr(name):
     if name in GPR:
         return GPR[name]
@@ -114,20 +132,22 @@ class X86:
         self.check_flags()
         self.check_r32()
         self.check_vzeroupper()
+        self.check_oracle()
 
     # flag-setting instructions the model implements, and those it does not (data ALU: flags unchanged)
     FLAG_OK = ('.cmpi', '.cmpr', '.cmpm', '.cmprm', '.test', '.dec', '.decm', '.sub', '.xorz', '.bt')
-    FLAG_BAD = ('.alu', '.andn', '.add', '.andi', '.shl', '.addm', '.xorm', '.btc')
+    FLAG_BAD = ('.alu', '.andn', '.add', '.andi', '.shl', '.addm', '.xorm', '.btc', '.ormi', '.shr32', '.inc32')
 
     def check_flags(self):
-        """every conditional jump must be reached, in straight-line code, from a modelled flag setter"""
+        """every flag reader (conditional jump, `setcc`) must be reached, in straight-line code, from a
+        modelled flag setter"""
         targets = set()
         for ins in self.instrs:
             m = re.match(r'^\.(?:jcc \.\w+|jmp|call) (\d+)$', ins)
             if m:
                 targets.add(int(m.group(1)))
         for i, ins in enumerate(self.instrs):
-            if not ins.startswith('.jcc'):
+            if not ins.startswith(('.jcc', '.setcc')):
                 continue
             j = i - 1
             while j >= 0:
@@ -167,6 +187,13 @@ class X86:
     # `test r32, r32`) only where a forward must-analysis shows the upper half is zero.
     R32_WRITE = re.compile(r'^(mov\s+(e[a-d]x|e[sd]i|e[sb]p|r\d+d),\s*0x[0-9a-f]+|xor\s+(\w+),\s*\3|dec\s+(e[a-d]x|e[sd]i|e[sb]p|r\d+d))$')
     R32_READ = re.compile(r'^(dec\s+(\w+)|cmp\s+(\w+),\s*0x[0-9a-f]+|test\s+(\w+),\s*\4)$')
+    # 32-bit forms with their own constructor, whose model semantics are the CPU's for any upper half
+    # (`movzxb`, `loadb`, `mov32`, `shr32`, `inc32`): they read the low bits only and zero-extend
+    R32 = r'(?:e[a-d]x|e[sd]i|e[sb]p|r\d+d)'
+    R32_EXACT = re.compile(r'^(movzx\s+' + R32 + r',\s*(?:\w+|BYTE PTR \[\w+\+\w+\*1(?:\+0x0)?\])|mov\s+' + R32 + r',\s*' + R32 +
+                           r'|shr\s+' + R32 + r',\s*(?:0x[0-9a-f]+|1)|inc\s+' + R32 + r')$')
+    # `cmp r32, r32` is the model's 64-bit compare: both upper halves must be zero
+    R32_CMPRR = re.compile(r'^cmp\s+(' + R32 + r'),\s*(' + R32 + r')$')
 
     def gpr_writes(self, i):
         """64-bit register numbers instruction i writes (by its text)"""
@@ -178,6 +205,8 @@ class X86:
         if op in ('cmp', 'test', 'bt', 'push', 'jmp', 'call', 'ret', 'nop', 'nopw', 'nopl', 'data16', 'cs', 'vzeroupper') \
                 or op.startswith('j') or op == 'kmovw':
             pass
+        elif op == 'cpuid':
+            ws = {0, 1, 2, 3}
         elif op == 'rep':
             ws = {1, 6, 7}
         elif op == 'xchg' and len(args) == 2:
@@ -196,7 +225,7 @@ class X86:
             return
         for i in uses:
             t = self.texts[i]
-            if not (self.R32_WRITE.match(t) or self.R32_READ.match(t)):
+            if not (self.R32_WRITE.match(t) or self.R32_READ.match(t) or self.R32_EXACT.match(t) or self.R32_CMPRR.match(t)):
                 raise ValueError('32-bit form not modelled: %d %s' % (i, t))
             m = re.match(r'^mov\s+\w+,\s*0x([0-9a-f]+)$', t)
             if m and int(m.group(1), 16) >= 1 << 31:
@@ -215,7 +244,8 @@ class X86:
             z -= ws
             nz -= ws
             t = self.texts[i]
-            if self.R32_WRITE.match(t):
+            # zero-extending writes; `rdpid r64` and `cpuid` clear the upper halves too
+            if self.R32_WRITE.match(t) or self.R32_EXACT.match(t) or t.split()[0] in ('rdpid', 'cpuid'):
                 z |= ws
                 m = re.match(r'^mov\s+\w+,\s*0x([0-9a-f]+)$', t)
                 if m and int(m.group(1), 16) != 0:
@@ -244,6 +274,12 @@ class X86:
                     st[i] = v
                     changed = True
         for i in uses:
+            m = self.R32_CMPRR.match(self.texts[i])
+            if m:
+                for r in (gpr(m.group(1)), gpr(m.group(2))):
+                    if r not in st[i][0]:
+                        raise ValueError('32-bit compare of a register whose upper half may be non-zero: %d %s' % (i, self.texts[i]))
+                continue
             m = self.R32_READ.match(self.texts[i])
             if not m:
                 continue
@@ -254,24 +290,84 @@ class X86:
                 raise ValueError('32-bit dec of a register that may be zero (wraps to 2^32-1 on the CPU): %d %s' % (i, self.texts[i]))
 
     def check_vzeroupper(self):
-        """the model's `vzeroupper` keeps the upper lanes: no vector instruction may follow it before the
-        function returns or tail-calls (the CPU zeroes bits 128.. of ymm/zmm0-15)"""
-        for i, ins in enumerate(self.instrs):
-            if ins != '.vzeroupper':
+        """The model's `vzeroupper` keeps the upper lanes, the CPU zeroes bits 128.. of ymm/zmm0-15: after
+        it, registers 0-15 are *stale* in the model (lanes 2.. may differ from the CPU's zeros) until an
+        instruction rewrites the whole register.  Forward may-analysis of the stale set; allowed while a
+        register is stale: reads of its low two lanes (`vmov`/`vstore` with at most 2 lanes, `vstoreh`), and
+        `vmov` into it without a mask (the model writes every lane: the loaded ones and zeros above, as a VEX
+        or EVEX load does on the CPU), which ends the staleness.  Any other vector instruction, and a `call`,
+        fails while a register is stale (Win64 epilogues: `vzeroupper`, then `vmovdqu xmm6-15, [rsp+..]`).
+        `vzeroupper` may not occur in a called routine; so a `ret` reached with a stale register is the
+        function's own return (no call since the `vzeroupper`), where the analysis of that path ends."""
+        n = len(self.instrs)
+        # the bodies of the local routines: reachable from a call target without leaving through `ret`
+        body, todo = set(), [int(x.split()[1]) for x in self.instrs if x.startswith('.call ')]
+        while todo:
+            j = todo.pop()
+            if j in body or j >= n:
                 continue
-            seen, todo = set(), [i + 1]
+            body.add(j)
+            op = self.instrs[j].split()[0]
+            if op == '.vzeroupper':
+                raise ValueError('vzeroupper %d in a called routine' % j)
+            if op == '.ret':
+                continue
+            todo.extend(self.succs(j))
+            if op == '.call':
+                todo.append(j + 1)
+        st = [None] * n
+        st[self.entry] = frozenset()
+        work = [self.entry]
+        while work:
+            i = work.pop()
+            stale = st[i]
+            ins = self.instrs[i]
+            f = ins.replace('(', ' ').replace(')', ' ').split()
+            op = f[0]
+            if op == '.vzeroupper':
+                out = frozenset(range(16))
+            elif not stale:
+                out = stale
+            elif op == '.vmov':
+                lanes, d = int(f[1]), int(f[2])
+                src = int(f[4]) if f[3] == '.reg' else None
+                if f[-1] != 'none' or (src in stale and lanes > 2):
+                    raise ValueError('vector instruction %d (%s) reads stale lanes after vzeroupper' % (i, ins))
+                out = stale - {d}
+            elif op == '.vstore':
+                if int(f[-1]) in stale and int(f[1]) > 2:
+                    raise ValueError('vector instruction %d (%s) reads stale lanes after vzeroupper' % (i, ins))
+                out = stale
+            elif op == '.vstoreh':
+                out = stale
+            elif op.startswith('.v') or op == '.kmovw':
+                raise ValueError('vector instruction %d (%s) after vzeroupper' % (i, ins))
+            elif op == '.call':
+                raise ValueError('call %d after vzeroupper' % i)
+            else:
+                out = stale
+            if op == '.tailcall' or (op == '.ret' and stale):
+                continue
+            for j in self.succs(i):
+                if j < n and (st[j] is None or not out <= st[j]):
+                    st[j] = out if st[j] is None else st[j] | out
+                    work.append(j)
+
+    def check_oracle(self):
+        """`rdpid`/`cpuid` read the oracle cell of their own instruction index: the result of every execution
+        is an independent arbitrary value only if the instruction runs at most once per call, i.e. it is on
+        no cycle of the control-flow graph."""
+        for i, ins in enumerate(self.instrs):
+            if ins.split()[0] not in ('.rdpid', '.cpuid'):
+                continue
+            seen, todo = set(), list(self.succs(i))
             while todo:
                 j = todo.pop()
+                if j == i:
+                    raise ValueError('oracle instruction %d (%s) on a cycle' % (i, ins))
                 if j in seen or j >= len(self.instrs):
                     continue
                 seen.add(j)
-                op = self.instrs[j].split()[0]
-                if op.startswith('.v') and op != '.vzeroupper' or op in ('.kmovw',):
-                    raise ValueError('vector instruction %d (%s) after vzeroupper %d' % (j, self.instrs[j], i))
-                if op == '.ret':
-                    continue
-                if op == '.call':
-                    raise ValueError('call after vzeroupper %d' % i)
                 todo.extend(self.succs(j))
 
     def rodata_target(self, reloc, end, disp=None):
@@ -288,6 +384,35 @@ class X86:
             raise ValueError('reloc ' + val)
         a = int(m.group(2), 16) if m.group(2) else 0
         return a + (end - off) + (self.data_base if m.group(1) == '.data' else 0)
+
+    def bss_target(self, s, reloc, end):
+        """offset into `.bss` of a rip-relative operand relocated against it (the writable data), else None"""
+        m = re.match(r'^\[rip\+0x([0-9a-f]+)\]$', s.strip())
+        if not m or not reloc:
+            return None
+        off, typ, val = reloc
+        if typ == 'R_X86_64_PC32':
+            mm = re.match(r'^\.bss([+-]0x[0-9a-f]+)?$', val)
+            if not mm or int(m.group(1), 16) != 0:
+                return None
+            t = (int(mm.group(1), 16) if mm.group(1) else 0) + (end - off)
+        elif typ == 'IMAGE_REL_AMD64_REL32':
+            if val != '.bss' or end - off != 4:
+                return None
+            t = int(m.group(1), 16)
+        else:
+            return None
+        if t < 0 or t % 8:
+            raise ValueError('reloc %s %s' % (typ, val))
+        return t
+
+    @staticmethod
+    def byteop(s):
+        """`BYTE PTR [base+idx*1]` -> (base, idx) (`+0x0`: the encoding of an rbp/r13 base)"""
+        m = re.match(r'^BYTE PTR \[(\w+)\+(\w+)\*1(?:\+0x0)?\]$', s.strip())
+        if not m:
+            raise ValueError('byte mem ' + s)
+        return gpr64(m.group(1)), gpr64(m.group(2))
 
     def memop(self, s, reloc, end):
         s = s.strip()
@@ -330,6 +455,41 @@ class X86:
             return '.xchg %d %d' % (gpr(args[0]), gpr(args[1]))
         if op in ('nop', 'data16', 'cs', 'nopw', 'nopl', 'xchg'):
             return '.nop'
+        if op == 'vmovq':
+            # `vmovq xmm, m64` zeroes bits 64.. (one lane loaded); `vmovq m64, xmm` stores lane 0
+            if re.match(r'^xmm\d+$', args[0]) and args[1].startswith('QWORD PTR'):
+                return '.vmov 1 %d (.mem %s) none' % (self.vreg(args[0])[1], self.memop(args[1], reloc, end))
+            if args[0].startswith('QWORD PTR') and re.match(r'^xmm\d+$', args[1]):
+                return '.vstore 1 %s %d' % (self.memop(args[0], reloc, end), self.vreg(args[1])[1])
+            raise ValueError('unhandled: %x %s' % (addr, text))
+        if op in ('vmovhpd', 'vpextrq'):
+            if not (args[0].startswith('QWORD PTR') and re.match(r'^xmm\d+$', args[1])):
+                raise ValueError('unhandled: %x %s' % (addr, text))
+            if op == 'vpextrq' and imm(args[2]) & 1 == 0:
+                return '.vstore 1 %s %d' % (self.memop(args[0], reloc, end), self.vreg(args[1])[1])
+            if len(args) != (3 if op == 'vpextrq' else 2):
+                raise ValueError('unhandled: %x %s' % (addr, text))
+            return '.vstoreh %s %d' % (self.memop(args[0], reloc, end), self.vreg(args[1])[1])
+        if op in ('vextracti128', 'vextracti32x4') and re.match(r'^xmm\d+$', args[0]):
+            lanes, a, mask = self.vreg(args[1])
+            if lanes not in ((4,) if op == 'vextracti128' else (4, 8)) or mask is not None:
+                raise ValueError('unhandled: %x %s' % (addr, text))
+            return '.vextr128 %d %d %d %d' % (lanes, self.vreg(args[0])[1], a, imm(args[2]))
+        if op == 'vextracti64x4':
+            lanes, a, mask = self.vreg(args[1])
+            if not args[0].startswith('YMMWORD PTR') or lanes != 8 or mask is not None:
+                raise ValueError('unhandled: %x %s' % (addr, text))
+            return '.vextracti64x4 %s %d %d' % (self.memop(args[0], reloc, end), a, imm(args[2]))
+        if op == 'vinserti32x4':
+            lanes, d, mask = self.vreg(args[0])
+            la, a, _ = self.vreg(args[1])
+            if mask is not None or la != lanes or lanes not in (4, 8) or \
+                    not (re.match(r'^xmm\d+$', args[2]) or args[2].startswith('XMMWORD PTR')):
+                raise ValueError('unhandled: %x %s' % (addr, text))
+            if lanes == 4:
+                # the 256-bit form is `vinserti128` (lane imm8[0]) with EVEX register numbers
+                return '.vinserti128 %d %d %s %d' % (d, a, self.src(args[2], reloc, end), imm(args[3]))
+            return '.vinserti32x4 %d %d %s %d' % (d, a, self.src(args[2], reloc, end), imm(args[3]))
         if op in ('vmovdqu', 'vmovdqa', 'vmovdqa64', 'vmovdqu64'):
             if re.match(r'^[xyz]mm', args[0]):
                 lanes, d, mask = self.vreg(args[0])
@@ -392,6 +552,36 @@ class X86:
             return '(.reg %d)' % gpr(a)
         isimm = lambda a: re.match(r'^-?0x[0-9a-f]+$', a) is not None
         ismem = lambda a: a.startswith('QWORD PTR')
+        if op == 'rdpid':
+            return '.rdpid %d' % gpr64(args[0])
+        if op == 'cpuid':
+            return '.cpuid'
+        if op == 'movzx':
+            if args[0] not in GPR32:
+                raise ValueError('unhandled: %x %s' % (addr, text))
+            if args[1].startswith('BYTE PTR'):
+                return '.loadb %d %d %d' % ((gpr(args[0]),) + self.byteop(args[1]))
+            return '.movzxb %d %d' % (gpr(args[0]), gpr8(args[1]))
+        if op == 'mov' and args[0].startswith('BYTE PTR'):
+            return '.storeb %d %d %d' % (self.byteop(args[0]) + (gpr8(args[1]),))
+        if op == 'mov' and args[0] in GPR32 and args[1] in GPR32:
+            return '.mov32 %d %d' % (gpr(args[0]), gpr(args[1]))
+        if op == 'shr':
+            # `shr r32, 1` (opcode D1 /5) is printed with the count `1`
+            if args[0] not in GPR32 or not (isimm(args[1]) or args[1] == '1') or not 0 < imm(args[1]) < 32:
+                raise ValueError('unhandled: %x %s' % (addr, text))
+            return '.shr32 %d %d' % (gpr(args[0]), imm(args[1]))
+        if op == 'inc':
+            if args[0] not in GPR32:
+                raise ValueError('unhandled: %x %s' % (addr, text))
+            return '.inc32 %d' % gpr(args[0])
+        if op in ('sete', 'setz', 'setne', 'setnz', 'setb', 'setc', 'seta', 'setae', 'setnc', 'setbe'):
+            c = {'e': 'e', 'z': 'e', 'ne': 'ne', 'nz': 'ne', 'b': 'b', 'c': 'b', 'a': 'a', 'ae': 'ae', 'nc': 'ae', 'be': 'be'}[op[3:]]
+            return '.setcc .%s %d' % (c, gpr8(args[0]))
+        if op == 'or' and ismem(args[0]):
+            if not isimm(args[1]):
+                raise ValueError('unhandled: %x %s' % (addr, text))
+            return '.ormi %s (%d)' % (self.memop(args[0], reloc, end), simm64(args[1]))
         if op in ('mov', 'movabs'):
             if ismem(args[0]):
                 if isimm(args[1]):
@@ -403,6 +593,9 @@ class X86:
                 return '.movi %d (%d)' % (gpr(args[0]), simm64(args[1]))
             return '.mov %d %d' % (gpr(args[0]), gpr(args[1]))
         if op == 'lea':
+            bss = self.bss_target(args[1], reloc, end)
+            if bss is not None:
+                return '.leaw %d %d' % (gpr64(args[0]), bss)
             return '.lea %d %s' % (gpr(args[0]), self.memop(args[1], reloc, end))
         if op == 'add' and ismem(args[0]):
             return '.addm %s (%d)' % (self.memop(args[0], reloc, end), simm64(args[1]))
@@ -639,6 +832,19 @@ class Arm:
         if op in ('add', 'sub', 'subs'): return '.%s %d %d (%d)' % (op, X(args[0]), X(args[1]), I(args[2]))
         if op == 'cmp': return '.cmp %d (%d)' % (X(args[0]), I(args[1]))
         if op == 'csel': return '.csel %d %d %d .%s' % (X(args[0]), X(args[1]), X(args[2]), args[3])
+        if op in ('st1', 'ld1'):
+            # single-structure form, 64-bit element 1, no offset: `st1 {v24.d}[1], [x4]` (the fifth digest
+            # word of the second node of a NEON pair).  Element 0, other element sizes, the multi-register
+            # and the post-indexed forms are not modelled.
+            m = re.match(r'^\{v(\d+)\.d\}\[1\], \[(\w+)\]$', ', '.join(args))
+            if not m: raise ValueError('unhandled: %x %s' % (addr, text))
+            return '.%s (.dh %d) %d (0)' % ('str' if op == 'st1' else 'ldr', int(m.group(1)), self.xreg(m.group(2)))
+        if op in ('stur', 'ldur'):
+            # unscaled offset (`stur q27, [x0, #40]`: 40 is not a multiple of 16): the same access as
+            # `str`/`ldr` with that byte offset, no write-back; the model's `.str`/`.ldr` take any offset
+            b, o, wb = self.memop(', '.join(args[1:]))
+            if wb != 0 or not re.match(r'^[qdx]\d+$', args[0]): raise ValueError('unhandled: %x %s' % (addr, text))
+            return '.%s %s %d (%d)' % ('str' if op == 'stur' else 'ldr', self.lreg(args[0]), b, o)
         if op == 'ldr':
             if args[1].startswith('['):
                 # the memory operand is everything after the register (`[x1], #8` is post-indexed)
@@ -757,7 +963,8 @@ class Riscv:
                 if j < n and (st[j] is None or not o <= st[j]):
                     st[j] = o if st[j] is None else st[j] | o
                     work.append(j)
-        E64 = ('.vop ', '.vnot ', '.vshifti ', '.vshiftx ', '.vxorx ', '.vmvi ', '.vmvx ', '.vmvv ', '.vlseg ', '.vsseg ')
+        E64 = ('.vop ', '.vnot ', '.vshifti ', '.vshiftx ', '.vxorx ', '.vmvi ', '.vmvx ', '.vmvv ', '.vlseg ', '.vsseg ',
+               '.vlsseg ', '.vssseg ')
         for i, x in enumerate(self.instrs):
             if st[i] is None:
                 continue
@@ -786,7 +993,7 @@ class Riscv:
         def out(i):
             d = dict(st[i])
             x = self.instrs[i]
-            m = re.match(r'^\.(op|opi|li|mv|not|lea|ld|vsetvli) (\d+)', x)
+            m = re.match(r'^\.(op|opi|li|mv|not|lea|ld|lbu|vsetvli|vsetvlie8) (\d+)', x)
             if m:
                 d.pop(int(m.group(2)), None)
                 ml = re.match(r'^\.li (\d+) \(0x([0-9a-f]+)#64\)$', x)
@@ -843,6 +1050,8 @@ class Riscv:
         args = [a for a in re.split(r',(?![^(]*\))', parts[1].split('#')[0] if len(parts) > 1 else '')] if len(parts) > 1 else []
         args = [a.strip() for a in args if a.strip()]
         R, V = self.reg, self.vreg
+        if 'v0.t' in args:                         # the model has no masked vector operations
+            raise ValueError('masked vector instruction: %x %s' % (addr, text))
         OPS2 = {'xor': 'xor', 'or': 'or', 'and': 'and', 'add': 'add', 'sub': 'sub', 'andn': 'andn'}
         OPSI = {'xori': 'xori', 'ori': 'ori', 'andi': 'andi', 'addi': 'addi', 'slli': 'slli', 'srli': 'srli', 'rori': 'rori'}
         if op in OPS2: return '.op %d %d %d .%s' % (R(args[0]), R(args[1]), R(args[2]), OPS2[op])
@@ -904,6 +1113,13 @@ class Riscv:
         if m:
             base, off = self.memop(args[1]); assert off == 0
             return '.vsseg %d %d %s' % (V(args[0]), R(base), m.group(1))
+        # strided segment load / store (keccak320: 80-byte nodes, 40-byte digests): unmasked, the byte stride
+        # in a general register (x0 as the stride register is the model's x0 = 0)
+        m = re.match(r'^v(l|s)sseg(\d)e64\.v$', op)
+        if m:
+            assert len(args) == 3, text            # unmasked
+            base, off = self.memop(args[1]); assert off == 0
+            return '.v%ssseg %d %d %s %d' % (m.group(1), V(args[0]), R(base), m.group(2), R(args[2]))
         raise ValueError('unhandled: %x %s' % (addr, text))
 
     def emit(self, ns, out):

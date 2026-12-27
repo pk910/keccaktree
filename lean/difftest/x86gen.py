@@ -30,6 +30,13 @@ R32 = {'eax': 'rax', 'ecx': 'rcx', 'edx': 'rdx', 'ebx': 'rbx', 'esp': 'rsp', 'eb
        'edi': 'rdi'}
 for _i in range(8, 16):
     R32['r%dd' % _i] = 'r%d' % _i
+# low-byte registers (gname maps every sub-register to its 64-bit register)
+R32.update({'al': 'rax', 'cl': 'rcx', 'dl': 'rdx', 'bl': 'rbx', 'bpl': 'rbp', 'sil': 'rsi', 'dil': 'rdi'})
+for _i in range(8, 16):
+    R32['r%db' % _i] = 'r%d' % _i
+R32N = ['eax', 'ecx', 'edx', 'ebx', 'esp', 'ebp', 'esi', 'edi'] + ['r%dd' % _i for _i in range(8, 16)]
+R8N = ['al', 'cl', 'dl', 'bl', 'spl', 'bpl', 'sil', 'dil'] + ['r%db' % _i for _i in range(8, 16)]
+BSS_WORDS = 1024    # region 5: the test object's writable data (harness.c W5)
 
 # constant image: word ranges by use
 RO = {'data': (0, 64), 'count': (64, 96), 'shufb': (96, 128), 'perm': (128, 160), 'shift': (160, 192),
@@ -85,6 +92,7 @@ class Roles:
                                # encoding is not the machine address; the kernels never compute on pointers)
         self.r32 = set()       # registers read by 32-bit forms (upper half zero: the translator's domain)
         self.memptr = []       # (base, disp): memory word that may hold a pointer (add [m], imm)
+        self.byte = None       # (base, idx) of a byte access `[base + idx*1]`
 
 
 MEMRE = re.compile(r'\[(\w+)(?:([+-])(0x[0-9a-f]+|\d+|kt_ro\+\d+|kt_dat\+\d+))?\]')
@@ -133,6 +141,19 @@ def analyze(lines, roles=None):
         parts = text.split(None, 1)
         op = parts[0]
         args = split_args(parts[1]) if len(parts) > 1 else []
+        mb = re.search(r'BYTE PTR \[(\w+)\+(\w+)\*1\]', text)
+        if mb:
+            roles.byte = (gname(mb.group(1)), gname(mb.group(2)))
+            for a in args:
+                if gname(a) in GPRS:
+                    roles.data.add(gname(a))
+            continue
+        if op in ('movzx', 'shr', 'inc') or op.startswith('set') or (op == 'mov' and len(args) == 2 and args[0] in R32N and args[1] in R32N):
+            # forms with their own 32-/8-bit semantics: any data words (never pointers)
+            for a in args:
+                if gname(a) in GPRS:
+                    roles.data.add(gname(a))
+            continue
         mems = [a for a in args if '[' in a]
         if op in ('vmovdqa', 'vmovdqa64') and mems:
             roles.align = {'XMMWORD': 16, 'YMMWORD': 32, 'ZMMWORD': 64}[mems[0].split()[0]]
@@ -169,6 +190,8 @@ def analyze(lines, roles=None):
             roles.memptr.append((gname(b), d))
         if re.search(r'\b(e[a-d]x|e[sd]i|e[sb]p|r\d+d)\b', text) and op in ('dec', 'cmp', 'test'):
             roles.r32.add(gname(args[0]))
+            if op == 'cmp' and args[1] in R32N:
+                roles.r32.add(gname(args[1]))
         if op == 'add' and not mems and len(gargs) == 1 and gargs[0] != 'rsp' and re.match(r'^-?(0x)?\d', args[1]):
             roles.count.add(gargs[0])   # a pointer or a count; count role mixes both
         if op == 'and' and args and args[0] == 'rsp':
@@ -255,6 +278,11 @@ def make_state(roles, avx512, kind_hint=None):
         elif rng.random() < 0.03:
             eff += rng.choice([1, 4])     # a few misaligned accesses (the model must fail, or agree)
         g[base] = ('p', reg, eff - disp)
+    if roles.byte:
+        base, idx = roles.byte
+        reg = rng.choice([1, 2, 3, 5])
+        g[base] = ('p', reg, rng.randrange(0, 4000) if reg == 5 else MID + rng.randrange(-800, 800))
+        g[idx] = ('d', rng.choice([rng.randrange(256), rng.randrange(256), 0, 255, rng.randrange(1 << 11)]))
     if roles.stack_any:
         g['rsp'] = ('p', 3, MID + 8 * rng.randrange(-32, 32))
     if roles.rep:
@@ -331,7 +359,7 @@ def ro_kind(op):
 
 EVEX_HINT = re.compile(r'zmm|\{k|BCST|[xy]mm(1[6-9]|2\d|3[01])\b|\bk[0-7]\b')
 EVEX_OPS = {'vpternlogq', 'vprolq', 'vpermt2q', 'vshufi64x2', 'kmovw', 'vmovdqa64', 'vmovdqu64', 'vpxorq',
-            'vpandq', 'vpandnq', 'vporq'}
+            'vpandq', 'vpandnq', 'vporq', 'vextracti32x4', 'vextracti64x4', 'vinserti32x4'}
 
 
 def is_evex(text):
@@ -356,12 +384,16 @@ def kernel_instrs(dis_path):
         text = re.sub(r'\s+#.*$', '', m.group(2)).strip()
         reloc = None
         if i + 1 < len(lines):
-            mr = re.match(r'^\s+[0-9a-f]+: (R_X86_64_\w+)\t(.*)$', lines[i + 1])
+            mr = re.match(r'^\s+[0-9a-f]+: (R_X86_64_\w+|IMAGE_REL_AMD64_\w+)\t(.*)$', lines[i + 1])
             if mr:
                 reloc = mr.group(2)
+                if mr.group(1).startswith('IMAGE_REL'):
+                    # COFF (lib/windows_amd64): the addend is the displacement in the instruction
+                    text = re.sub(r'\[rip\+0x[0-9a-f]+\]', '[rip+0x0]', text)
         i += 1
         op = text.split()[0]
-        if op in CONTROL or op in SKIP or (op == 'xchg' and len(set(split_args(text.split(None, 1)[1]))) == 1):
+        # `setcc` reads the flags: tested with a flag setter by the templates
+        if op in CONTROL or op in SKIP or op.startswith('set') or (op == 'xchg' and len(set(split_args(text.split(None, 1)[1]))) == 1):
             continue
         a0 = split_args(text.split(None, 1)[1])[0] if len(text.split(None, 1)) > 1 else ''
         if '[rip' in a0 and op not in ('cmp',):
@@ -375,6 +407,8 @@ def redirect(text, sec):
     op = text.split()[0]
     if '[rip+0x0]' not in text:
         return text
+    if sec == '.bss':
+        return text.replace('[rip+0x0]', '[rip+kt_bss+%d]' % (8 * rng.randrange(BSS_WORDS // 2)))
     if sec == '.data':
         return text.replace('[rip+0x0]', '[rip+kt_dat+%d]' % (8 * rng.randrange(DAT_WORDS - 1)))
     return text.replace('[rip+0x0]', '[rip+%s]' % ro_ref(ro_kind(op)))
@@ -422,8 +456,23 @@ def t_avx2():
     """one random VEX instruction"""
     w = rng.choice([('ymm', 'YMMWORD', 4), ('xmm', 'XMMWORD', 2)])
     K, WID, n = w
-    c = rng.randrange(19)
+    c = rng.randrange(26)
     D, A = vr(0, K), vr(0, K)
+    if c == 19:
+        return ['vextracti128 %s, %s, %d' % (vr(0, 'xmm'), vr(0, 'ymm'), rng.randrange(4))]
+    if c == 20:
+        return ['vmovq %s, %s' % (vr(0, 'xmm'), memop('QWORD'))]
+    if c == 21:
+        return ['vmovq %s, %s' % (memop_nr('QWORD'), vr(0, 'xmm'))]
+    if c == 22:
+        return ['vmovhpd %s, %s' % (memop_nr('QWORD'), vr(0, 'xmm'))]
+    if c == 23:
+        return ['vpextrq %s, %s, %d' % (memop_nr('QWORD'), vr(0, 'xmm'), rng.randrange(4))]
+    if c == 24:
+        # the Win64 epilogue: a 128-bit reload after vzeroupper
+        return ['vzeroupper', '%s %s, %s' % (rng.choice(['vmovdqu', 'vmovdqa']), vr(0, 'xmm'), memop_nr('XMMWORD'))]
+    if c == 25:
+        return ['vzeroupper', 'vmovdqu %s, %s' % (memop_nr('XMMWORD'), vr(0, 'xmm'))]
     if c == 0:
         return ['%s %s, %s' % (rng.choice(['vmovdqu', 'vmovdqa']), D, src_v(K, WID))]
     if c == 1:
@@ -485,7 +534,15 @@ def t_avx512():
         if x < 0.4:
             return memop(WID, opkind)
         return vr(0, K, 32)
-    c = rng.randrange(17)
+    c = rng.randrange(21)
+    if c == 17:
+        return ['vextracti32x4 %s, %s, %d' % (vr(0, 'xmm', 32), vr(0, rng.choice(['ymm', 'zmm']), 32), rng.randrange(4))]
+    if c == 18:
+        return ['vextracti64x4 %s, %s, %d' % (memop_nr('YMMWORD'), vr(0, 'zmm', 32), rng.randrange(4))]
+    if c in (19, 20):
+        kk = rng.choice(['ymm', 'zmm', 'zmm'])
+        b = memop('XMMWORD') if rng.random() < 0.5 else vr(0, 'xmm', 32)
+        return ['vinserti32x4 %s, %s, %s, %d' % (vr(0, kk, 32), vr(0, kk, 32), b, rng.randrange(4))]
     if c == 0:
         mask = '{k%d}' % rng.randrange(1, 8) if rng.random() < 0.5 else ''
         return ['%s %s%s, %s' % (rng.choice(['vmovdqa64', 'vmovdqu64']), D, mask, s(bc=False))]
@@ -535,8 +592,35 @@ def imm32():
 
 
 def t_scalar():
-    c = rng.randrange(32)
+    c = rng.randrange(43)
     a, b = G(), G()
+    ia, ib = GPRS.index(a), GPRS.index(b)
+    if c == 32:
+        return ['or %s, %d' % (memop_nr('QWORD'), rng.choice([0, 0, 1, -1, rng.randrange(-128, 128)]))]
+    if c == 33:
+        return ['movzx %s, %s' % (R32N[ia], R8N[ib])]
+    if c == 34:
+        return ['mov %s, %s' % (R32N[ia], R32N[ib])]
+    if c == 35:
+        return ['shr %s, %d' % (R32N[ia], rng.randrange(1, 32))]
+    if c == 36:
+        return ['inc %s' % R32N[ia]]
+    if c == 37:
+        # with a flag setter: the translator refuses a flag reader without one
+        return [SETTERS(), 'set%s %s' % (rng.choice(['e', 'ne', 'b', 'a', 'ae', 'be', 'z', 'nz', 'c', 'nc']), R8N[ia])]
+    if c == 38:
+        return ['rdpid %s' % a]
+    if c == 39:
+        return ['cpuid']
+    if c in (40, 41):
+        while b == a:
+            b = G()
+        d = rng.choice([r for r in GPRS if r not in (a, b, 'rsp')])
+        if c == 40:
+            return ['movzx %s, BYTE PTR [%s+%s*1]' % (R32N[GPRS.index(d)], a, b)]
+        return ['mov BYTE PTR [%s+%s*1], %s' % (a, b, R8N[GPRS.index(d)])]
+    if c == 42:
+        return ['lea %s, [rip+kt_bss+%d]' % (a, 8 * rng.randrange(BSS_WORDS))]
     if c == 0:
         return ['mov %s, %s' % (a, b)]
     if c == 1:
@@ -624,12 +708,15 @@ SETTERS = lambda: rng.choice([
     lambda: 'cmp eax, %d' % rng.randrange(5),
     lambda: 'test eax, eax',
     lambda: 'dec ecx',
+    lambda: 'cmp eax, ecx',
 ])()
 
 
 def t_control():
-    c = rng.randrange(5)
+    c = rng.randrange(6)
     cc = rng.choice(['je', 'jne', 'jb', 'ja', 'jae', 'jbe', 'jz', 'jnz', 'jc', 'jnc'])
+    if c == 5:
+        return [SETTERS(), 'set%s %s' % (cc[1:], rng.choice([r for r in R8N if r != 'spl']))]
     if c <= 1:
         return [SETTERS(), '%s 1f' % cc, 'jmp kt_back', '1: jmp kt_back2']
     if c == 2:
@@ -668,13 +755,13 @@ def main():
     for (text, sec), cnt in sorted(kernel_instrs(dis).items()):
         t = redirect(text, sec)
         add('avx512' if is_evex(text) else 'avx2', [t], 'kernel', nstate)
-    for _ in range(ntempl * 19):
+    for _ in range(ntempl * 26):
         add('avx2', t_avx2(), 'tmpl-avx2', 2)
-    for _ in range(ntempl * 17):
+    for _ in range(ntempl * 21):
         add('avx512', t_avx512(), 'tmpl-avx512', 2)
-    for _ in range(ntempl * 32):
+    for _ in range(ntempl * 43):
         add('avx2', t_scalar(), 'tmpl-scalar', 2)
-    for _ in range(ntempl * 10):
+    for _ in range(ntempl * 12):
         add('avx2', t_control(), 'tmpl-control', 2)
     ro = rodata_image()
     dat = [rng.choice([0, 1, 2, 4, 5, 8, 9, rng.randrange(64), rng.randrange(1 << 50)]) for _ in range(DAT_WORDS)]
@@ -693,7 +780,9 @@ def main():
             for q in range(0, RO_WORDS, 4):
                 f.write('\t.quad %s\n' % ', '.join('0x%x' % w for w in ro[q:q + 4]))
             f.write('.data\n.balign 64\nkt_dat:\n\t.quad %s\n' % ', '.join('0x%x' % w for w in dat))
-            f.write('.section .data.rel.ro\n.globl kt_ro_addr\n.balign 8\nkt_ro_addr:\n\t.quad kt_ro\n')
+            # the writable data (region 5): a local symbol, so that references are relocated against `.bss`
+            f.write('.bss\n.balign 64\nkt_bss:\n\t.skip %d\n' % (8 * BSS_WORDS))
+            f.write('.section .data.rel.ro\n.globl kt_ro_addr, kt_bss_addr\n.balign 8\nkt_ro_addr:\n\t.quad kt_ro\nkt_bss_addr:\n\t.quad kt_bss\n')
             f.write('.section .note.GNU-stack,"",@progbits\n')
         with open(os.path.join(d, 'table.S'), 'w') as f:
             f.write('.section .data.rel.ro\n.globl kt_cases\n.balign 8\nkt_cases:\n')

@@ -249,9 +249,19 @@ theorem exec_vsetvlie8_num (V : Nat) (rodata : Array (BitVec 64)) (S : State (Bi
     Riscv.exec V rodata (.vsetvlie8 d a lmul) S =
       Riscv.next { Riscv.setR S d (BitVec.ofNat 64 r.toNat) with vl := r.toNat } := by
   simp only [Riscv.exec, hh, Bool.false_eq_true, ↓reduceIte, ha]
-  show (if (gprWord ⟨0, r⟩).toNat ≤ 8 * V * lmul then Riscv.next { Riscv.setR S d (BitVec.ofNat 64 (gprWord ⟨0, r⟩).toNat) with
-    vl := (gprWord ⟨0, r⟩).toNat } else S.fail) = _
-  rw [Riscv.gprWord_num_toNat r h0 h1, if_pos hle]
+  show Riscv.next { Riscv.setR S d (BitVec.ofNat 64 (min (gprWord ⟨0, r⟩).toNat (8 * V * lmul))) with
+    vl := min (gprWord ⟨0, r⟩).toNat (8 * V * lmul) } = _
+  rw [Riscv.gprWord_num_toNat r h0 h1, Nat.min_eq_left hle]
+
+/-- `vsetvli d, a, e8, m<lmul>` for any request: `vl = min(r, VLMAX)` bytes. -/
+theorem exec_vsetvlie8_min (V : Nat) (rodata : Array (BitVec 64)) (S : State (BitVec 64)) (d a lmul : Nat) (r : Int)
+    (hh : S.halted = false) (ha : Riscv.getR S a = gprWord ⟨0, r⟩) (h0 : 0 ≤ r) (h1 : r < 2 ^ 55) :
+    Riscv.exec V rodata (.vsetvlie8 d a lmul) S =
+      Riscv.next { Riscv.setR S d (BitVec.ofNat 64 (min r.toNat (8 * V * lmul))) with vl := min r.toNat (8 * V * lmul) } := by
+  simp only [Riscv.exec, hh, Bool.false_eq_true, ↓reduceIte, ha]
+  show Riscv.next { Riscv.setR S d (BitVec.ofNat 64 (min (gprWord ⟨0, r⟩).toNat (8 * V * lmul))) with
+    vl := min (gprWord ⟨0, r⟩).toNat (8 * V * lmul) } = _
+  rw [Riscv.gprWord_num_toNat r h0 h1]
 
 theorem exec_vle8_conc (V : Nat) (rodata : Array (BitVec 64)) (S : State (BitVec 64)) (d b : Nat) (a : Addr)
     (hh : S.halted = false) (hb : S.getGD b = gprWord a) (hwf : a.wf) (hr : a.region ≠ rRodata) (hv8 : S.vl % 8 = 0)

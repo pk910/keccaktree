@@ -7,7 +7,8 @@ set_option linter.unusedVariables false
 # RISC-V memory footprint
 
 The cells a RISC-V step stores to (`sd`: one word, `vsseg`: `nf·vl` words, `sb`: the byte's word,
-`vse8`: the `vl/8` words, or the `vl/8 + 1` words they straddle), with the
+`vse8`: the `vl/8` words, or the `vl/8 + 1` words they straddle, `vssseg`: the span of
+`stride/8·(vl - 1) + nf` words from the first to the last field), with the
 frame property (`exec_frame`): a non-failing step keeps every other cell.  The
 footprint `Riscv.isaFoot vlmax` of the instruction set `Riscv.isa vlmax`.
 -/
@@ -33,6 +34,9 @@ def writes (s : State α) : Instr → List (Region × Int)
   | .vse8 _ base => match addr s base 0 with
     | some a => if byteOf a = 0 then storeCells a (s.vl / 8) else storeCells (wordOf a) (s.vl / 8 + 1)
     | none => []
+  | .vssseg _ base nf x => match addr s base 0, asConst (getR s x) with
+    | some a, some st => storeCells a (st.toNat / 8 * (s.vl - 1) + nf)
+    | _, _ => []
   | _ => []
 
 @[simp] theorem next_mem' (s : State α) : (next s).mem = s.mem := rfl
@@ -153,10 +157,43 @@ theorem exec_frame (vlmax : Nat) (rodata : Array (BitVec 64)) (i : Instr) (s : S
     | vsetvlie8 d a lmul =>
       simp only [exec, hh, Bool.false_eq_true, ↓reduceIte]
       split
-      · split
-        · simp only [next_mem']; show (setR s d _).mem r q = _; rw [setR_mem]
-        · rfl
+      · simp only [next_mem']; show (setR s d _).mem r q = _; rw [setR_mem]
       · rfl
+    | vlsseg d base nf x =>
+      simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withAddr]
+      rcases ha : addr s base 0 with _ | a
+      · rfl
+      · dsimp only
+        rcases hx : asConst (getR s x) with _ | sv
+        · rfl
+        · dsimp only
+          split
+          · rcases hl : s.loadWords rodata a (sv.toNat / 8 * (s.vl - 1) + nf) with _ | ws
+            · rfl
+            · simp only [next_mem']
+              rw [foldl_setActive_mem _ _ nf d s]
+          · rfl
+    | vssseg src base nf x =>
+      simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, writes, withAddr] at hne hw ⊢
+      rcases ha : addr s base 0 with _ | a
+      · rfl
+      · simp only [ha] at hw
+        dsimp only
+        rcases hx : asConst (getR s x) with _ | sv
+        · rfl
+        · simp only [hx] at hw
+          dsimp only
+          split
+          · split
+            · rfl
+            · rcases hl : s.loadWords rodata a (sv.toNat / 8 * (s.vl - 1) + nf) with _ | ws
+              · rfl
+              · dsimp only
+                rcases hs : s.storeWords a (strideWords s src nf (sv.toNat / 8) (sv.toNat / 8 * (s.vl - 1) + nf) ws) with _ | s'
+                · rfl
+                · simp only [next_mem']
+                  exact X86.storeWords_frame s s' a _ hs r q (by rw [strideWords_length]; exact hw)
+          · rfl
     | ld d base off =>
       simp only [exec, hh, Bool.false_eq_true, ↓reduceIte, withAddr]
       rcases ha : addr s base off with _ | a
