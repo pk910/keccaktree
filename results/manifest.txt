@@ -24,15 +24,15 @@
   gen       X86X1/GenSE3 4 b58dbaee7e39df54a09def7e73fdadeb5f6992f660b02a187d390bb4be5139ab
   gen       X86X1/GenSX 4 daaf1bc5522c32038e46398b168529e90de92b500cb28a18bf9d77c26f66f10f
   theorem   Keccaktree.Kernels.X86X1.All.x86_x1_all
-    axioms  carried over: propext, Classical.choice, Quot.sound + 721 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 721 bv_decide certificates
   theorem   Keccaktree.Kernels.X86X1.Lib.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 721 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 721 bv_decide certificates
   theorem   Keccaktree.Kernels.X86X1.Lib.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 721 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 721 bv_decide certificates
   theorem   Keccaktree.Kernels.X86X1.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 721 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 721 bv_decide certificates
   theorem   Keccaktree.Kernels.X86X1.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 721 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 721 bv_decide certificates
 
 [avx2_x2] x86-64
   object    linux_amd64/keccak256_avx2_x2.o sha256 99faa1c48c79a747ff535cb21ee53e242ec47591db230976a7f9de2148289aee
@@ -48,13 +48,13 @@
   gen       Avx2X2/GenX0 4 fb388efd8648cee65e1e242a61834f25249e9c9c60ff44c229d4a4f25aafca68
   gen       Avx2X2/GenX1 4 f59677140837ab39637d35c06a0932edd7220dff165d7a7e0869efad3956adf6
   theorem   Keccaktree.Kernels.Avx2X2.All.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 786 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 786 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx2X2.Lib.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 786 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 786 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx2X2.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 786 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 786 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx2X2.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 786 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 786 bv_decide certificates
 
 [avx2_x4] x86-64
   object    linux_amd64/keccak256_avx2_x4.o sha256 49e96dfc8e673168a0e79f8358c1c12ad784be79d18627a31494192e809c36a9
@@ -97,13 +97,13 @@
   gen       Avx2X5/GenX3 4 009097b7d2e5141e03f94af1b73633adaac00fee36781b584ff26fa306b64c64
   gen       Avx2X5/GenX4 4 40b38607aa2093580b12d75767950e588f9cc25f1927048e66e852a10c004e8e
   theorem   Keccaktree.Kernels.Avx2X5.All.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1597 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1597 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx2X5.Lib.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1597 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1597 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx2X5.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1597 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1597 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx2X5.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 1597 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 1597 bv_decide certificates
 
 [avx2_x6] x86-64
   object    linux_amd64/keccak256_avx2_x6.o sha256 784eb3e7a7c5c39b9dd1b9ceb535299adde3a428543d8f5cd2fda4e65ba4b6db
@@ -250,13 +250,13 @@
   gen       Avx512vlX4/GenX4 4 e732dde0e0b977bed0edd0987197918a9a6820a1c5cbddbd8671fbe1df152447
   gen       Avx512vlX4/GenX5 4 6c13352ee4207a8983a970b67f486156739b0d0985f256fc4e57ee921f8f9964
   theorem   Keccaktree.Kernels.Avx512vlX4.All.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 3297 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 3297 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx512vlX4.Lib.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 3297 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 3297 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx512vlX4.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 981 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 981 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx512vlX4.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 3297 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 3297 bv_decide certificates
 
 [avx512vl_x4d] x86-64
   object    linux_amd64/keccak256_avx512vl_x4d.o sha256 4e4e9ed372052da94c3304e16a19b9997e768f8d0c8b0c2d2570bcbd05349d10
@@ -278,13 +278,13 @@
   gen       Avx512vlX4d/GenX4 4 d93d78ebb150a3887741e001e26aed6207ff6060c38f331a27ee16a771fdc2a9
   gen       Avx512vlX4d/GenX5 4 dfbbcded4b72c6e6c8e40f5d05a335ae8ac360024e93a3904511078c9aebe236
   theorem   Keccaktree.Kernels.Avx512vlX4d.All.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 3297 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 3297 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx512vlX4d.Lib.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 3297 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 3297 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx512vlX4d.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 981 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 981 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx512vlX4d.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 3297 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 3297 bv_decide certificates
 
 [avx512_x8] x86-64
   object    linux_amd64/keccak256_avx512_x8.o sha256 798f58a6910640a9d9e607b1d97b747e83bb10cde101c44b7a4e4078c944956a
@@ -314,13 +314,13 @@
   gen       Avx512X8/GenX8 4 133338fbf6e9a08c25fcf1a44f2b0a4639ff729c55a76606a43a0f343a0f5513
   gen       Avx512X8/GenX9 4 909384cb5198eb29bec84e38565dd153a242cc4c3a013e8b748e8a3367058bd8
   theorem   Keccaktree.Kernels.Avx512X8.All.norm_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4455 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4455 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx512X8.Lib.kernel
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4455 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4455 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx512X8.InPlaceAll.access_thm
-    axioms  carried over: propext, Classical.choice, Quot.sound + 981 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 981 bv_decide certificates
   theorem   Keccaktree.Kernels.Avx512X8.InPlaceAll.kernelAl
-    axioms  carried over: propext, Classical.choice, Quot.sound + 4455 bv_decide certificates
+    axioms  checked here: propext, Classical.choice, Quot.sound + 4455 bv_decide certificates
 
 [avx512_x8d] x86-64
   object    linux_amd64/keccak256_avx512_x8d.o sha256 b95593d2927891886fc684ed724f4f8c81c459eb381eb6d1ebaf13b1ade41317
