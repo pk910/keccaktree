@@ -5,6 +5,31 @@ The state of the first proofs (src/ at 2ecd734, November) is kept in `STATUS_2ec
 theorem statement, the proof method and the trust base are described there and in `lean/README.md`
 and are unchanged unless listed under "Trusted files changed" below.
 
+## In progress (2026-12-27 afternoon): closing Windows, avx2_hybrid and the keccak320 assembly kernels
+
+**Read this first: the tables below describe the tree at tag `proved-linux-keccak256` (d14067f).** Since commit
+dd01616 the machine models are extended (one frozen round for all three instruction sets) so that every
+shipped object imports: 15 new x86 instruction forms (Win64 frames, avx2_hybrid, keccak320 vector forms; a
+`.bss` region), AArch64 `LReg.dh` and `stur`/`ldur`/`st1`/`ld1`, RISC-V `vlsseg`/`vssseg` and the e8 `vsetvli`
+(with a choice model `RiscvChoiceB` for every vl the specification allows). Every new form has a differential
+test (hardware, qemu, Intel SDE); not testable: e8 `vl` that is not a multiple of 8 (qemu always grants the
+minimum). Details: `lean/.work/*/MODEL.md` of the three build machines, to be moved into `notes/`.
+
+Consequence: **every keccak256 kernel proof is being rebuilt on the extended models** (three build VMs, one
+per instruction set). Until those rebuilds are attested again, the keccak256 rows below are proved for the
+models at d14067f, not for the models in the tree.
+
+| item | state |
+|---|---|
+| programs | 40 imported, all exact: 26 keccak256 + avx2_hybrid + 13 keccak320 twins (x86_x1, 8 AArch64, 4 RISC-V); the 14 x86 vector keccak320 twins and the 30 Windows objects translate but are not committed yet |
+| keccak256 rebuild on the extended models | running: x86 (VM3), AArch64 (VM1), RISC-V (VM2) |
+| keccak320 statement layer (`Asm/K320/*`, `lean/mk_k320.py`) | done; literal 80-byte / 40-byte analogues of the keccak256 definitions |
+| keccak320 `scalar_x1` (AArch64), every count | ✅ proved at d14067f (613 certificates; `results/attestation/head/out_Head_k320_scalar_x1.txt`); to be rebuilt on the extended models; in place: in progress |
+| other keccak320 kernels | in progress on the VMs (scalar twins first, then vector) |
+| avx2_hybrid | program imported; proof in progress (VM3) |
+| Windows (`lib/windows_amd64`) | all 30 objects translate; `EntryWin64` and the frame proofs in progress (VM3) |
+| independent `leanchecker` replay of the x86 tree at d14067f | running (VM3) |
+
 ## What the proofs are about
 
 The Lean programs are imported from the shipped archives: `lean/import_lib.py` extracts each kernel
