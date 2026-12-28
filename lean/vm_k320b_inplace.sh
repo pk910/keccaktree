@@ -2,7 +2,7 @@
 # keccak320 two-node twin in place (after vm_k320b_twin.sh; run inside a memory-capped unit).
 #   vm_k320b_inplace.sh <kernel: sha3_x2|neon_x2> <Ns: Sha3X2|NeonX2>
 cd "$(dirname "$0")"
-. .work/env.sh 2>/dev/null || export PATH=/usr/local/bin:$PATH
+export PATH=/usr/local/bin:$PATH
 k=$1; ns=$2
 D=Keccaktree/Kernels/K320/$ns; L=.lake/build/lib/lean/$D
 st() { echo "### $(date -u '+%F %T') $*"; }

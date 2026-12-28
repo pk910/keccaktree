@@ -56,6 +56,15 @@ for k, ns, cell, sub, ret in (('sha3_x3', 'Sha3X3', 2097411, 4538, 4553), ('neon
         ('GenSE1', 3, 2, 12, False, ['@GenSB'], STACK, '258:258', False, True),
     ])
 
+# their keccak320 twins (K320_PREP.md): the same frames with the twin's indices, five digest words per node
+for k, ns, cell, sub, ret in (('k320_sha3_x3', 'K320.Sha3X3', 2097411, 4603, 4618), ('k320_neon_x3', 'K320.NeonX3', 2097379, 6311, 6326),
+                              ('k320_sha3_x3s', 'K320.Sha3X3s', 2097411, 4719, 4734)):
+    KERNELS[k] = (ns, 2, f'258,{cell}', [
+        ('GenSX', 3, sub + 3, ret - 2, False, [256, 257, 287], NONE, '258:258', False, True),
+        ('GenSB', 3, 12, sub, True, ['@GenSX', 256, 257, 287], OUTW(3, 5), '258:258', True, True),
+        ('GenSE1', 3, 2, 12, False, ['@GenSB'], STACK, '258:258', False, True),
+    ])
+
 KERNELS['sha3_x3r'] = ('Sha3X3r', 2, '258,2097411', [
     ('GenSX', 3, 4634, 4644, False, [256, 257, 287], NONE, '258:258', False, True),
     ('GenSB', 3, 14, 4629, True, ['@GenSX', 256, 257, 287], OUTW(3), '258:258', True, True),
@@ -71,6 +80,18 @@ KERNELS['sha3_x3u'] = ('Sha3X3u', 2, '258,2097411', [
 ])
 
 
+KERNELS['k320_sha3_x3r'] = ('K320.Sha3X3r', 2, '258,2097411', [
+    ('GenSX', 3, 4710, 4720, False, [256, 257, 287], NONE, '258:258', False, True),
+    ('GenSB', 3, 14, 4705, True, ['@GenSX', 256, 257, 287], OUTW(3, 5), '258:258', True, True),
+    ('GenSE1', 3, 4, 14, False, ['@GenSB'], STACK, '258:258', False, True),
+])
+KERNELS['k320_sha3_x3u'] = ('K320.Sha3X3u', 2, '258,2097411', [
+    ('GenSX', 3, 4142, 4152, False, [256, 257, 287], NONE, '258:258', False, True),
+    ('GenSB', 3, 12, 4139, True, ['@GenSX', 256, 257, 287], OUTW(3, 5), '258:258', True, True),
+    ('GenSE1', 3, 2, 12, False, ['@GenSB'], STACK, '258:258', False, True),
+])
+
+
 # the common round cuts of the three-node kernels (gen_all.sh: round r of every node complete at step t_r)
 COMMON_CUTS = {
     'sha3_x3': [210, 403, 596, 789, 982, 1175, 1368, 1561, 1754, 1947, 2140, 2333, 2526, 2719, 2912, 3105, 3298, 3491,
@@ -80,6 +101,12 @@ COMMON_CUTS = {
     'sha3_x3r': [213 + 197 * r for r in range(23)],
     'sha3_x3s': [215 + 198 * r for r in range(23)],
     'sha3_x3u': [190 + 173 * r for r in range(23)],
+    # keccak320 twins (find_cuts.py <k> 3 2, K320_PREP.md)
+    'k320_sha3_x3': [264 + 193 * r for r in range(23)],
+    'k320_sha3_x3r': [266 + 197 * r for r in range(23)],
+    'k320_sha3_x3u': [244 + 173 * r for r in range(23)],
+    'k320_sha3_x3s': [269 + 198 * r for r in range(23)],
+    'k320_neon_x3': [332 + 266 * r for r in range(23)],
 }
 
 

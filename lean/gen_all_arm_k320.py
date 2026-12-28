@@ -29,6 +29,18 @@ KERNELS = {
     # keccak320 twins (the same frame with shifted indices)
     'k320_sha3_x2': ('x2', 'K320.Sha3X2', 'keccaktree_keccak320_sha3_x2', dict(SUBS=1623, RET=1629)),
     'k320_neon_x2': ('x2', 'K320.NeonX2', 'keccaktree_keccak320_neon_x2', dict(SUBS=3840, RET=3846)),
+    # the three-node twins (frames: K320_PREP.md); the tail calls go to the keccak320 scalar_x1 / sha3_x2 twins
+    'k320_sha3_x3': ('x3', 'K320.Sha3X3', 'keccaktree_keccak320_sha3_x3',
+                     dict(SUB=4603, RET=4618, TSYM='keccaktree_keccak320_scalar_x1', TNS='K320.ScalarX1')),
+    'k320_neon_x3': ('x3', 'K320.NeonX3', 'keccaktree_keccak320_neon_x3',
+                     dict(SUB=6311, RET=6326, TSYM='keccaktree_keccak320_scalar_x1', TNS='K320.ScalarX1')),
+    'k320_sha3_x3s': ('x3', 'K320.Sha3X3s', 'keccaktree_keccak320_sha3_x3s',
+                      dict(SUB=4719, RET=4734, TSYM='keccaktree_keccak320_scalar_x1', TNS='K320.ScalarX1')),
+    'k320_sha3_x3r': ('x3r', 'K320.Sha3X3r', 'keccaktree_keccak320_sha3_x3r',
+                      dict(SUB=4705, RET=4722, TSYM='keccaktree_keccak320_sha3_x2', TNS='K320.Sha3X2')),
+    'k320_sha3_x3u': ('x3u', 'K320.Sha3X3u', 'keccaktree_keccak320_sha3_x3u',
+                      dict(SUB=4139, RET=4157, TSYM='keccaktree_keccak320_scalar_x1', TNS='K320.ScalarX1',
+                           TSYM2='keccaktree_keccak320_sha3_x2')),
 }
 
 
@@ -411,6 +423,84 @@ def lib(P):
 # the keccak320 twins: flag annotations in Kernels/K320/ArmFlags2.lean (`K320.ArmFlags2.entries`)
 ENTRY_K320 = {'k320_sha3_x2': '1', 'k320_neon_x2': '2'}
 FLAGS_K320 = {'k320_sha3_x2': ('Sha3X2', [(0, 9), (1625, 1630)]), 'k320_neon_x2': ('NeonX2', [(0, 9), (3842, 3847)])}
+# the three-node twins: Kernels/K320/ArmFlags3.lean (`K320.ArmFlags3.entries`; `gen_all_arm.py --k320-flags3`)
+ENTRY_K320_3 = {'k320_sha3_x3': '1', 'k320_sha3_x3r': '2.1', 'k320_neon_x3': '2.2.1', 'k320_sha3_x3u': '2.2.2.1',
+                'k320_sha3_x3s': '2.2.2.2'}
+FLAGS_K320_3 = {'k320_sha3_x3': ('Sha3X3', [(0, 1)]), 'k320_sha3_x3r': ('Sha3X3r', [(0, 1)]), 'k320_neon_x3': ('NeonX3', [(0, 1)]),
+                'k320_sha3_x3u': ('Sha3X3u', [(0, 1)]), 'k320_sha3_x3s': ('Sha3X3s', [(0, 1)])}
+
+
+def k320_text3(t, kernel, kind):
+    """the keccak320 dialect of a rendered three-node text (templates/arm_<kind>.py, its `arm_common` node
+    pieces left as placeholders): counted substitutions, a change of the templates makes this fail"""
+    def rep(old, new, n=None):
+        nonlocal t
+        c = t.count(old)
+        if c == 0 or (n is not None and c != n):
+            raise SystemExit('%r occurs %d times, expected %s' % (old, c, n))
+        t = t.replace(old, new)
+
+    def rex(pat, new, n=None):
+        nonlocal t
+        t, c = re.subn(pat, new, t)
+        if c == 0 or (n is not None and c != n):
+            raise SystemExit('/%s/ matches %d times, expected %s' % (pat, c, n))
+    short = kernel[len('k320_'):]
+    rep('import Keccaktree.Asm.Nodes\n', 'import Keccaktree.Asm.K320.Nodes\n', 1)
+    rep('import Keccaktree.Asm.ArmEntry\n', 'import Keccaktree.Asm.K320.ArmEntry\n', 1)
+    rep('import Keccaktree.Kernels.ArmFlags\n', 'import Keccaktree.Kernels.K320.ArmFlags3\n', 1)
+    rep('open Keccaktree.Asm Keccaktree.Asm.X86 Keccaktree.Asm.Nodes Keccaktree.Proof Keccak',
+        'open Keccaktree.Asm Keccaktree.Asm.X86 Keccaktree.Asm.K320.Nodes Keccaktree.Proof Keccak', 1)
+    rep('open Keccaktree.Asm.LibX86 (nodeWords Digest digest_local)', 'open Keccaktree.Asm.K320.LibX86 (nodeWords Digest digest_local)', 1)
+    rep('Arm.entry_of_entryA', 'K320.Arm.entry_of_entryA', 1)
+    rep('Arm.entryA_of_entry', 'K320.Arm.entryA_of_entry', None)
+    rex(r'(?<![\w.`])Arm\.Entry\b', 'K320.Arm.Entry')
+    rex(r'(?<![\w.`])LibArm\.', 'K320.LibArm.')
+    rex(r'(?<![\w.`])LibTable\.', 'K320.LibTable.')
+    rex(r'(?<![\w.`])Library\.', 'K320.Library.')
+    rep('ArmFlags.' + kernel + '_ok', 'K320.ArmFlags3.' + short + '_ok', 1)
+    rep('(Arm.flagAnn ArmFlags.' + kernel + ')', '(Arm.flagAnn K320.ArmFlags3.' + short + ')', 1)
+    rep('ArmFlags.entries.', 'K320.ArmFlags3.entries.', 1)
+    rep('(templates/arm_%s.py); do not edit.' % kind, '(templates/arm_%s.py, keccak320 twin); do not edit.' % kind, 1)
+    # node arithmetic: 80-byte nodes (10 words), 40-byte digests (5 words)
+    rep('64 * ', '80 * ')
+    rep('64·', '80·')
+    rep('32 * ', '40 * ')
+    rep('q < 4 * (off : Int)', 'q < 5 * (off : Int)')
+    rep('q - 4 * ((off', 'q - 5 * ((off')
+    rep('(h : q < 0 ∨ 12 ≤ q)', '(h : q < 0 ∨ 15 ≤ q)', 1)
+    rep('decide (q < 4 * 3)', 'decide (q < 5 * 3)')
+    rep('⟨rOutput, 96⟩', '⟨rOutput, 120⟩', 1)
+    rep('⟨rInput, 192⟩', '⟨rInput, 240⟩', 1)
+    for bad in ('64 *', '32 *', '64·', ' 4 * (', 'q < 4', 'Asm.Nodes ', 'keccak256'):
+        if bad in t:
+            raise SystemExit('left in the keccak320 text: %r' % bad)
+    return t
+
+
+def render3_k320(kernel, kind, P):
+    """a three-node twin: the keccak256 template with the twin's indices, the node pieces of `arm_common`
+    (`k320=True`) for its placeholders"""
+    import importlib
+    mod = importlib.import_module('arm_' + kind)
+
+    class Stub:
+        entry_struct = staticmethod(lambda: '@@COMMON@@')
+        inv0 = staticmethod(lambda name, m, n: '@@INV0 %s %s %d@@' % (name, m, n))
+        digest = staticmethod(lambda name, m, n, j, K: '@@DIG %s %s %d %d %d@@' % (name, m, n, j, K))
+    saved = mod.C
+    mod.C = Stub
+    try:
+        t = mod.render(P)
+    finally:
+        mod.C = saved
+    t = k320_text3(t, kernel, kind)
+    t = t.replace('@@COMMON@@', C.entry_struct(True))
+    t = re.sub(r'@@INV0 (\S+) (\S+) (\d+)@@', lambda m: C.inv0(m.group(1), m.group(2), int(m.group(3)), True), t)
+    t = re.sub(r'@@DIG (\S+) (\S+) (\d+) (\d+) (\d+)@@',
+               lambda m: C.digest(m.group(1), m.group(2), int(m.group(3)), int(m.group(4)), int(m.group(5)), True), t)
+    assert '@@' not in t
+    return t
 
 
 def k320_text(t, kernel):
@@ -460,8 +550,11 @@ def k320_text(t, kernel):
     return t
 
 
-def k320_flags():
-    """Kernels/K320/ArmFlags2.lean: the flag annotations of the keccak320 two-node twins"""
+def k320_flags(three=False):
+    """Kernels/K320/ArmFlags2.lean: the flag annotations of the keccak320 two-node twins
+    (`three`: Kernels/K320/ArmFlags3.lean, the three-node twins)"""
+    if three:
+        return k320_flags3()
     ks = list(FLAGS_K320)
     imports = ''.join(f'import Keccaktree.Kernels.K320.{FLAGS_K320[k][0]}.Program\n' for k in ks)
     defs = ''.join(f"def {k[5:]} : List (Nat × Nat) := [{', '.join('(%d, %d)' % iv for iv in FLAGS_K320[k][1])}]\n" for k in ks)
@@ -491,11 +584,45 @@ end Keccaktree.Kernels.K320.ArmFlags2
     print(out)
 
 
+def k320_flags3():
+    ks = list(FLAGS_K320_3)
+    F = FLAGS_K320_3
+    imports = ''.join(f'import Keccaktree.Kernels.K320.{F[k][0]}.Program\n' for k in ks)
+    defs = ''.join(f"def {k[5:]} : List (Nat × Nat) := [{', '.join('(%d, %d)' % iv for iv in F[k][1])}]\n" for k in ks)
+    oks = ''.join(f'set_option maxRecDepth 100000 in\ntheorem {k[5:]}_ok : AnnOk K320.{F[k][0]}.prog (flagAnn {k[5:]}) := '
+                  f'flagAnnOk_sound _ _ (by decide +kernel)\n' for k in ks)
+    ent = ' ∧ '.join(f'flagAnn {k[5:]} 0 = X86.Dom.all' for k in ks)
+    t = f'''import Keccaktree.Asm.ArmEntryCtl
+{imports}/-!
+# The AArch64 keccak320 three-node kernels never read the flags they are entered with
+
+As `Kernels/ArmFlags.lean`, for the keccak320 twins of sha3_x3 / sha3_x3r / neon_x3 / sha3_x3u / sha3_x3s
+(written by `lean/gen_all_arm.py --k320-flags3`).
+-/
+namespace Keccaktree.Kernels.K320.ArmFlags3
+open Keccaktree.Asm Keccaktree.Asm.Arm
+
+{defs}
+{oks}
+/-- The entry (index 0) is in the dirty set of every annotation. -/
+theorem entries : {ent} := by decide
+
+end Keccaktree.Kernels.K320.ArmFlags3
+'''
+    out = os.path.join(HERE, os.environ.get('KT_OUTROOT', 'Keccaktree/Kernels'), 'K320', 'ArmFlags3.lean')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    open(out, 'w').write(t)
+    print(out)
+
+
 def render(kernel):
     kind, ns, sym, P = KERNELS[kernel]
     k320 = kernel.startswith('k320_')
     root = os.path.join(HERE, os.environ.get('KT_OUTROOT', 'Keccaktree/Kernels'))
-    if k320:
+    if k320 and kernel in ENTRY_K320_3:
+        e = ENTRY_K320_3[kernel]
+        P = dict(P, SYM=sym, NS=ns, KER=kernel, ENTRY=e, EREF='entries.' + e, FLAGMOD='ArmFlags')
+    elif k320:
         P = dict(P, SYM=sym, NS=ns, KER=kernel, ENTRY=ENTRY_K320[kernel])
     elif kernel in ENTRY2:
         P = dict(P, SYM=sym, NS=ns, KER=kernel, ENTRY=ENTRY2[kernel], EREF='entries2.' + ENTRY2[kernel], FLAGMOD='ArmFlags2')
@@ -509,6 +636,12 @@ def render(kernel):
             f = os.path.join(HERE, 'plans_arm', f'{kernel}_{g}.json')
         if os.path.exists(f):
             P['K_' + g] = len(json.load(open(f))['cuts']) + 1
+    if kind in ('x3', 'x3r', 'x3u') and k320:
+        out = os.path.join(root, ns.replace('.', '/'), 'All.lean')
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        open(out, 'w').write(render3_k320(kernel, kind, P))
+        print(out)
+        return
     if kind in ('x3', 'x3r', 'x3u'):
         import importlib
         mod = importlib.import_module('arm_' + kind)
@@ -552,5 +685,7 @@ def render(kernel):
 if __name__ == '__main__':
     if sys.argv[1] == '--k320-flags':
         k320_flags()
+    elif sys.argv[1] == '--k320-flags3':
+        k320_flags3()
     else:
         render(sys.argv[1])
