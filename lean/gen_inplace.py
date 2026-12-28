@@ -47,7 +47,7 @@ args = [a for a in args if not a.startswith('--')]
 K, segs = args[0], args[1:]
 PK = progns or K
 root = os.path.dirname(os.path.abspath(__file__))
-base = os.path.join(root, 'Keccaktree', 'Kernels', K)
+base = os.path.join(root, 'Keccaktree', 'Kernels', *K.split('.'))   # `Win.<Dir>`: the Win64 kernels (Kernels/Win/<Dir>)
 out = outdir or os.path.join(base, 'InPlace')
 os.makedirs(out, exist_ok=True)
 

@@ -29,12 +29,45 @@ DIRS = {'x86_x1': 'X86X1', 'avx2_x2': 'Avx2X2', 'avx2_x4': 'Avx2X4', 'avx2_x5': 
 LANES = {'x86_x1': 0, 'avx512_x8': 8, 'avx512_x9': 8, 'avx512_x8d': 8, 'avx512_x9d': 8}
 
 
+# Win64 (lib/windows_amd64): kernel names `win_<k>` (kttool), programs in Kernels/Win/<Dir> (namespace
+# Keccaktree.Kernels.Win.<Dir>).  The entry policy tests the count in r8; the prologue saves xmm6-15 / rsi / rdi and
+# moves the arguments to the System V registers (`mov rdi, rcx; mov rsi, rdx; mov rdx, r8`), so from the loop guard on
+# the frame is the System V one; the exits restore the saved registers and hand over in r8 / rdx / rcx.
+def is_win(kernel):
+    return kernel.startswith('win_')
+
+
+def kbase(kernel):
+    return kernel[4:] if is_win(kernel) else kernel
+
+
+# keccak320 twins (lib/linux_amd64 keccak320_<k>.o): kernel names `k320_<k>` (kttool entries with `k320 := true`),
+# programs in Kernels/K320/<Dir>; 80-byte nodes (10 words), 40-byte digests (5 words); segments generated with KT320=1.
+def is_k320(kernel):
+    return kbase(kernel).startswith('k320_')
+
+
+def k256(kernel):
+    """the keccak256 System V kernel a kernel name derives from (directory name, lanes, per-kernel rules)"""
+    b = kbase(kernel)
+    return b[5:] if b.startswith('k320_') else b
+
+
+def kdir(kernel):
+    return ('Win.' if is_win(kernel) else '') + ('K320.' if is_k320(kernel) else '') + DIRS[k256(kernel)]
+
+
+def cnt0(kernel):
+    """the count register at the entry: rdx, Win64: r8"""
+    return 8 if is_win(kernel) else 2
+
+
 def lanes_of(kernel):
-    return LANES.get(kernel, 4)
+    return LANES.get(k256(kernel), 4)
 
 
 def load_prog(kernel):
-    d = DIRS[kernel]
+    d = kdir(kernel).replace('.', '/')
     txt = open(os.path.join(HERE, f'Keccaktree/Kernels/{d}/Program.lean')).read()
     body = txt[txt.index('def prog'):]
     body = body[:body.index('\n]')]
@@ -136,7 +169,11 @@ def analyze(kernel, patch=None):
     if patch:
         for p_ in patch.split(','):
             w_, v_ = p_.split(':'); rodata[int(w_)] = int(v_)
-    pj = json.load(open(os.path.join(HERE, f'paths/{kernel}.json')))
+    pj = json.load(open(os.path.join(HERE, f'paths/{kbase(kernel)}.json')))
+    if is_win(kernel):
+        # the batch subroutine is the System V one, instruction for instruction (so `batch_region` applies)
+        lprog = load_prog(kbase(kernel))[0]
+        assert prog[:pj['batch_region']['end'] + 1] == lprog[:pj['batch_region']['end'] + 1], 'batch routine differs from the System V kernel'
     N = pj['nodes']
     br = pj['batch_region']
     maxc0 = 64 + 2 * N + 2
@@ -162,7 +199,7 @@ def analyze(kernel, patch=None):
         t = 0
         assert path[0] == entry
         seq = []          # pieces taken
-        vals = {2: c}; zf = cf = None
+        vals = {cnt0(kernel): c}; zf = cf = None
         kset = False
         mode = 'policy'
         while True:
@@ -186,6 +223,10 @@ def analyze(kernel, patch=None):
                 assert pc == P0, (c, pc, P0)
                 # the prologue: up to the next count step
                 t2 = t
+                if is_win(kernel):
+                    # Win64: the prologue ends with the argument moves; the count is in rdx after `mov rdx, r8`
+                    while prog[path[t2]] != '.mov 2 8': t2 += 1
+                    t2 += 1
                 while inbatch(path[t2]) or fr_step(prog, rodata, path[t2], {2: c}, False, False) is None: t2 += 1
                 if G is None: G = path[t2]
                 assert path[t2] == G, (c, path[t2], G)
@@ -232,7 +273,7 @@ def analyze(kernel, patch=None):
         ex_list.append({'name': f'X{i}', 'pc': ex['pc'], 'vals': {str(k): v for k, v in ex['vals'].items()}, 'flags': ex['flags'], 'kset': ex['kset'],
                         'term': ex['term'], 'src': src, 'len': src['len'],
                         'counts': sorted(set(s['count'] for s in ex['sources']))})
-    res = {'kernel': kernel, 'dir': DIRS[kernel], 'N': N, 'entry': entry, 'P0': P0, 'G': G, 'H': H, 'C': C,
+    res = {'kernel': kernel, 'dir': kdir(kernel), 'N': N, 'entry': entry, 'P0': P0, 'G': G, 'H': H, 'C': C,
            'maxc': maxc, 'exits': ex_list, 'p0_flags': sorted(p0_flags, key=str), 'h_flags': sorted(h_flags),
            'per_count': {c: [list(map(lambda x: list(x) if isinstance(x, tuple) else x, s)) for s in seq]
                          for c, seq in per_count.items()}}
@@ -275,7 +316,7 @@ def window(plan, a, b, nodes):
         # registers, their rounds spread through the vector rounds): cut only where the whole batch is at one round
         # (a scalar node at round r next to vector lanes at r + 1 is mid-round; its partial outputs have no match)
         N = BATCH_N
-        if N and N % 4 and (BATCH_KERNEL.startswith('avx2_') or os.environ.get('WINDOW_ALL')):   # WINDOW_ALL=1: the rule for every kernel (the proved avx512_x9/x9d bodies)
+        if N and N % 4 and (k256(BATCH_KERNEL).startswith('avx2_') or os.environ.get('WINDOW_ALL')):   # WINDOW_ALL=1: the rule for every kernel (the proved avx512_x9/x9d bodies)
             for g in set(n // N for n in nodes):
                 grp = [n for n in nodes if n // N == g]
                 if any(n % N >= 4 * (N // 4) for n in grp) and len(set(row[n] for n in grp)) > 1:
@@ -292,6 +333,9 @@ def gen_segments(kernel, patch=None):
     BATCH_KERNEL = kernel
     A = json.load(open(os.path.join(HERE, f'plans/{kernel}_all.json')))
     N, d = A['N'], A['dir']
+    dp = d.replace('.', '/')   # the kernel's directory (Win64: Win/<Dir>)
+    WIN = is_win(kernel)
+    OW = 5 if is_k320(kernel) else 4   # digest words per node
     BATCH_N = N
     os.makedirs(os.path.join(HERE, 'plans'), exist_ok=True)
     runs = paths(kernel, 2 * N + 1, patch=patch)
@@ -302,9 +346,11 @@ def gen_segments(kernel, patch=None):
         return f
     def gen(name, pl, count, env):
         f = plan_file(name, pl)
-        outdir = f'Keccaktree/Kernels/{d}/Gen{name}'
+        outdir = f'Keccaktree/Kernels/{dp}/Gen{name}'
         subprocess.run(['rm', '-rf', os.path.join(HERE, outdir)])
         e = dict(os.environ)
+        if WIN: e['KTWIN'] = '1'
+        if is_k320(kernel): e['KT320'] = '1'
         e.update({'PLAN': f, 'OUTDIR': outdir, 'GEN': f'Gen{name}', 'NS': f'{d}.Gen{name}', 'PROG_NS': d,
                   'ISA': 'X86', 'BATCH': '1', 'SEG': '1'})
         if patch: e['KT_PATCH'] = patch
@@ -330,7 +376,7 @@ def gen_segments(kernel, patch=None):
             continue
         if os.environ.get('SKIP_EXITS'):
             # keep an already generated exit without own batches (frame code only: not affected by the cuts)
-            gdir = os.path.join(HERE, f'Keccaktree/Kernels/{d}/Gen{ex["name"]}')
+            gdir = os.path.join(HERE, f'Keccaktree/Kernels/{dp}/Gen{ex["name"]}')
             plf = os.path.join(HERE, f'plans/{kernel}_{ex["name"]}.json')
             if os.path.exists(os.path.join(gdir, 'Seg.lean')) and os.path.exists(plf):
                 pj_ = json.load(open(plf))
@@ -357,10 +403,11 @@ def gen_segments(kernel, patch=None):
         else:
             cuts, rounds = [], [[0] * c, [0] * c]
             data = {'DATA': '0'}
-        lo, hi = (4 * min(nodes), 4 * (max(nodes) + 1)) if nodes else (0, 0)
+        lo, hi = (OW * min(nodes), OW * (max(nodes) + 1)) if nodes else (0, 0)
         tailterm = ex['term'][0] != 'ret'
         env = dict(data)
-        env['END_CTL'] = '258,260,262,263' if tailterm else ''
+        # the hand-over registers of a tail call: count, rsp, input, output (Win64: r8, rsp, rdx, rcx)
+        env['END_CTL'] = ('264,260,258,257' if WIN else '258,260,262,263') if tailterm else ''
         env['WRITE_OK'] = (f'fun p => p.1 == 3 || (p.1 == 2 && decide ({lo} ≤ p.2) && decide (p.2 < {hi}))'
                            if nodes else 'fun p => p.1 == 3')
         pln = {'kernel': kernel, 'count': c, 'lanes': lanes_of(kernel), 'entry': a, 'end': b, 'cuts': cuts, 'rounds': rounds}
@@ -414,7 +461,7 @@ def gen_segments(kernel, patch=None):
         cuts, rounds = window(pl, tW + 1, tC, list(range(N)))
         env = {'NODES': ','.join(map(str, range(N))), 'END_CTL': ','.join(map(str, sorted(b_end))),
                'FORBID_CTL': '258', 'MOVES': '258:258',
-               'WRITE_OK': f'fun p => p.1 == 3 || (p.1 == 2 && decide (0 ≤ p.2) && decide (p.2 < {4 * N}))'}
+               'WRITE_OK': f'fun p => p.1 == 3 || (p.1 == 2 && decide (0 ≤ p.2) && decide (p.2 < {OW * N}))'}
         pln = {'kernel': kernel, 'count': 2 * N, 'lanes': lanes_of(kernel), 'entry': tW + 1, 'end': tC, 'cuts': cuts,
                'rounds': rounds}
         bb_ctl0, nsl_b = gen('Bb', pln, 2 * N, env)
@@ -428,7 +475,7 @@ def gen_segments(kernel, patch=None):
             env = {'NODES': ','.join(map(str, range(N))), 'END_CTL': ','.join(map(str, bb_ctl0)),
                    'FORBID_CTL': '258', 'MOVES': '258:258', 'FLAGS': f'{str(zf).lower()},{str(cf).lower()}',
                    'HEAL': str(tW + 1), **({'K1': str(kmask)} if ks else {}),
-                   'WRITE_OK': f'fun p => p.1 == 3 || (p.1 == 2 && decide (0 ≤ p.2) && decide (p.2 < {4 * N}))'}
+                   'WRITE_OK': f'fun p => p.1 == 3 || (p.1 == 2 && decide (0 ≤ p.2) && decide (p.2 < {OW * N}))'}
             pln = {'kernel': kernel, 'count': 2 * N, 'lanes': lanes_of(kernel), 'entry': tH, 'end': tW + 1,
                    'cuts': cuts, 'rounds': rounds}
             ba[nm] = gen(nm, pln, 2 * N, env)
@@ -448,13 +495,15 @@ def gen_segments(kernel, patch=None):
         op, a = parse(prog[path[t]])
         assert op not in WRITERS + ('jcc', 'jcct') and not (op == 'sub' and a[0] != 4), ('prologue touches flags', prog[path[t]])
     need = sorted((ba_ctl0 | set(v for ctl in ex_ctl.values() for v in ctl)) - countregs)
+    # the count through the prologue: kept in rdx; Win64: in r8 at its start (rdx is the input pointer), moved to rdx
+    PCNT = {'FORBID_CTL': '264', 'MOVES': '258:264'} if WIN else {'FORBID_CTL': '258', 'MOVES': '258:258'}
     p_flags = A['p0_flags']
     if any(z is None or c is None for (z, c) in p_flags):
         # a fresh call (`LibX86.Entry`: the library normalises the control state at a call) has clear flags
         p_flags = sorted(set((False, False) if (z is None or c is None) else (z, c) for (z, c) in p_flags))
     for (zf, cf) in p_flags:
         nm = 'P' + ('t' if zf else 'f') + ('t' if cf else 'f')
-        env = {'DATA': '0', 'END_CTL': ','.join(map(str, need)), 'FORBID_CTL': '258', 'MOVES': '258:258',
+        env = {'DATA': '0', 'END_CTL': ','.join(map(str, need)), **PCNT,
                'WRITE_OK': 'fun p => p.1 == 3', 'FLAGS': f'{str(zf).lower()},{str(cf).lower()}', 'HEAL': str(tG + 1)}
         pln = {'kernel': kernel, 'count': 2 * N, 'lanes': lanes_of(kernel), 'entry': tP, 'end': tG, 'cuts': [],
                'rounds': [[0] * (2 * N), [0] * (2 * N)]}

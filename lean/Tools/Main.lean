@@ -38,6 +38,51 @@ import Keccaktree.Kernels.K320.Rvv.Program
 import Keccaktree.Kernels.K320.RvvZvkb.Program
 import Keccaktree.Kernels.Rvv.Program
 import Keccaktree.Kernels.RvvZvkb.Program
+import Keccaktree.Kernels.Win.X86X1.Program
+import Keccaktree.Kernels.Win.K320.X86X1.Program
+import Keccaktree.Kernels.K320.Avx2X2.Program
+import Keccaktree.Kernels.Win.Avx2X2.Program
+import Keccaktree.Kernels.Win.K320.Avx2X2.Program
+import Keccaktree.Kernels.K320.Avx2X4.Program
+import Keccaktree.Kernels.Win.Avx2X4.Program
+import Keccaktree.Kernels.Win.K320.Avx2X4.Program
+import Keccaktree.Kernels.K320.Avx2X5.Program
+import Keccaktree.Kernels.Win.Avx2X5.Program
+import Keccaktree.Kernels.Win.K320.Avx2X5.Program
+import Keccaktree.Kernels.K320.Avx2X6.Program
+import Keccaktree.Kernels.Win.Avx2X6.Program
+import Keccaktree.Kernels.Win.K320.Avx2X6.Program
+import Keccaktree.Kernels.K320.Avx2X8.Program
+import Keccaktree.Kernels.Win.Avx2X8.Program
+import Keccaktree.Kernels.Win.K320.Avx2X8.Program
+import Keccaktree.Kernels.K320.Avx2X9.Program
+import Keccaktree.Kernels.Win.Avx2X9.Program
+import Keccaktree.Kernels.Win.K320.Avx2X9.Program
+import Keccaktree.Kernels.K320.Avx2X10.Program
+import Keccaktree.Kernels.Win.Avx2X10.Program
+import Keccaktree.Kernels.Win.K320.Avx2X10.Program
+import Keccaktree.Kernels.K320.Avx2Hybrid.Program
+import Keccaktree.Kernels.Win.Avx2Hybrid.Program
+import Keccaktree.Kernels.Win.K320.Avx2Hybrid.Program
+import Keccaktree.Kernels.K320.Avx512vlX4.Program
+import Keccaktree.Kernels.Win.Avx512vlX4.Program
+import Keccaktree.Kernels.Win.K320.Avx512vlX4.Program
+import Keccaktree.Kernels.K320.Avx512vlX4d.Program
+import Keccaktree.Kernels.Win.Avx512vlX4d.Program
+import Keccaktree.Kernels.Win.K320.Avx512vlX4d.Program
+import Keccaktree.Kernels.K320.Avx512X8.Program
+import Keccaktree.Kernels.Win.Avx512X8.Program
+import Keccaktree.Kernels.Win.K320.Avx512X8.Program
+import Keccaktree.Kernels.K320.Avx512X8d.Program
+import Keccaktree.Kernels.Win.Avx512X8d.Program
+import Keccaktree.Kernels.Win.K320.Avx512X8d.Program
+import Keccaktree.Kernels.K320.Avx512X9.Program
+import Keccaktree.Kernels.Win.Avx512X9.Program
+import Keccaktree.Kernels.Win.K320.Avx512X9.Program
+import Keccaktree.Kernels.K320.Avx512X9d.Program
+import Keccaktree.Kernels.Win.Avx512X9d.Program
+import Keccaktree.Kernels.Win.K320.Avx512X9d.Program
+import Keccaktree.Kernels.Avx2Hybrid.Program
 /-! `kttool`: the proof-generation tools as a native executable.
 
     kttool scan    <kernel> <count> <fuel> <lanes>
@@ -52,8 +97,65 @@ structure Kernel where
   rodata : Array (BitVec 64)
   entry : Nat
 
+/-- The Win64 entry state of `name(output, input, count)`: `rcx`, `rdx`, `r8` (lib/windows_amd64). -/
+def winInitState {α : Type} [Keccaktree.Asm.LaneOps α] (input : Int → α) (zero : α) (count entry : Nat) : State α :=
+  { initState input zero count entry with
+    gd := Vector.ofFn fun n : Fin 32 => Keccaktree.Asm.LaneOps.ptr
+      (((((Vector.replicate 32 (⟨0, 0⟩ : Keccaktree.Asm.Addr)).set 1 ⟨rOutput, 0⟩).set 2 ⟨rInput, 0⟩).set 8 ⟨0, count⟩).set 4
+        ⟨rStack, 1 <<< 20⟩)[n] }
+
+/-- The x86 tool with the Win64 calling convention (count in `r8`). -/
+def winTool : IsaTool :=
+  { x86Tool with initState := fun input zero count entry => winInitState input zero count entry,
+                 countOf := fun s => ((gx s 8).getD ⟨0, 0⟩).off.toNat }
+
 def kernels : List (String × Kernel) :=
-  [("avx2_x2", ⟨x86Tool, Keccaktree.Kernels.Avx2X2.prog, Keccaktree.Kernels.Avx2X2.rodata, Keccaktree.Kernels.Avx2X2.entry⟩),
+  [("win_x86_x1", ⟨winTool, Keccaktree.Kernels.Win.X86X1.prog, Keccaktree.Kernels.Win.X86X1.rodata, Keccaktree.Kernels.Win.X86X1.entry⟩),
+   ("win_k320_x86_x1", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.X86X1.prog, Keccaktree.Kernels.Win.K320.X86X1.rodata, Keccaktree.Kernels.Win.K320.X86X1.entry⟩),
+   ("k320_avx2_x2", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx2X2.prog, Keccaktree.Kernels.K320.Avx2X2.rodata, Keccaktree.Kernels.K320.Avx2X2.entry⟩),
+   ("win_avx2_x2", ⟨winTool, Keccaktree.Kernels.Win.Avx2X2.prog, Keccaktree.Kernels.Win.Avx2X2.rodata, Keccaktree.Kernels.Win.Avx2X2.entry⟩),
+   ("win_k320_avx2_x2", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx2X2.prog, Keccaktree.Kernels.Win.K320.Avx2X2.rodata, Keccaktree.Kernels.Win.K320.Avx2X2.entry⟩),
+   ("k320_avx2_x4", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx2X4.prog, Keccaktree.Kernels.K320.Avx2X4.rodata, Keccaktree.Kernels.K320.Avx2X4.entry⟩),
+   ("win_avx2_x4", ⟨winTool, Keccaktree.Kernels.Win.Avx2X4.prog, Keccaktree.Kernels.Win.Avx2X4.rodata, Keccaktree.Kernels.Win.Avx2X4.entry⟩),
+   ("win_k320_avx2_x4", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx2X4.prog, Keccaktree.Kernels.Win.K320.Avx2X4.rodata, Keccaktree.Kernels.Win.K320.Avx2X4.entry⟩),
+   ("k320_avx2_x5", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx2X5.prog, Keccaktree.Kernels.K320.Avx2X5.rodata, Keccaktree.Kernels.K320.Avx2X5.entry⟩),
+   ("win_avx2_x5", ⟨winTool, Keccaktree.Kernels.Win.Avx2X5.prog, Keccaktree.Kernels.Win.Avx2X5.rodata, Keccaktree.Kernels.Win.Avx2X5.entry⟩),
+   ("win_k320_avx2_x5", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx2X5.prog, Keccaktree.Kernels.Win.K320.Avx2X5.rodata, Keccaktree.Kernels.Win.K320.Avx2X5.entry⟩),
+   ("k320_avx2_x6", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx2X6.prog, Keccaktree.Kernels.K320.Avx2X6.rodata, Keccaktree.Kernels.K320.Avx2X6.entry⟩),
+   ("win_avx2_x6", ⟨winTool, Keccaktree.Kernels.Win.Avx2X6.prog, Keccaktree.Kernels.Win.Avx2X6.rodata, Keccaktree.Kernels.Win.Avx2X6.entry⟩),
+   ("win_k320_avx2_x6", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx2X6.prog, Keccaktree.Kernels.Win.K320.Avx2X6.rodata, Keccaktree.Kernels.Win.K320.Avx2X6.entry⟩),
+   ("k320_avx2_x8", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx2X8.prog, Keccaktree.Kernels.K320.Avx2X8.rodata, Keccaktree.Kernels.K320.Avx2X8.entry⟩),
+   ("win_avx2_x8", ⟨winTool, Keccaktree.Kernels.Win.Avx2X8.prog, Keccaktree.Kernels.Win.Avx2X8.rodata, Keccaktree.Kernels.Win.Avx2X8.entry⟩),
+   ("win_k320_avx2_x8", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx2X8.prog, Keccaktree.Kernels.Win.K320.Avx2X8.rodata, Keccaktree.Kernels.Win.K320.Avx2X8.entry⟩),
+   ("k320_avx2_x9", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx2X9.prog, Keccaktree.Kernels.K320.Avx2X9.rodata, Keccaktree.Kernels.K320.Avx2X9.entry⟩),
+   ("win_avx2_x9", ⟨winTool, Keccaktree.Kernels.Win.Avx2X9.prog, Keccaktree.Kernels.Win.Avx2X9.rodata, Keccaktree.Kernels.Win.Avx2X9.entry⟩),
+   ("win_k320_avx2_x9", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx2X9.prog, Keccaktree.Kernels.Win.K320.Avx2X9.rodata, Keccaktree.Kernels.Win.K320.Avx2X9.entry⟩),
+   ("k320_avx2_x10", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx2X10.prog, Keccaktree.Kernels.K320.Avx2X10.rodata, Keccaktree.Kernels.K320.Avx2X10.entry⟩),
+   ("win_avx2_x10", ⟨winTool, Keccaktree.Kernels.Win.Avx2X10.prog, Keccaktree.Kernels.Win.Avx2X10.rodata, Keccaktree.Kernels.Win.Avx2X10.entry⟩),
+   ("win_k320_avx2_x10", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx2X10.prog, Keccaktree.Kernels.Win.K320.Avx2X10.rodata, Keccaktree.Kernels.Win.K320.Avx2X10.entry⟩),
+   ("k320_avx2_hybrid", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx2Hybrid.prog, Keccaktree.Kernels.K320.Avx2Hybrid.rodata, Keccaktree.Kernels.K320.Avx2Hybrid.entry⟩),
+   ("win_avx2_hybrid", ⟨winTool, Keccaktree.Kernels.Win.Avx2Hybrid.prog, Keccaktree.Kernels.Win.Avx2Hybrid.rodata, Keccaktree.Kernels.Win.Avx2Hybrid.entry⟩),
+   ("win_k320_avx2_hybrid", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx2Hybrid.prog, Keccaktree.Kernels.Win.K320.Avx2Hybrid.rodata, Keccaktree.Kernels.Win.K320.Avx2Hybrid.entry⟩),
+   ("k320_avx512vl_x4", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx512vlX4.prog, Keccaktree.Kernels.K320.Avx512vlX4.rodata, Keccaktree.Kernels.K320.Avx512vlX4.entry⟩),
+   ("win_avx512vl_x4", ⟨winTool, Keccaktree.Kernels.Win.Avx512vlX4.prog, Keccaktree.Kernels.Win.Avx512vlX4.rodata, Keccaktree.Kernels.Win.Avx512vlX4.entry⟩),
+   ("win_k320_avx512vl_x4", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx512vlX4.prog, Keccaktree.Kernels.Win.K320.Avx512vlX4.rodata, Keccaktree.Kernels.Win.K320.Avx512vlX4.entry⟩),
+   ("k320_avx512vl_x4d", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx512vlX4d.prog, Keccaktree.Kernels.K320.Avx512vlX4d.rodata, Keccaktree.Kernels.K320.Avx512vlX4d.entry⟩),
+   ("win_avx512vl_x4d", ⟨winTool, Keccaktree.Kernels.Win.Avx512vlX4d.prog, Keccaktree.Kernels.Win.Avx512vlX4d.rodata, Keccaktree.Kernels.Win.Avx512vlX4d.entry⟩),
+   ("win_k320_avx512vl_x4d", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx512vlX4d.prog, Keccaktree.Kernels.Win.K320.Avx512vlX4d.rodata, Keccaktree.Kernels.Win.K320.Avx512vlX4d.entry⟩),
+   ("k320_avx512_x8", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx512X8.prog, Keccaktree.Kernels.K320.Avx512X8.rodata, Keccaktree.Kernels.K320.Avx512X8.entry⟩),
+   ("win_avx512_x8", ⟨winTool, Keccaktree.Kernels.Win.Avx512X8.prog, Keccaktree.Kernels.Win.Avx512X8.rodata, Keccaktree.Kernels.Win.Avx512X8.entry⟩),
+   ("win_k320_avx512_x8", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx512X8.prog, Keccaktree.Kernels.Win.K320.Avx512X8.rodata, Keccaktree.Kernels.Win.K320.Avx512X8.entry⟩),
+   ("k320_avx512_x8d", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx512X8d.prog, Keccaktree.Kernels.K320.Avx512X8d.rodata, Keccaktree.Kernels.K320.Avx512X8d.entry⟩),
+   ("win_avx512_x8d", ⟨winTool, Keccaktree.Kernels.Win.Avx512X8d.prog, Keccaktree.Kernels.Win.Avx512X8d.rodata, Keccaktree.Kernels.Win.Avx512X8d.entry⟩),
+   ("win_k320_avx512_x8d", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx512X8d.prog, Keccaktree.Kernels.Win.K320.Avx512X8d.rodata, Keccaktree.Kernels.Win.K320.Avx512X8d.entry⟩),
+   ("k320_avx512_x9", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx512X9.prog, Keccaktree.Kernels.K320.Avx512X9.rodata, Keccaktree.Kernels.K320.Avx512X9.entry⟩),
+   ("win_avx512_x9", ⟨winTool, Keccaktree.Kernels.Win.Avx512X9.prog, Keccaktree.Kernels.Win.Avx512X9.rodata, Keccaktree.Kernels.Win.Avx512X9.entry⟩),
+   ("win_k320_avx512_x9", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx512X9.prog, Keccaktree.Kernels.Win.K320.Avx512X9.rodata, Keccaktree.Kernels.Win.K320.Avx512X9.entry⟩),
+   ("k320_avx512_x9d", ⟨{ x86Tool with k320 := true }, Keccaktree.Kernels.K320.Avx512X9d.prog, Keccaktree.Kernels.K320.Avx512X9d.rodata, Keccaktree.Kernels.K320.Avx512X9d.entry⟩),
+   ("win_avx512_x9d", ⟨winTool, Keccaktree.Kernels.Win.Avx512X9d.prog, Keccaktree.Kernels.Win.Avx512X9d.rodata, Keccaktree.Kernels.Win.Avx512X9d.entry⟩),
+   ("win_k320_avx512_x9d", ⟨{ winTool with k320 := true }, Keccaktree.Kernels.Win.K320.Avx512X9d.prog, Keccaktree.Kernels.Win.K320.Avx512X9d.rodata, Keccaktree.Kernels.Win.K320.Avx512X9d.entry⟩),
+   ("avx2_hybrid", ⟨x86Tool, Keccaktree.Kernels.Avx2Hybrid.prog, Keccaktree.Kernels.Avx2Hybrid.rodata, Keccaktree.Kernels.Avx2Hybrid.entry⟩),
+   ("avx2_x2", ⟨x86Tool, Keccaktree.Kernels.Avx2X2.prog, Keccaktree.Kernels.Avx2X2.rodata, Keccaktree.Kernels.Avx2X2.entry⟩),
    ("avx2_x5", ⟨x86Tool, Keccaktree.Kernels.Avx2X5.prog, Keccaktree.Kernels.Avx2X5.rodata, Keccaktree.Kernels.Avx2X5.entry⟩),
    ("avx2_x6", ⟨x86Tool, Keccaktree.Kernels.Avx2X6.prog, Keccaktree.Kernels.Avx2X6.rodata, Keccaktree.Kernels.Avx2X6.entry⟩),
    ("avx2_x9", ⟨x86Tool, Keccaktree.Kernels.Avx2X9.prog, Keccaktree.Kernels.Avx2X9.rodata, Keccaktree.Kernels.Avx2X9.entry⟩),
@@ -101,6 +203,10 @@ def kernels : List (String × Kernel) :=
    ("rvv_zvkb_v4", ⟨riscvTool 4, Keccaktree.Kernels.RvvZvkb.prog, Keccaktree.Kernels.RvvZvkb.rodata, Keccaktree.Kernels.RvvZvkb.entry⟩),
    ("rvv_zvkb_v8", ⟨riscvTool 8, Keccaktree.Kernels.RvvZvkb.prog, Keccaktree.Kernels.RvvZvkb.rodata, Keccaktree.Kernels.RvvZvkb.entry⟩)]
 
+/-- keccak320: expected digest word `w` of node `k` of the test message (80-byte nodes, 40-byte digests). -/
+def expectWord320 (k w : Nat) : BitVec 64 :=
+  Keccak.Spec.ld64 (fun i => Keccak.Spec.keccak320 80 (fun j => BitVec.ofNat 8 ((80 * k + j) * 7 + 3)) i) (8 * w)
+
 def windows (count : Nat) (k320 : Bool := false) : List (Keccaktree.Asm.Region × Int × Int) :=
   if k320 then [(rStack, 131072 - 1024, 131072), (rInput, 0, 10 * count), (rOutput, 0, 5 * count)]
   else [(rStack, 131072 - 1024, 131072), (rInput, 0, 8 * count), (rOutput, 0, 4 * count)]
@@ -145,7 +251,9 @@ def main (args : List String) : IO UInt32 := do
             if s.halted then break
             pcs := pcs.push s.pc
             s := T.step rodata prog s
-          let oks := (List.range c).map fun n => (List.range 4).all fun w => s.mem rOutput (Int.ofNat (4 * n + w)) == expectWord n w
+          let oks := (List.range c).map fun n =>
+            if T.k320 then (List.range 5).all fun w => s.mem rOutput (Int.ofNat (5 * n + w)) == expectWord320 n w
+            else (List.range 4).all fun w => s.mem rOutput (Int.ofNat (4 * n + w)) == expectWord n w
           IO.println s!"COUNT {c} halted={s.halted} err={s.err} tail={s.tail} rem={T.countOf s} steps={pcs.size} gd={s.gd.toList.map hex} ok={oks}"
           IO.println s!"PATH {c} {pcs.toList}"
         return 0

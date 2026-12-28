@@ -1,11 +1,11 @@
-# Verification status (2026-12-27, library at main 072a0cf)
+# Verification status (2026-12-28, library at main 072a0cf)
 
 What is proved about the libraries shipped in `lib/`, what is not, and where the evidence is.
 The state of the first proofs (src/ at 2ecd734, November) is kept in `STATUS_2ecd734.md`; the
 theorem statement, the proof method and the trust base are described there and in `lean/README.md`
 and are unchanged unless listed under "Trusted files changed" below.
 
-## In progress (2026-12-27 afternoon): closing Windows, avx2_hybrid and the keccak320 assembly kernels
+## In progress (2026-12-28): closing Windows, avx2_hybrid and the keccak320 assembly kernels
 
 **Read this first: the tables below describe the tree at tag `proved-linux-keccak256` (d14067f).** Since commit
 dd01616 the machine models are extended (one frozen round for all three instruction sets) so that every
@@ -21,17 +21,17 @@ models at d14067f, not for the models in the tree.
 
 | item | state |
 |---|---|
-| programs | 40 imported, all exact: 26 keccak256 + avx2_hybrid + 13 keccak320 twins (x86_x1, 8 AArch64, 4 RISC-V); the 14 x86 vector keccak320 twins and the 30 Windows objects translate but are not committed yet |
-| keccak256 rebuild on the extended models | running: x86 (VM3), AArch64 (VM1), RISC-V (VM2) |
+| programs | 84 imported, all exact (`import_lib.py check`): 26 keccak256 + avx2_hybrid, 27 keccak320 twins, and the 30 objects of `lib/windows_amd64` (COFF) |
+| **x86-64 keccak256 (linux), rebuilt on the extended model** | 10 of 14 kernels ✅ every count and in place (VM3; `results/attestation/head/x86_vm3/out_<Dir>.txt`, every theorem clean): x86_x1, avx2_x2, avx512vl_x4, avx512vl_x4d, avx2_x4, avx512_x8, avx512_x8d, avx2_x5, avx2_x6, avx2_x8. avx512_x9 rebuilt on VM2 and accepted on VM3 (`out_Avx512X9.txt`). Running on VM2: avx2_x9, avx2_x10, avx512_x9d. The tables `X86Lib`, `X86LibInPlace`, `X86Lib3` build after those. Until then the x86 table is proved only for the models at d14067f |
 | keccak320 statement layer (`Asm/K320/*`, `lean/mk_k320.py`) | done; literal 80-byte / 40-byte analogues of the keccak256 definitions |
 | **AArch64 keccak256, rebuilt on the extended models** | ✅ complete (VM1): all 8 kernels every count and in place, `ArmLib`, `ArmLibInPlace`; 42 theorems clean with the same certificate counts as before the model change (`out_Head_arm.txt`); all 34 generated dirs equal `results/gen_sha256.txt` |
 | **AArch64 keccak320 — all kernels** | ✅ all 8 kernels every count and in place, and the tables `K320.ArmLib.lib_arm_all`, `K320.ArmLibInPlace.lib_inplace_arm_all` (9009 certificates) (VM1; `out_Head_arm_k320_*.txt`; sources equal by sha256 to what the VM built; scalar_x1 and sha3_x2 also rebuilt on the local machine) |
 | **RISC-V keccak256, rebuilt on the extended models** | ✅ complete (VM2): 2,454 modules, 0 failures; 72 kernel + 14 table theorems clean, certificate counts equal to the recorded ones (`out_Head_rv.txt`, `out_Head_rvlib.txt`); all 66 generated dirs equal `results/gen_sha256.txt` |
 | **RISC-V keccak320 — all kernels** | ✅ proved (VM2; axioms in `results/attestation/head/out_Head_k320_*.txt`, sources equal by sha256 to what the VM built; statement audit `notes/k320_riscv_audit.md`): rv64_x1, zbb_x1 every count, any alignment, in place; rvv and rvv_zvkb at VLEN 128/256/512: aligned for any legal e64 vl choice, misaligned over `Riscv.isaChB` for every legal e64 and e8 choice, in place; tables `K320.RvLib`, `RvLibU`, `RvLibUV`, `RvLibInPlace` (14 theorems). Not re-built on the local machine; e8 `vl` not a multiple of 8 is not differentially testable under qemu |
-| other keccak320 kernels | x86 and the remaining AArch64 kernels in progress (VM3, VM1) |
+| x86-64 keccak320 (linux) | ✅ x86_x1, avx2_x2, avx2_x4, avx512vl_x4, avx512vl_x4d every count and in place, and the avx2_hybrid twin (VM3; `x86_vm3/{out_K320,v3c_out_K320,kern_out_k320}_*.txt`). Running: avx2_x5, avx2_x6, avx2_x8 (VM1), avx512_x8, x8d (VM3). Not started: avx512_x9, x9d, avx2_x9, avx2_x10, table. Statement files `Asm/K320/{LibAlias,LibShapesX86}.lean`, audit `notes/win_k320_x86_audit.md` |
 | avx2_hybrid (linux, keccak256) | ✅ **proved** on the extended x86 model (`Kernels/Avx2Hybrid/Lib.lean`: any count, any table contents, any `rdpid`/`cpuid` result → tail call to avx2_x8 or avx2_x6 from that kernel's entry state, nothing written to input or output); `Dispatch.hash_x86` now uses its library theorem instead of an assumption (table shape `x86Shape3`, `Asm/LibShapes3.lean`); axioms `results/attestation/head/out_Head_hybrid.txt`. The 15-kernel table `X86Lib3` builds after the x86 rebuild |
-| Windows (`lib/windows_amd64`) | all 30 objects translate; `EntryWin64` and the frame proofs in progress (VM3) |
-| independent `leanchecker` replay of the x86 tree at d14067f | running (VM3) |
+| Windows (`lib/windows_amd64`), keccak256 | ✅ 9 of 14 kernels every count and in place plus the hybrid stub, for the Win64 convention (`Asm/LibWin64.lean`: out `rcx`, in `rdx`, count `r8`; audit `notes/win_k320_x86_audit.md`): x86_x1, avx2_x2, avx2_x4, avx2_x5, avx2_x8, avx512vl_x4, avx512vl_x4d, avx512_x8, avx512_x8d (VM3; `x86_vm3/*win*`, `*Win*`). Running: avx2_x6. Not done: avx512_x9, x9d, avx2_x9, avx2_x10, the Windows table, the Windows keccak320 twins (imported only). The theorems do not state that callee-saved registers (`rsi`, `rdi`, `xmm6`–`xmm15`) are restored; that is only tested by model execution (`Tools/Callee.lean`) |
+| independent `leanchecker` replay of the x86 tree at d14067f | partial (VM3): 2645 of 4068 modules accepted, 0 rejected |
 
 ## What the proofs are about
 

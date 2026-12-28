@@ -23,7 +23,11 @@ LEGACY = {'avx2_x2'}
 LEGACY_LIB = {'avx2_x2', 'avx2_x4'}
 OUT = os.environ.get('GLUE_OUT')   # write All/Lib there instead of the kernel's directory (reproduction checks)
 UNREACH = bool(os.environ.get('UNREACH'))   # set on retry: loop-head counts no run reaches
-SYM = lambda k: f'keccaktree_keccak256_{k}'
+# KT320=1: a keccak320 twin (kernel `k320_<k>`, x86_all.is_k320): 80-byte nodes, 40-byte digests, the statement
+# layer and shared lemmas of Asm/K320 (mk_k320.py, mk_k320_x86.py).  Default: unchanged output.
+K320 = bool(os.environ.get('KT320'))
+NB, DB, IW, OW = (80, 40, 10, 5) if K320 else (64, 32, 8, 4)   # node / digest bytes, input / digest words
+SYM = lambda k: f'keccaktree_keccak{320 if K320 else 256}_{k}'
 
 
 class Val:
@@ -166,7 +170,7 @@ def parse_inv(path, idx):
     conj = [c.strip() for c in body.split(' ∧\n')]
     res = []
     for c in conj:
-        mm = re.match(r'^env \(memVar rOutput \(Int.ofNat \(4 \* (\d+) \+ (\d+)\)\)\) = \(specQuantity \(A (\d+)\) (\d+)\)\.rotateLeft (\d+)$', c)
+        mm = re.match(r'^env \(memVar rOutput \(Int.ofNat \(' + str(OW) + r' \* (\d+) \+ (\d+)\)\)\) = \(specQuantity \(A (\d+)\) (\d+)\)\.rotateLeft (\d+)$', c)
         if mm:
             res.append(('out', int(mm.group(1)), int(mm.group(2)), int(mm.group(3)), int(mm.group(4)), int(mm.group(5))))
             continue
@@ -195,21 +199,21 @@ def ptr_off(word):
 
 
 def inv0_text(name, G, cnt, nodes):
-    consts = ', '.join(f'absorbNode_lane{k} _' for n in nodes for k in range(8, 25))
+    consts = ', '.join(f'absorbNode_lane{k} _' for n in nodes for k in range(IW, 25))
     return f"""set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
 /-- The input invariant of `{G}` at node `m`, from the message. -/
 theorem inv0_{name} (input : Int → BitVec 64) (S : State (BitVec 64)) (m : Nat) (hin : ∀ q, S.mem rInput q = input q) :
     {G}.Inv0 (fun i => envOf S ((rho m).var i)) (fun n => absorbNode (nodeWords input (m + n.val))) := by
-  have key : ∀ q : Int, envOf S ((rho m).var (memVar rInput q)) = input (q + 8 * (m : Int)) := by
+  have key : ∀ q : Int, envOf S ((rho m).var (memVar rInput q)) = input (q + {IW} * (m : Int)) := by
     intro q; rw [rho_var_in, envOf_mem, hin]
-  refine ⟨{', '.join(['?_'] * (8 * len(nodes)))}, {consts}⟩
+  refine ⟨{', '.join(['?_'] * (IW * len(nodes)))}, {consts}⟩
   all_goals
     show envOf S ((rho m).var (memVar rInput _)) = _
     rw [key]
     simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub, Nat.reduceDiv,
       Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, absorbNode_lane0, absorbNode_lane1, absorbNode_lane2,
-      absorbNode_lane3, absorbNode_lane4, absorbNode_lane5, absorbNode_lane6, absorbNode_lane7, nodeWords, rotl0]
+      absorbNode_lane3, absorbNode_lane4, absorbNode_lane5, absorbNode_lane6, absorbNode_lane7, {'absorbNode_lane8, absorbNode_lane9, ' if K320 else ''}nodeWords, rotl0]
     congr 1
     simp only [Int.ofNat_eq_coe]
     omega
@@ -225,7 +229,7 @@ def digest_text(name, G, Kx, cnt, nodes, outs, mid_round=None):
         if o[0] == 'out':
             idx[(o[1], o[2])] = (j, o[3], o[4], o[5])
     for n in nodes:
-        for ww in range(4):
+        for ww in range(OW):
             j, an, kind, rot = idx[(n, ww)]
             assert an == n and kind == ww and rot == 0, (n, ww, idx[(n, ww)])
     names = ', '.join(f'h{j}' for j in range(len(outs)))
@@ -240,8 +244,8 @@ theorem digest_{name} (input : Int → BitVec 64) (T : State (BitVec 64)) (m : N
     (h : {G}.Inv{Kx} (fun i => envOf T ((rho m).var i)) ({G}.AAt A {Kx})) :
     ∀ n, n < {len(nodes)} → Digest input T (m + {b0} + n) := by
   obtain ⟨{names}⟩ := h
-  have key : ∀ n w : Nat, envOf T ((rho m).var (memVar rOutput (Int.ofNat (4 * n + w)))) =
-      T.mem rOutput (Int.ofNat (4 * (m + n) + w)) := by
+  have key : ∀ n w : Nat, envOf T ((rho m).var (memVar rOutput (Int.ofNat ({OW} * n + w)))) =
+      T.mem rOutput (Int.ofNat ({OW} * (m + n) + w)) := by
     intro n w; rw [rho_var_out, envOf_mem]; congr 1; simp only [Int.ofNat_eq_coe]; omega
   intro n hn
 """
@@ -252,14 +256,14 @@ theorem digest_{name} (input : Int → BitVec 64) (T : State (BitVec 64)) (m : N
   · subst e{i}
     show Digest input T (m + {n})
     have hr : {G}.AAt A {Kx} ⟨{n}, by decide⟩ = Spec.rounds 24 ({Xn} ⟨{n}, by decide⟩) := {aat}
-    have hw : ∀ w : Nat, w < 4 → T.mem rOutput (Int.ofNat (4 * (m + {n}) + w)) =
+    have hw : ∀ w : Nat, w < {OW} → T.mem rOutput (Int.ofNat ({OW} * (m + {n}) + w)) =
         L ({G}.AAt A {Kx} ⟨{n}, by decide⟩) w := by
       intro w hw
       rw [← key {n} w]
-      rcases w with _ | _ | _ | _ | w
+      rcases w with {' | '.join(['_'] * OW)} | w
 """ + ''.join(f"""      · have := h{idx[(n, ww)][0]}; simp only [specQuantity, specQuantity0, specQuantityCol, Nat.reduceLT, ↓reduceIte, Nat.reduceSub,
           Nat.reduceDiv, Nat.reduceMod, Nat.reduceAdd, Nat.reduceMul, rotl0] at this; exact this
-""" for ww in range(4)) + f"""      · omega
+""" for ww in range(OW)) + f"""      · omega
     intro w i hw' hi
     rw [hw w hw', hr, hX, absorbNode_keccak, squeezeByte_eq]
     have e1 : (8 * w + i) / 8 = w := by omega
@@ -333,6 +337,16 @@ def thresh_transform(text, lib, d, segnames):
 
 def main():
     kernel = sys.argv[1]
+    # Win64 (`win_<k>`, lib/windows_amd64): the count is in r8 through the entry policy and the prologue moves it to
+    # rdx (`facts_rdx` of the prologue: rdx at its end = r8 at its start); the hand-over registers are r8 / rdx / rcx;
+    # the statement layer is `LibWin64`, the shared lemmas `X86KW` (Asm/X86KernelWin.lean).  Default: unchanged output.
+    WIN = X.is_win(kernel); kb = X.kbase(kernel); CR = X.cnt0(kernel)
+    KNS, KMOD, LNS, ENT_T = ('X86KW', 'X86KernelWin', 'LibWin64', 'EntryWin') if WIN else ('X86K', 'X86Kernel', 'LibX86', 'EntryX86')
+    # keccak320 twin: the K320 copies of these modules; library shape and per-kernel forms of the keccak256 kernel
+    assert K320 == X.is_k320(kernel), 'KT320=1 goes with a k320_<k> kernel name'
+    kl = X.k256(kernel) if K320 else kernel
+    AQ = 'K320.' if K320 else ''
+    if K320: KNS, KMOD, LNS, kb = 'K320.' + KNS, 'K320.' + KMOD, 'K320.' + LNS, X.k256(kernel)
     A = json.load(open(os.path.join(HERE, f'plans/{kernel}_all.json')))
     prog, entry, rodata = X.load_prog(kernel)
     N, d = A['N'], A['dir']
@@ -347,11 +361,11 @@ def main():
         if op_ in ('jcct', 'tailcall'):
             used.add(a_[-1])
     shape = open(os.path.join(HERE, 'Keccaktree/Asm/LibShapes.lean')).read()  # the shapes of the shipped library
-    m_ = re.search(r'\(sym "' + kernel + r'", (\d+), \[(.*?)\]\)', shape)
+    m_ = re.search(r'\(sym "' + kb + r'", (\d+), \[(.*?)\]\)', shape)
     rank = int(m_.group(1))
     targets = [SYM(t) for t in re.findall(r'sym "(\w+)"', m_.group(2))]
     assert set(targets) == used, (targets, used)
-    kdir = os.path.join(HERE, f'Keccaktree/Kernels/{d}')
+    kdir = os.path.join(HERE, f'Keccaktree/Kernels/{d.replace(chr(46), chr(47))}')
     gen = lambda n: f'Gen{n}'
     ba_names = sorted(n for n in segs if n.startswith('Ba'))
     p_names = sorted(n for n in segs if n.startswith('P'))
@@ -361,17 +375,17 @@ def main():
     L = []
     w = L.append
     w(''.join(f'import Keccaktree.Kernels.{d}.Gen{n}.Seg\n' for n in sorted(segs)))
-    w(f"""import Keccaktree.Asm.X86Kernel
+    w(f"""import Keccaktree.Asm.{KMOD}
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 /-! GENERATED by lean/x86_glue.py; do not edit.
-# `{SYM(kernel)}` on any number of nodes
+# `{SYM(kb)}` on any number of nodes
 
 From the generated segments (prologue `P*`, loop body `Ba*` + `Bb`, exits `X*`) and the frame's count
-steps (`Fr`): `norm_thm`, the kernel's `LibX86.NormThm` (every count, from a fresh call). -/
+steps (`Fr`): `norm_thm`, the kernel's `{LNS}.NormThm` (every count, from a fresh call). -/
 namespace Keccaktree.Kernels.{d}.All
-open Keccaktree.Asm Keccaktree.Asm.X86 Keccaktree.Asm.X86K Keccaktree.Asm.LibX86 Keccaktree.Proof Keccak
+open Keccaktree.Asm Keccaktree.Asm.X86 Keccaktree.Asm.{KNS} Keccaktree.Asm.{LNS} Keccaktree.Proof Keccak
 open Keccaktree.Kernels.{d} (prog rodata)
 
 /-- The kernels it may hand over to. -/
@@ -414,7 +428,7 @@ abbrev DoneK := Done rodata prog targets
       rw [show m + {b0} + (n - done) = off + n by omega] at this
       exact this
 """
-        elif kernel in LEGACY and b0 == 0:
+        elif kl in LEGACY and b0 == 0:
             # the form avx2_x2 was proved with (committed glue unchanged)
             data = f"""  have hI' := hI.seg {G}.facts m (by omega) hmb hcut (by wok_in) (by wok_out {G}.facts)
   have hdig : ∀ n, n < done + 0 → Digest input (X86.isa.run rodata prog {G}.facts.len U) (off + n) :=
@@ -431,9 +445,9 @@ set_option maxHeartbeats 40000000 in
 /-- Exit `{nm}` (from instruction {ex['pc']}): its segment, then `ret` at depth 0; every node is done. -/
 theorem exit_{nm} (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
     (hcut : relocState (rho m) (cutOf {G}.facts.ctl0 {G}.facts.sc0) = cutOf {G}.facts.ctl0 U)
-    (hI : Inv off c input S0 U done) (hmd : off + done = m + {b0}) (hb : 64 * (off + c) ≤ 2 ^ 54) (hc : done + {h} = c) :
+    (hI : Inv off c input S0 U done) (hmd : off + done = m + {b0}) (hb : {NB} * (off + c) ≤ 2 ^ 54) (hc : done + {h} = c) :
     DoneK off c input S0 U ({G}.facts.len + 1) := by
-  have hmb : 64 * m ≤ 2 ^ 54 := by omega
+  have hmb : {NB} * m ≤ 2 ^ 54 := by omega
   obtain ⟨hok, hcutK⟩ := {G}.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
 {data}  have fK := cut_fields _ _ _ _ hcutK
   have hr := run_ret0 rodata prog _ hok.2.1 (by rw [fK.2.2.2.2.2.2.2.1]; decide +kernel)
@@ -450,9 +464,10 @@ theorem exit_{nm} (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVe
         else:
             kind, name = ex['term']
             gdK = sc_gd(segp, kx)
-            r = gdK[2]
-            bK = ptr_off(gdK[6]) // 64
-            assert ptr_off(gdK[7]) == 32 * bK
+            RC_, RI_, RO_ = (8, 2, 1) if WIN else (2, 6, 7)   # hand-over registers: count, input, output
+            r = gdK[RC_]
+            bK = ptr_off(gdK[RI_]) // NB
+            assert ptr_off(gdK[RO_]) == DB * bK
             assert bK - b0 == h, (nm, bK, b0, h)
             sym = name if name.startswith('keccaktree_') else SYM(name)
             if kind == 'tailcall':
@@ -468,10 +483,10 @@ set_option maxHeartbeats 40000000 in
 /-- Exit `{nm}` (from instruction {ex['pc']}): its segment, then the tail call to `{sym}` with {r} nodes. -/
 theorem exit_{nm} (off c : Nat) (input : Int → BitVec 64) (S0 U : State (BitVec 64)) (done m : Nat)
     (hcut : relocState (rho m) (cutOf {G}.facts.ctl0 {G}.facts.sc0) = cutOf {G}.facts.ctl0 U)
-    (hI : Inv off c input S0 U done) (hmd : off + done = m + {b0}) (hb : 64 * (off + c) ≤ 2 ^ 54)
+    (hI : Inv off c input S0 U done) (hmd : off + done = m + {b0}) (hb : {NB} * (off + c) ≤ 2 ^ 54)
     (hc : done + {bK - b0} + {r} = c) :
     DoneK off c input S0 U ({G}.facts.len + 1) := by
-  have hmb : 64 * m ≤ 2 ^ 54 := by omega
+  have hmb : {NB} * m ≤ 2 ^ 54 := by omega
   obtain ⟨hok, hcutK⟩ := {G}.facts.run (rho m) (rho_ok m) (rho_within m hmb) U hcut hI.ok
 {data}  have fK := cut_fields _ _ _ _ hcutK
   have hr := {term}
@@ -510,12 +525,12 @@ set_option maxHeartbeats 40000000 in
 nodes `done .. done + {N}` and stops before the loop control, the count register unchanged. -/
 theorem body_{nm} (off c : Nat) (input : Int → BitVec 64) (S0 S : State (BitVec 64)) (done : Nat)
     (hcut : relocState (rho (off + done)) (cutOf {G}.facts.ctl0 {G}.facts.sc0) = cutOf {G}.facts.ctl0 S)
-    (hI : Inv off c input S0 S done) (hb : 64 * (off + done + {N}) ≤ 2 ^ 54) :
+    (hI : Inv off c input S0 S done) (hb : {NB} * (off + done + {N}) ≤ 2 ^ 54) :
     relocState (rho (off + done)) (cutOf GenBb.facts.ctlK GenBb.facts.scK) =
       cutOf GenBb.facts.ctlK (X86.isa.run rodata prog ({G}.facts.len + GenBb.facts.len) S) ∧
     Inv off c input S0 (X86.isa.run rodata prog ({G}.facts.len + GenBb.facts.len) S) (done + {N}) ∧
     envOf (X86.isa.run rodata prog ({G}.facts.len + GenBb.facts.len) S) 258 = envOf S 258 := by
-  have hmb : 64 * (off + done) ≤ 2 ^ 54 := by omega
+  have hmb : {NB} * (off + done) ≤ 2 ^ 54 := by omega
   have hρ := rho_ok (off + done)
   have hw := rho_within (off + done) hmb
   obtain ⟨ok1, cut1⟩ := {G}.facts.run _ hρ hw S hcut hI.ok
@@ -584,7 +599,7 @@ def XM : Nat := {XM}
 
     def scK_moved(dn):
         """the loop control's cut moved by `dn` nodes: its input/output pointer control words shifted"""
-        seg = open(os.path.join(HERE, f'Keccaktree/Kernels/{d}/GenBb/Seg.lean')).read()
+        seg = open(os.path.join(kdir, 'GenBb/Seg.lean')).read()
         ck = re.search(r'^  ctlK := (ctl\d+)$', seg, re.M).group(1); sk = re.search(r'^  scK := (sc\d+)$', seg, re.M).group(1)
         ctl = json.loads(re.search(rf'^def {ck} : List Nat := (.*)$', seg, re.M).group(1))
         sc = re.search(rf'^def {sk} : State \(BitVec 64\) := (.*)$', seg, re.M).group(1)
@@ -596,7 +611,7 @@ def XM : Nat := {XM}
             w = int(gd[n].replace('#64', ''), 16)
             r, off_ = w >> 56, w & ((1 << 56) - 1)
             if r in (1, 2):
-                gd[n] = hex((r << 56) | (off_ + (64 if r == 1 else 32) * dn)) + '#64'
+                gd[n] = hex((r << 56) | (off_ + (NB if r == 1 else DB) * dn)) + '#64'
         return '{ GenBb.facts.scK with gd := #v[' + ', '.join(gd) + '] }'
 
     def emit_exit_call(out, ind, ch, prev_cut, prev_m, prev_base, done_expr, Tn, cnt_expr):
@@ -753,7 +768,7 @@ def XM : Nat := {XM}
         seen = set()
         for c_ in range(A['maxc'] + 1):
             ch_ = FrChain(prog, rodata, 'x', [], 0)
-            ch_.vals = {2: Val('c', c_)}; ch_.pc = entry
+            ch_.vals = {CR: Val('c', c_)}; ch_.pc = entry
             tail_ = False
             while X.fr_step(prog, rodata, ch_.pc, {k_: v_.rep for k_, v_ in ch_.vals.items()}, bool(ch_.zf), bool(ch_.cf)) is not None:
                 if ch_.step()[0] == 'tail':
@@ -777,7 +792,7 @@ def XM : Nat := {XM}
         for kk in range(N, b0_, N):
             c_ = kk + y_
             ch_ = FrChain(prog, rodata, 'x', [], 0)
-            ch_.vals = {2: Val('c', c_)}; ch_.pc = entry
+            ch_.vals = {CR: Val('c', c_)}; ch_.pc = entry
             tail_ = False
             while X.fr_step(prog, rodata, ch_.pc, {k_: v_.rep for k_, v_ in ch_.vals.items()}, bool(ch_.zf), bool(ch_.cf)) is not None:
                 if ch_.step()[0] == 'tail':
@@ -794,7 +809,7 @@ def XM : Nat := {XM}
     L.append(f"""set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
 /-- The loop control after `k + 1` iterations: on to the next iteration (`cont`) or to an exit. -/
-theorem afterB_step (off c : Nat) (input : Int → BitVec 64) (S0 : State (BitVec 64)) (hb : 64 * (off + c) ≤ 2 ^ 54)
+theorem afterB_step (off c : Nat) (input : Int → BitVec 64) (S0 : State (BitVec 64)) (hb : {NB} * (off + c) ≤ 2 ^ 54)
     (k : Nat) (T : State (BitVec 64)) (hk : {N} * (k + 1) ≤ c)
     (hcut : relocState (rho (off + {N} * k)) (cutOf GenBb.facts.ctlK GenBb.facts.scK) = cutOf GenBb.facts.ctlK T)
     (hI : Inv off c input S0 T ({N} * (k + 1))) (hrdx : T.getGD 2 = BitVec.ofInt 64 ((c : Int) - {N} * (k : Int))){f' (hE : {hE_t("k")})' if (U or U0) else ''}
@@ -836,7 +851,7 @@ exact (Done.run rfl (Done.run rfl hd)).mono (by unfold LI; omega)""".split('\n')
 set_option maxHeartbeats 40000000 in
 /-- **The loop**: from the loop control after `k + 1` iterations (count register `c - {N}k`), every run of
 `LI · (c - {N}(k+1)) + XM` steps is an outcome. -/
-theorem afterB (off c : Nat) (input : Int → BitVec 64) (S0 : State (BitVec 64)) (hb : 64 * (off + c) ≤ 2 ^ 54) :
+theorem afterB (off c : Nat) (input : Int → BitVec 64) (S0 : State (BitVec 64)) (hb : {NB} * (off + c) ≤ 2 ^ 54) :
     ∀ j k (T : State (BitVec 64)), c - {N} * (k + 1) ≤ j → {N} * (k + 1) ≤ c →
       relocState (rho (off + {N} * k)) (cutOf GenBb.facts.ctlK GenBb.facts.scK) = cutOf GenBb.facts.ctlK T →
       Inv off c input S0 T ({N} * (k + 1)) → T.getGD 2 = BitVec.ofInt 64 ((c : Int) - {N} * (k : Int)) →{f' ({hE_t("k")}) →' if (U or U0) else ''}
@@ -856,7 +871,7 @@ theorem afterB (off c : Nat) (input : Int → BitVec 64) (S0 : State (BitVec 64)
     G_pc = A['G']
     def policy_path0(cv):
         ch = FrChain(prog, rodata, 'x', [], 0)
-        ch.vals = {2: Val('c', cv)}; ch.pc = entry
+        ch.vals = {CR: Val('c', cv)}; ch.pc = entry
         while X.fr_step(prog, rodata, ch.pc, {k: v.rep for k, v in ch.vals.items()}, bool(ch.zf), bool(ch.cf)) is not None:
             k_, info = ch.step()
             if k_ == 'tail':
@@ -872,7 +887,7 @@ theorem afterB (off c : Nat) (input : Int → BitVec 64) (S0 : State (BitVec 64)
         L.append(f"""set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
 /-- **After the prologue** (`{pv}`): the loop guard, then the loop or an exit. -/
-theorem afterP_{pv} (off c : Nat) (input : Int → BitVec 64) (S0 T : State (BitVec 64)) (hb : 64 * (off + c) ≤ 2 ^ 54)
+theorem afterP_{pv} (off c : Nat) (input : Int → BitVec 64) (S0 T : State (BitVec 64)) (hb : {NB} * (off + c) ≤ 2 ^ 54)
     (hcut : relocState (rho off) (cutOf {GP}.facts.ctlK {GP}.facts.scK) = cutOf {GP}.facts.ctlK T)
     (hI : Inv off c input S0 T 0) (hrdx : T.getGD 2 = BitVec.ofInt 64 (c : Int)) (hlow : {Mlow} ≤ c){hreach_t} :
     DoneK off c input S0 T ({GA} + LI * c + XM) := by
@@ -906,7 +921,7 @@ exact (Done.run rfl (Done.run rfl hd)).mono (by unfold LI XM; omega)""".split('\
     ENT = entry
     def policy_path(cv):
         ch = FrChain(prog, rodata, 'x', [], 0)
-        ch.vals = {2: Val('c', cv)}; ch.pc = ENT
+        ch.vals = {CR: Val('c', cv)}; ch.pc = ENT
         pcs = []
         while X.fr_step(prog, rodata, ch.pc, {k: v.py for k, v in ch.vals.items()}, bool(ch.zf), bool(ch.cf)) is not None:
             pcs.append(ch.pc)
@@ -927,23 +942,23 @@ def steps (off c : Nat) : Nat := {SA} + LI * c + XM
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 40000000 in
-/-- **`{SYM(kernel)}` on any number of nodes**, from a fresh call. -/
+/-- **`{SYM(kb)}` on any number of nodes**, from a fresh call. -/
 theorem norm_thm : NormThm rodata prog {ENT} steps targets := by
   intro off c input S hE hb hpc
   have I0 : Inv off c input S S 0 := ⟨hE.ok, hE.inp, fun _ _ => rfl, fun n hn => absurd hn (Nat.not_lt_zero _)⟩
   have hc55 : (c : Int) < 36028797018963968 := by
     have : (2 : Nat) ^ 54 = 18014398509481984 := rfl
     omega
-  have hmb : 64 * off ≤ 2 ^ 54 := by omega
-  have f0 := (X86K.Fr.entry rodata prog off c input S hE).pc_congr (pc' := {ENT}) hpc""")
+  have hmb : {NB} * off ≤ 2 ^ 54 := by omega
+  have f0 := ({KNS}.Fr.entry rodata prog off c input S hE).pc_congr (pc' := {ENT}) hpc""")
     def entry_case(ind, cv):
         out = []
         oo = lambda t: out.append(' ' * ind + t)
-        vals = {2: Val('(c : Int)', None, BIG)} if cv == 'sym' else {2: Val(f'((({cv} : Nat)) : Int)', cv)}
+        vals = {CR: Val('(c : Int)', None, BIG)} if cv == 'sym' else {CR: Val(f'((({cv} : Nat)) : Int)', cv)}
         ch, kind, info = run_chain(out, ind, 'f', vals, ENT, None, None, set())
         if cv == 'sym':
             # the flags at P0 for large counts (decided by `fr_eq` from `Mp ≤ c`)
-            ch2 = FrChain(prog, rodata, 'x', [], 0); ch2.vals = {2: Val('c', BIG)}; ch2.pc = ENT
+            ch2 = FrChain(prog, rodata, 'x', [], 0); ch2.vals = {CR: Val('c', BIG)}; ch2.pc = ENT
             while ch2.pc != A['P0']:
                 ch2.step()
             flags = (bool(ch2.zf), bool(ch2.cf)) if ch2.i > 0 else (False, False)
@@ -975,11 +990,11 @@ rw [rho_add, Nat.add_zero] at hx
 obtain ⟨ok1, cut1⟩ := {GP}.facts.run (rho off) (rho_ok off) (rho_within off hmb) _ hx (I0.fr {f}).ok
 have I1 := (I0.fr {f}).seg {GP}.facts off (by omega) hmb hx (by wok_in) (by wok_out {GP}.facts)
 have e2 : (X86.isa.run rodata prog {GP}.facts.len (X86.isa.run rodata prog {ch.i or 0} S)).getGD 2 =
-    (X86.isa.run rodata prog {ch.i or 0} S).getGD 2 := by
-  rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ 2 (by decide)]
+    (X86.isa.run rodata prog {ch.i or 0} S).getGD {CR} := by
+  rw [← envOf_gdVar _ 2 (by decide), ← envOf_gdVar _ {CR} (by decide)]
   exact {GP}.facts_rdx _ (rho_ok off) (rho_within off hmb) _ hx (I0.fr {f}).ok
 have hd := afterP_{pv} off {cc} input S _ hb cut1 I1 (by
-  rw [e2, {f}.vals (2, {vals[2].lean if cv == 'sym' else f'((({cv} : Nat)) : Int)'}) (by simp [setVal])]
+  rw [e2, {f}.vals ({CR}, {vals[CR].lean if cv == 'sym' else f'((({cv} : Nat)) : Int)'}) (by simp [setVal])]
   try rfl) (by omega){' (by omega)' if PEXC else ''}
 rw [len_{pv}] at hd
 exact (Done.run rfl (Done.run rfl hd)) (steps off {'c' if cv == 'sym' else cv}) (by unfold steps; omega)""".split('\n'):
@@ -1010,25 +1025,47 @@ exact (Done.run rfl (Done.run rfl hd)) (steps off {'c' if cv == 'sym' else cv}) 
         bhi = next(j for j in range(k0, len(prog)) if X.parse(prog[j])[0] == 'ret') + 1
         assert bhi <= entry, (bhi, entry)
         din = '[' + ', '.join(str(j) for j in range(8) if j != kreg) + ']'
-        mk = (f'mkKernelAnn "{SYM(kernel)}" {rank} All.targets rodata prog {entry} All.steps {bhi} {k0 + 1} {bhi}\n'
+        mk = (f'mkKernelAnn "{SYM(kb)}" {rank} All.targets rodata prog {entry} All.steps {bhi} {k0 + 1} {bhi}\n'
               f'    ({{ Dom1 with k := {din} }} : Dom) (by decide +kernel) All.norm_thm')
-        imp = 'import Keccaktree.Asm.X86Ann'
+        imp = f'import Keccaktree.Asm.{AQ}X86Ann'
     else:
-        mk = (f'mkKernel "{SYM(kernel)}" {rank} All.targets rodata prog {entry} All.steps {prefix_m} (by decide +kernel) (by decide +kernel)\n'
+        mk = (f'mkKernel "{SYM(kb)}" {rank} All.targets rodata prog {entry} All.steps {prefix_m} (by decide +kernel) (by decide +kernel)\n'
               f'    (fun _ _ => by unfold All.steps; omega) All.norm_thm')
-        imp = 'import Keccaktree.Asm.LibX86'
+        imp = f'import Keccaktree.Asm.{AQ}LibX86'
+    if WIN:
+        imp = 'import Keccaktree.Asm.LibWin64'
+        if kmov or prefix_m > 1:
+            # Win64: `LibWin64.mkKernelAnn` (Asm/X86AnnWin.lean): the first m0 instructions are `prefixOk` set-up
+            # instructions (push / mov / sub rsp / and rsp), then `Dom.all` on the rest of the entry prefix (the frame's
+            # register saves before the first compare are not `prefixOk` instructions)
+            def setup_(ins):
+                o_, a_ = X.parse(ins)
+                return o_ == 'push' or (o_ == 'mov' and a_[0] != 4) or (o_ in ('sub', 'andi') and a_[0] == 4)
+            m0 = 0
+            while m0 < prefix_m - 1 and setup_(prog[entry + m0]):
+                m0 += 1
+            bhi = next(j for j in range(len(prog)) if X.parse(prog[j])[0] == 'ret') + 1
+            assert bhi <= entry, (bhi, entry)
+            if kmov:
+                lo_, hi_, din_ = k0 + 1, bhi, f'({{ Dom1 with k := {din} }} : Dom)'
+            else:
+                lo_, hi_, din_ = 0, 0, 'Dom1'
+            mk = (f'mkKernelAnn "{SYM(kb)}" {rank} All.targets rodata prog {entry} All.steps {bhi} {m0} {entry + prefix_m} {lo_} {hi_}\n'
+                  f'    {din_} (by decide +kernel) (by decide +kernel) (by decide) All.norm_thm')
+            imp = 'import Keccaktree.Asm.X86AnnWin'
     text = '\n'.join(L) + f'\nend Keccaktree.Kernels.{d}.All\n'
+    if K320: text = text.replace('absorbNode', 'absorbNode320')   # the absorbed state of an 80-byte node (Asm/K320/Node.lean)
     lib = f"""import Keccaktree.Kernels.{d}.All
 {imp}
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 /-! GENERATED by lean/x86_glue.py; do not edit.
-# `{SYM(kernel)}` as a kernel of the library (any flags/masks at a call or tail call) -/
+# `{SYM(kb)}` as a kernel of the library (any flags/masks at a call or tail call) -/
 namespace Keccaktree.Kernels.{d}.Lib
-open Keccaktree.Asm Keccaktree.Asm.X86 Keccaktree.Asm.LibX86
+open Keccaktree.Asm Keccaktree.Asm.X86 Keccaktree.Asm.{LNS}
 open Keccaktree.Kernels.{d} (prog rodata)
 
-{('set_option maxHeartbeats 0 in' + chr(10) + 'set_option maxRecDepth 100000 in' + chr(10)) if kmov else ('' if kernel in LEGACY_LIB else 'set_option maxHeartbeats 4000000 in' + chr(10))}def kernel : Library.KernelThm X86.isa EntryX86 Digest :=
+{('set_option maxHeartbeats 0 in' + chr(10) + 'set_option maxRecDepth 100000 in' + chr(10)) if kmov else ('' if kl in LEGACY_LIB else 'set_option maxHeartbeats 4000000 in' + chr(10))}def kernel : {AQ}Library.KernelThm X86.isa {ENT_T} Digest :=
   {mk}
 
 end Keccaktree.Kernels.{d}.Lib

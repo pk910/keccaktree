@@ -1,0 +1,7 @@
+'Keccaktree.Kernels.K320.Avx2Hybrid.kernel' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Keccaktree.Asm.wordGpr_gprWord._native.bv_decide.ax_1_15,
+ Keccaktree.Asm.wordGpr_gprWord._native.bv_decide.ax_1_20,
+ Keccaktree.Asm.wordGpr_gprWord._native.bv_decide.ax_1_8]
+rc=0

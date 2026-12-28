@@ -68,6 +68,15 @@ for _g, _k, _ns in ((X86, 'x86_x1', 'X86X1'), (ARM, 'scalar_x1', 'ScalarX1'), (R
                     (ARM, 'neon_x3', 'NeonX3'), (RV, 'rvv', 'Rvv'), (RV, 'rvv_zvkb', 'RvvZvkb')):
     KERNELS['k320_' + _k] = (_g[0], _g[1], 'keccak320_' + _k, 'keccaktree_keccak320_' + _k, 'K320/' + _ns)
 
+# x86-64: the keccak320 twins of every kernel (Kernels/K320/<Ns>), and the Win64 objects of lib/windows_amd64
+# (COFF; Kernels/Win/<Ns> and Kernels/Win/K320/<Ns>): all translate with the extended x86 model.
+WIN = ('windows_amd64', 'x86')
+_X86NS = [('x86_x1', 'X86X1'), ('avx2_x2', 'Avx2X2'), ('avx2_x4', 'Avx2X4'), ('avx2_x5', 'Avx2X5'), ('avx2_x6', 'Avx2X6'), ('avx2_x8', 'Avx2X8'), ('avx2_x9', 'Avx2X9'), ('avx2_x10', 'Avx2X10'), ('avx2_hybrid', 'Avx2Hybrid'), ('avx512vl_x4', 'Avx512vlX4'), ('avx512vl_x4d', 'Avx512vlX4d'), ('avx512_x8', 'Avx512X8'), ('avx512_x8d', 'Avx512X8d'), ('avx512_x9', 'Avx512X9'), ('avx512_x9d', 'Avx512X9d')]
+for _k, _ns in _X86NS:
+    KERNELS.setdefault('k320_' + _k, (X86[0], X86[1], 'keccak320_' + _k, 'keccaktree_keccak320_' + _k, 'K320/' + _ns))
+    KERNELS['win_' + _k] = (WIN[0], WIN[1], 'keccak256_' + _k, 'keccaktree_keccak256_' + _k, 'Win/' + _ns)
+    KERNELS['win_k320_' + _k] = (WIN[0], WIN[1], 'keccak320_' + _k, 'keccaktree_keccak320_' + _k, 'Win/K320/' + _ns)
+
 CLASSES = {'x86': asm2lean.X86, 'arm': asm2lean.Arm, 'riscv': asm2lean.Riscv}
 
 

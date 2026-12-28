@@ -28,7 +28,17 @@ _VLMAX = re.search(r'\d+', ISA_EXPR).group(0) if ISA == 'Riscv' else ''
 RELOC_EXPR = os.environ.get('RELOC_EXPR', {'X86': 'X86.isaReloc', 'Arm': 'Arm.isaReloc', 'Riscv': f'(Riscv.isaReloc {_VLMAX})'}[ISA])
 FOOT_EXPR = os.environ.get('FOOT_EXPR', {'X86': 'X86.isaFoot', 'Arm': 'Arm.isaFoot', 'Riscv': f'(Riscv.isaFoot {_VLMAX})'}[ISA])
 SEG_IMPORT = {'X86': 'Keccaktree.Asm.Iter', 'Arm': 'Keccaktree.Asm.ArmFootprint', 'Riscv': 'Keccaktree.Asm.RiscvFoot'}[ISA]
+# keccak320 x86 twins: a lane zeroed with `xor r, r` is a region-0 pointer leaf (the number 0) in the data trees; the
+# slices then use `E.numPtr` / `SliceCert.data'` (Asm/IterNum.lean, additive) for `E.noPtr` / `SliceCert.data`.
+NUMPTR = bool(os.environ.get('KT320')) and ISA == 'X86'
+if NUMPTR: SEG_IMPORT = 'Keccaktree.Asm.IterNum'
 PROG_NS = os.environ.get('PROG_NS')     # the kernel's Program namespace (dir name) when ≠ NS
+# KTWIN=1: a kernel of lib/windows_amd64 (kttool name `win_<k>`, Win64 entry: rcx = output, rdx = input, r8 = count;
+# the segments bundle into `X86KW.SegFacts` of Asm/X86KernelWin.lean).  Default: the System V kernels, output unchanged.
+KTWIN = bool(os.environ.get('KTWIN'))
+X86K_NS, X86K_MOD = ('X86KW', 'X86KernelWin') if KTWIN else ('X86K', 'X86Kernel')
+if os.environ.get('KT320'):   # keccak320 twin: the 80-byte-node copies (Asm/K320/X86Kernel.lean, mk_k320_x86.py)
+    X86K_NS, X86K_MOD = 'K320.' + X86K_NS, 'K320.' + X86K_MOD
 GEN = os.environ.get('GEN', 'Gen')      # the generated module directory under the kernel's directory
 CTLS = {}
 PLAN = None
@@ -410,6 +420,10 @@ theorem path{c} : {ISA_EXPR}.pathOk rodata prog idx{c} cut{c} = true := by decid
         hyps += ''.join(f' (c{k_} : L (A n) {k_} = {const_val(k_)})' for k_ in ck)
         hnames = ' '.join(f'h{i}' for i, kr in enumerate(hk) if kr)
         at_h = f' at {hnames}' if hnames else ''
+        # keccak320 twins: a lane the kernel zeroes with `xor r, r` is the number 0 in the tree (`.ptr ⟨0, k⟩`); its word
+        # `gprWord ⟨0, k⟩` is rewritten to the literal (bv_decide would abstract it).  KT320 only: other output unchanged.
+        zp = ''.join(f', (show gprWord (Addr.mk 0 ({k_})) = {int(k_) % 2 ** 64}#64 from by decide +kernel)'
+                     for k_ in sorted(set(re.findall(r'\.ptr \(Addr\.mk 0 \((-?\d+)\)\)', sig)), key=int)) if IN_W == 10 else ''
         out.write(f'''set_option maxHeartbeats 40000000 in
 set_option maxRecDepth 100000 in
 /-- Lane kind {kind} (rotated by {rot}) {"of round " + str(rin_node) if rin_node is not None else "(carried)"}, for any node `n` whose quantities are at `v*`. -/
@@ -421,7 +435,7 @@ theorem lane{c}_g{g_} (env : Nat → BitVec 64) (A : Fin {count} → Spec.State)
 ''' if 75 <= kind < 99 and RC_BV else f'''  simp only [E.eval]
   all_goals decide +kernel
 
-''' if 75 <= kind < 99 else f'''  simp +decide only [E.eval, ternlogW, List.range, List.range.loop, List.foldl, ↓reduceIte]
+''' if 75 <= kind < 99 else f'''  simp +decide only [E.eval, ternlogW, List.range, List.range.loop, List.foldl, ↓reduceIte{zp}]
   {"simp only [" + SPEC_UNFOLD + ", Spec.RC]" + at_h if hnames else "skip"}
   simp only [{SIMP_SPEC}]
   bv_decide (config := {{ timeout := 1800 }})
@@ -469,7 +483,7 @@ theorem writes{c} : ({FOOT_EXPR}.traceWrites rodata slice{c} cut{c}).all ({WRITE
 
 set_option maxRecDepth 100000 in
 /-- The output locations' lanes carry no pointer. -/
-theorem noptr{c} : locs{c + 1}.all (fun v => (readVar result{c} v).noPtr) = true := by decide +kernel
+theorem noptr{c} : locs{c + 1}.all (fun v => (readVar result{c} v).{'numPtr' if NUMPTR else 'noPtr'}) = true := by decide +kernel
 
 ''')
         mv = [(MOVE_PATHS[m][c + 1], MOVE_PATHS[m][c]) for m in range(len(MOVES))]
@@ -854,7 +868,7 @@ theorem seg_data {hyps}
     intro v hv
     show envOf ({ISA_EXPR}.execTrace rodata (cert{c}).slice {at(c)}) (ρ.var v) = _
     rw [s{c}.2.1]
-    exact (cert{c}).data ρ hρ {at(c)} v (List.all_eq_true.mp noptr{c} v hv)
+    exact (cert{c}).data{chr(39) if NUMPTR else ''} ρ hρ {at(c)} v (List.all_eq_true.mp noptr{c} v hv)
 """ for c in range(K)) + f"""  exact i{K}
 
 set_option maxRecDepth 100000 in
@@ -886,7 +900,7 @@ def seg_file_imports():
     module with FLAG_OBL."""
     if ISA == 'Arm':
         return f'import {SEG_IMPORT}\n{FLAG_IMPORT}\n'
-    return ('import Keccaktree.Asm.Iter\n' + ('import Keccaktree.Asm.X86Kernel\n' if ISA == 'X86' else '')
+    return ('import Keccaktree.Asm.Iter\n' + (f'import Keccaktree.Asm.{X86K_MOD}\n' if ISA == 'X86' else '')
             + (FLAG_IMPORT + '\n' if FLAG_IMPORT else ''))
 
 
@@ -894,7 +908,7 @@ def seg_facts_text():
     """the segment as a `SegFacts` bundle (and the count register kept, when it is a moved word)"""
     t = f"""set_option maxRecDepth 100000 in
 /-- The segment, bundled. -/
-def facts : X86K.SegFacts rodata prog where
+def facts : {X86K_NS}.SegFacts rodata prog where
   ctl0 := ctl0
   sc0 := sc0
   ctlK := ctl{K}
@@ -929,6 +943,16 @@ theorem facts_rdx (ρ : Reloc) (hρ : ρ.ok) (hw : ρ.within B) (S0 : State (Bit
     envOf (X86.isa.run rodata prog segLen S0) 258 = envOf S0 258 := by
   have := seg_moves ρ hρ hw S0 hc hs 258 258 (by simp)
   rw [Reloc.var_lt ρ 258 (by decide)] at this
+  rw [(seg_run ρ hρ hw S0 hc hs).1]; exact this
+
+"""
+    elif KTWIN and (258, 264) in MOVES:
+        t += f"""/-- The count: `rdx` at the end of the segment holds what `r8` held at its start (Win64 frame). -/
+theorem facts_rdx (ρ : Reloc) (hρ : ρ.ok) (hw : ρ.within B) (S0 : State (BitVec 64))
+    (hc : relocState ρ (cutOf ctl0 sc0) = cutOf ctl0 S0) (hs : SliceCert.Ok S0) :
+    envOf (X86.isa.run rodata prog segLen S0) 258 = envOf S0 264 := by
+  have := seg_moves ρ hρ hw S0 hc hs 258 264 (by simp)
+  rw [Reloc.var_lt ρ 258 (by decide), Reloc.var_lt ρ 264 (by decide)] at this
   rw [(seg_run ρ hρ hw S0 hc hs).1]; exact this
 
 """
@@ -968,7 +992,7 @@ def count_locs(kernel, count, bounds):
     """where the count (rdx) lives at each bound: 258, or the stack cell a batch saves it to
     (`storeq [base + D], rdx` ... `loadq rdx, [base + D]`, e.g. the 5-node kernels whose scalar node uses rdx)"""
     txt = open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            f'Keccaktree/Kernels/{PROG_NS or NSDIR}/Program.lean')).read()
+                            f'Keccaktree/Kernels/{(PROG_NS or NSDIR).replace(chr(46), chr(47))}/Program.lean')).read()
     body = txt[txt.index('def prog'):]
     prog = {}
     for ln in body[:body.index('\n]')].splitlines():
@@ -1179,12 +1203,14 @@ def main():
     global PLAN, K, ALLOC_END
     kernel, nsdir, count, lanes = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
     global DROP_RC, INV_DEPTH_ALL, SEGFRAME_RW, STEP_DEPTH_ALL
+    kbase = kernel[4:] if kernel.startswith('win_') else kernel   # the per-kernel forms below are those of the System V twin
+    if kbase.startswith('k320_'): kbase = kbase[5:]   # ... and of the keccak256 kernel (keccak320 twins)
     flag = lambda n, dflt: (os.environ[n] == '1') if n in os.environ else dflt
-    INV_DEPTH_ALL = flag('INV_DEPTH_ALL', ISA == 'X86' and kernel in ('avx2_x9', 'avx2_x10'))
-    SEGFRAME_RW = flag('SEGFRAME_RW', ISA == 'X86' and kernel in ('avx2_x6', 'avx2_x9', 'avx2_x10'))
-    STEP_DEPTH_ALL = flag('STEP_DEPTH_ALL', ISA == 'X86' and kernel in ('avx2_x9', 'avx2_x10'))
+    INV_DEPTH_ALL = flag('INV_DEPTH_ALL', ISA == 'X86' and kbase in ('avx2_x9', 'avx2_x10'))
+    SEGFRAME_RW = flag('SEGFRAME_RW', ISA == 'X86' and kbase in ('avx2_x6', 'avx2_x9', 'avx2_x10'))
+    STEP_DEPTH_ALL = flag('STEP_DEPTH_ALL', ISA == 'X86' and kbase in ('avx2_x9', 'avx2_x10'))
     DROP_RC = (os.environ['DROP_RC'] == '1') if 'DROP_RC' in os.environ else \
-        (ISA == 'X86' and kernel.startswith(('avx2_', 'x86_x1')))
+        (ISA == 'X86' and kbase.startswith(('avx2_', 'x86_x1')))
     # x86b (AVX-512 kernels, which keep their RC hypotheses): an RC lane may need its hypotheses and bv_decide;
     # every other kernel keeps the plain `decide` form its proved slices were generated with.  RC_BV=0/1 overrides.
     global RC_BV
