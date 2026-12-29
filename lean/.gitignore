@@ -4,3 +4,5 @@ Keccaktree/Kernels/*/Gen*/
 plans/gen_*.log
 .import-*/
 Keccaktree/Kernels/K320/*/Gen*/
+Keccaktree/Kernels/Win/*/Gen*/
+Keccaktree/Kernels/Win/K320/*/Gen*/

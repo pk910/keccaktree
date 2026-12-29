@@ -1033,7 +1033,7 @@ exact (Done.run rfl (Done.run rfl hd)) (steps off {'c' if cv == 'sym' else cv}) 
               f'    (fun _ _ => by unfold All.steps; omega) All.norm_thm')
         imp = f'import Keccaktree.Asm.{AQ}LibX86'
     if WIN:
-        imp = 'import Keccaktree.Asm.LibWin64'
+        imp = f'import Keccaktree.Asm.{AQ}LibWin64'
         if kmov or prefix_m > 1:
             # Win64: `LibWin64.mkKernelAnn` (Asm/X86AnnWin.lean): the first m0 instructions are `prefixOk` set-up
             # instructions (push / mov / sub rsp / and rsp), then `Dom.all` on the rest of the entry prefix (the frame's
@@ -1052,7 +1052,7 @@ exact (Done.run rfl (Done.run rfl hd)) (steps off {'c' if cv == 'sym' else cv}) 
                 lo_, hi_, din_ = 0, 0, 'Dom1'
             mk = (f'mkKernelAnn "{SYM(kb)}" {rank} All.targets rodata prog {entry} All.steps {bhi} {m0} {entry + prefix_m} {lo_} {hi_}\n'
                   f'    {din_} (by decide +kernel) (by decide +kernel) (by decide) All.norm_thm')
-            imp = 'import Keccaktree.Asm.X86AnnWin'
+            imp = f'import Keccaktree.Asm.{AQ}X86AnnWin'
     text = '\n'.join(L) + f'\nend Keccaktree.Kernels.{d}.All\n'
     if K320: text = text.replace('absorbNode', 'absorbNode320')   # the absorbed state of an 80-byte node (Asm/K320/Node.lean)
     lib = f"""import Keccaktree.Kernels.{d}.All
@@ -1065,7 +1065,7 @@ namespace Keccaktree.Kernels.{d}.Lib
 open Keccaktree.Asm Keccaktree.Asm.X86 Keccaktree.Asm.{LNS}
 open Keccaktree.Kernels.{d} (prog rodata)
 
-{('set_option maxHeartbeats 0 in' + chr(10) + 'set_option maxRecDepth 100000 in' + chr(10)) if kmov else ('' if kl in LEGACY_LIB else 'set_option maxHeartbeats 4000000 in' + chr(10))}def kernel : {AQ}Library.KernelThm X86.isa {ENT_T} Digest :=
+{('set_option maxHeartbeats 0 in' + chr(10) + 'set_option maxRecDepth 100000 in' + chr(10)) if kmov else ('' if kl in LEGACY_LIB and not WIN else 'set_option maxHeartbeats 4000000 in' + chr(10))}def kernel : {AQ}Library.KernelThm X86.isa {ENT_T} Digest :=
   {mk}
 
 end Keccaktree.Kernels.{d}.Lib

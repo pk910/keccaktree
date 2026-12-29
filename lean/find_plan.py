@@ -6,7 +6,7 @@ Usage: find_plan.py <kernel> <count> <lanes> [fuel]   → prints the plan JSON."
 import json, re, subprocess, sys, os
 k, count, lanes = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
 fuel = int(sys.argv[4]) if len(sys.argv) > 4 else 200000
-OUT_W = 5 if k.startswith('k320_') else 4   # digest lanes (keccak320 twins: five)
+OUT_W = 5 if k.startswith(('k320_', 'win_k320_')) else 4   # digest lanes (keccak320 twins: five)
 KT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.lake/build/bin/kttool')
 out = subprocess.run([KT, 'scan', k, str(count), str(fuel), str(lanes)], capture_output=True, text=True, check=True).stdout
 starts = {n: {} for n in range(count)}   # node -> round -> first scan line where complete

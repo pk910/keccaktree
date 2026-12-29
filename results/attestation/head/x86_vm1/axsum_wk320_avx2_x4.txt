@@ -1,0 +1,10 @@
+out_wk320_avx2_x4.txt        Keccaktree.Kernels.Win.K320.Avx2X4.All.norm_thm            2206 certs  OK
+out_wk320_avx2_x4.txt        Keccaktree.Kernels.Win.K320.Avx2X4.Lib.kernel              2206 certs  OK
+out_wk320_avx2_x4.txt        Keccaktree.Kernels.Win.K320.Avx2X4.InPlaceAll.access_thm    816 certs  OK
+out_wk320_avx2_x4.txt        Keccaktree.Kernels.Win.K320.Avx2X4.InPlaceAll.kernelAl     2206 certs  OK
+theorems: 4   all clean: True
+AX_RC=0
+12-29 05:27:44 wk320 avx2_x4: build wk320_avx2_x4_1: 91 tasks rc 0, 4 rows rc != 0; end: 91 done, 1 failed (Avx2X4:lib), 0 blocked
+12-29 05:27:44 wk320 avx2_x4: FAILED at build1
+12-29 05:31:06 wk320 avx2_x4: build wk320_avx2_x4_1: 92 tasks rc 0, 4 rows rc != 0; end: 92 done, 0 failed (), 0 blocked
+12-29 06:00:58 wk320 avx2_x4: build wk320_avx2_x4_2: 176 tasks rc 0, 0 rows rc != 0; end: 176 done, 0 failed (), 0 blocked
