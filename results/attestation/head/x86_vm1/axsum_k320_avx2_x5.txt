@@ -1,0 +1,9 @@
+out_k320_avx2_x5.txt         Keccaktree.Kernels.K320.Avx2X5.All.norm_thm            1601 certs  OK
+out_k320_avx2_x5.txt         Keccaktree.Kernels.K320.Avx2X5.Lib.kernel              1601 certs  OK
+out_k320_avx2_x5.txt         Keccaktree.Kernels.K320.Avx2X5.InPlaceAll.access_thm   1601 certs  OK
+out_k320_avx2_x5.txt         Keccaktree.Kernels.K320.Avx2X5.InPlaceAll.kernelAl     1601 certs  OK
+theorems: 4   all clean: True
+AX_RC=0
+12-28 17:49:31 k320 avx2_x5: build k320_avx2_x5_1: 46 tasks rc 0, 0 rows rc != 0; end: 46 done, 0 failed (), 0 blocked
+12-28 17:55:48 k320 avx2_x5: build k320_avx2_x5_2: 83 tasks rc 0, 0 rows rc != 0; end: 83 done, 0 failed (), 0 blocked
+12-28 17:55:49 k320 avx2_x5: axioms: out_k320_avx2_x5.txt Keccaktree.Kernels.K320.Avx2X5.All.norm_thm 1601 certs OK;out_k320_avx2_x5.txt Keccaktree.Kernels.K320.Avx2X5.Lib.kernel 1601 certs OK;out_k320_avx2_x5.txt Keccaktree.Kernels.K320.Avx2X5.InPlaceAll.access_thm 1601 certs OK;out_k320_avx2_x5.txt Keccaktree.Kernels.K320.Avx2X5.InPlaceAll.kernelAl 1601 certs OK;theorems: 4 all clean: True;

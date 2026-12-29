@@ -1,0 +1,8 @@
+out_k320_avx2_x8.txt         Keccaktree.Kernels.K320.Avx2X8.All.norm_thm            1724 certs  OK
+out_k320_avx2_x8.txt         Keccaktree.Kernels.K320.Avx2X8.Lib.kernel              1724 certs  OK
+out_k320_avx2_x8.txt         Keccaktree.Kernels.K320.Avx2X8.InPlaceAll.access_thm   1724 certs  OK
+out_k320_avx2_x8.txt         Keccaktree.Kernels.K320.Avx2X8.InPlaceAll.kernelAl     1724 certs  OK
+theorems: 4   all clean: True
+AX_RC=0
+12-28 20:27:00 k320 avx2_x8: build k320_avx2_x8_1: 57 tasks rc 0, 2 rows rc != 0; end: 57 done, 0 failed (), 0 blocked
+12-28 20:36:45 k320 avx2_x8: build k320_avx2_x8_2: 101 tasks rc 0, 0 rows rc != 0; end: 101 done, 0 failed (), 0 blocked
