@@ -1,0 +1,8 @@
+out_wk320_avx512_x8.txt      Keccaktree.Kernels.Win.K320.Avx512X8.All.norm_thm            5914 certs  OK
+out_wk320_avx512_x8.txt      Keccaktree.Kernels.Win.K320.Avx512X8.Lib.kernel              5914 certs  OK
+out_wk320_avx512_x8.txt      Keccaktree.Kernels.Win.K320.Avx512X8.InPlaceAll.access_thm   1684 certs  OK
+out_wk320_avx512_x8.txt      Keccaktree.Kernels.Win.K320.Avx512X8.InPlaceAll.kernelAl     5914 certs  OK
+theorems: 4   all clean: True
+AX_RC=0
+12-29 08:20:15 wk320 avx512_x8: build wk320_avx512_x8_1: 224 tasks rc 0, 0 rows rc != 0; end: 224 done, 0 failed (), 0 blocked
+12-29 08:36:02 wk320 avx512_x8: build wk320_avx512_x8_2: 428 tasks rc 0, 0 rows rc != 0; end: 428 done, 0 failed (), 0 blocked

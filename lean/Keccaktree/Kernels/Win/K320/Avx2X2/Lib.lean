@@ -8,6 +8,7 @@ namespace Keccaktree.Kernels.Win.K320.Avx2X2.Lib
 open Keccaktree.Asm Keccaktree.Asm.X86 Keccaktree.Asm.K320.LibWin64
 open Keccaktree.Kernels.Win.K320.Avx2X2 (prog rodata)
 
+set_option maxHeartbeats 4000000 in
 def kernel : K320.Library.KernelThm X86.isa EntryWin Digest :=
   mkKernelAnn "keccaktree_keccak320_avx2_x2" 1 All.targets rodata prog 593 All.steps 589 4 616 0 0
     Dom1 (by decide +kernel) (by decide +kernel) (by decide) All.norm_thm
