@@ -1,3 +1,4 @@
+import Keccaktree.Kernels.X86Lib3
 import Keccaktree.Kernels.X86X1.Lib
 import Keccaktree.Kernels.X86X1.InPlaceAll
 import Keccaktree.Kernels.Avx2X2.Lib
@@ -87,3 +88,4 @@ import Keccaktree.Kernels.X86LibInPlace
 #print axioms Keccaktree.Kernels.Avx512X9d.InPlaceAll.kernelAl
 #print axioms Keccaktree.Kernels.X86Lib.lib_x86_all
 #print axioms Keccaktree.Kernels.X86LibInPlace.lib_inplace_x86_all
+#print axioms Keccaktree.Kernels.X86Lib.lib_x86_all3
