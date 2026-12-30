@@ -1,0 +1,9 @@
+import Keccaktree.Kernels.K320.Avx2X6.InPlaceAll
+#check @Keccaktree.Kernels.K320.Avx2X6.All.norm_thm
+#print axioms Keccaktree.Kernels.K320.Avx2X6.All.norm_thm
+#check @Keccaktree.Kernels.K320.Avx2X6.Lib.kernel
+#print axioms Keccaktree.Kernels.K320.Avx2X6.Lib.kernel
+#check @Keccaktree.Kernels.K320.Avx2X6.InPlaceAll.access_thm
+#print axioms Keccaktree.Kernels.K320.Avx2X6.InPlaceAll.access_thm
+#check @Keccaktree.Kernels.K320.Avx2X6.InPlaceAll.kernelAl
+#print axioms Keccaktree.Kernels.K320.Avx2X6.InPlaceAll.kernelAl

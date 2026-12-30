@@ -1,0 +1,16 @@
+{
+ "kernel": "k320_avx512_x8",
+ "nodes": 8,
+ "isa": "x86",
+ "count_range": [
+  0,
+  80
+ ],
+ "batch_region": {
+  "kind": "subroutine",
+  "start": 0,
+  "end": 968,
+  "instructions": 969
+ },
+ "note": "minimal inventory by vm/k320_mkpaths.py (every digest the kernel writes itself, of every count, checked by kttool paths)"
+}

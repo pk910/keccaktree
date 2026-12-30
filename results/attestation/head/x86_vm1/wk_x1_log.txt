@@ -1,0 +1,7 @@
+12-28 23:00:22 gen: 4 Gen dirs, 28 slices
+12-28 23:29:17 build wk_x1a: end: 31 done, 1 failed (Keccaktree.Kernels.Win.K320.X86X1.GenSB.Slice24), 1 blocked
+12-28 23:29:17 build1 FAILED
+12-29 02:31:43 gen: 4 Gen dirs, 28 slices
+12-29 03:03:03 build wk_x1a: end: 33 done, 0 failed (), 0 blocked
+12-29 03:14:28 build wk_x1b: end: 62 done, 0 failed (), 0 blocked
+12-29 03:14:31 axioms: out_WinK320_X86X1.txt Keccaktree.Kernels.Win.K320.X86X1.All.x86_x1_all 724 certs OK;out_WinK320_X86X1.txt Keccaktree.Kernels.Win.K320.X86X1.Lib.norm_thm 724 certs OK;out_WinK320_X86X1.txt Keccaktree.Kernels.Win.K320.X86X1.Lib.kernel 724 certs OK;out_WinK320_X86X1.txt Keccaktree.Kernels.Win.K320.X86X1.Lib.lib_win_x86_x1 724 certs OK;out_WinK320_X86X1.txt Keccaktree.Kernels.Win.K320.X86X1.InPlaceAll.x86_x1_inplace 724 certs OK;out_WinK320_X86X1.txt Keccaktree.Kernels.Win.K320.X86X1.InPlaceAll.access_thm 724 certs OK;out_WinK320_X86X1.txt Keccaktree.Kernels.Win.K320.X86X1.InPlaceAll.kernelAl 724 

@@ -1,0 +1,62 @@
+# kernel objects of the shipped libraries (lib/<platform>/libkeccaktree.a, identified by their sha256;
+# lib/ at a commit is the build of src/ at that commit: .github/scripts/build-libs.sh --check) and the Lean programs
+# regenerate: python3 lean/import_lib.py manifest > results/objects.txt ; check: python3 lean/import_lib.py check
+archive linux_amd64 lib/linux_amd64/libkeccaktree.a sha256 307cb7957acacb0e7ecf82ca90df2708d653c56c0ba3de4e95b86235edcc3a77
+        buildinfo: x86_64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0, GNU assembler (GNU Binutils for Debian) 2.44 | CFLAGS: -O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=. -fno-plt -march=x86-64 -mtune=generic
+archive linux_arm64 lib/linux_arm64/libkeccaktree.a sha256 d02787ae77181125999a9cd4243761b04f6c35955376fc45f636dce76ae1d0b5
+        buildinfo: aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0, GNU assembler (GNU Binutils for Debian) 2.44 | CFLAGS: -O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=. -fno-plt -march=armv8-a
+archive linux_riscv64 lib/linux_riscv64/libkeccaktree.a sha256 0bb95b14d5923179990fa355d9080466d88f4d372c978661b6d43a6db9e60c2e
+        buildinfo: riscv64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0, GNU assembler (GNU Binutils for Debian) 2.44 | CFLAGS: -O3 -g0 -Wall -Werror -ffile-prefix-map=/build/src=. -fno-plt -march=rv64gc -mabi=lp64d
+x86_x1         linux_amd64/keccak256_x86_x1.o sha256 dd26c9d1736e3f1e909aee8fb0b126739a9594df48997201de5a3b35ce5583af
+               program lean/Keccaktree/Kernels/X86X1/Program.lean sha256 2b6c3d1642aa80a2c7cf642ef93bc6fa02ce4b34af5b55c0fc45bbf641da4793: exact
+avx2_x2        linux_amd64/keccak256_avx2_x2.o sha256 99faa1c48c79a747ff535cb21ee53e242ec47591db230976a7f9de2148289aee
+               program lean/Keccaktree/Kernels/Avx2X2/Program.lean sha256 ee063deaa8fb62a06de24092db0776c31c98989a72b42a9e99880f693df4a37e: exact
+avx2_x4        linux_amd64/keccak256_avx2_x4.o sha256 49e96dfc8e673168a0e79f8358c1c12ad784be79d18627a31494192e809c36a9
+               program lean/Keccaktree/Kernels/Avx2X4/Program.lean sha256 95db0d3f80dca9c0b948f8f88ac4839816152394d8025bc806062fab1b1e0f93: exact
+avx2_x5        linux_amd64/keccak256_avx2_x5.o sha256 70e302bb5ee14646fbf170815dcd0f7537392f7be7bb6136f0c25b6b868284b7
+               program lean/Keccaktree/Kernels/Avx2X5/Program.lean sha256 b386aa262da42c4f8feed5008206fee9da3c446c609ef9ca14dfe26b1180dc5c: exact
+avx2_x6        linux_amd64/keccak256_avx2_x6.o sha256 784eb3e7a7c5c39b9dd1b9ceb535299adde3a428543d8f5cd2fda4e65ba4b6db
+               program lean/Keccaktree/Kernels/Avx2X6/Program.lean sha256 0e4cf465eab3adda536aa2d4d3c29d83648087fade5e8d01d7a4989c42024f54: exact
+avx2_x8        linux_amd64/keccak256_avx2_x8.o sha256 6ea135b53a2bc8b33f2f75d3e9f5641e41e74a91f007698e5b1b67531cd3801a
+               program lean/Keccaktree/Kernels/Avx2X8/Program.lean sha256 af992f4edb062b38e110ad9369dca7a5e4c6fd12736e51d87ff30a585497351b: exact
+avx2_x9        linux_amd64/keccak256_avx2_x9.o sha256 421ea2d125df7ce158bb10d86086a2e0936874cb05504bad50de1c8aea755c6d
+               program lean/Keccaktree/Kernels/Avx2X9/Program.lean sha256 964f1bd918d47295a52acfb45056de8c085244382254c7a6c3a17ad1bb5d330c: exact
+avx2_x10       linux_amd64/keccak256_avx2_x10.o sha256 0b84d6070632455d9e68255b0c278daf9ba3880acb601cac332de98c63d69e12
+               program lean/Keccaktree/Kernels/Avx2X10/Program.lean sha256 2400f44b5f5e2d0ffb99c33d1395604c1ddee2735c11254f54c8e89695260a16: exact
+avx2_hybrid    NOT MODELLED, NOT VERIFIED: linux_amd64/keccak256_avx2_hybrid.o: rdpid, cpuid and a writable byte table (per-core dispatcher that tail-calls avx2_x8 / avx2_x6)
+avx512vl_x4    linux_amd64/keccak256_avx512vl_x4.o sha256 aa473f76275e821eccef057efa19ed467a283b8847b5aa98097fd8c54fbf6223
+               program lean/Keccaktree/Kernels/Avx512vlX4/Program.lean sha256 10e7c061722baf45993a2313cf2133f38638f36d0f473210b30734ef69c077da: exact
+avx512vl_x4d   linux_amd64/keccak256_avx512vl_x4d.o sha256 4e4e9ed372052da94c3304e16a19b9997e768f8d0c8b0c2d2570bcbd05349d10
+               program lean/Keccaktree/Kernels/Avx512vlX4d/Program.lean sha256 a89f3c70e7e72e08dbe365a423abc89a29c612b790e795539116a1ef1a1a5020: exact
+avx512_x8      linux_amd64/keccak256_avx512_x8.o sha256 798f58a6910640a9d9e607b1d97b747e83bb10cde101c44b7a4e4078c944956a
+               program lean/Keccaktree/Kernels/Avx512X8/Program.lean sha256 6d59af822751d1d0138fb22da5c1b1b717d3d7031545512ed7cf580dd8d3d215: exact
+avx512_x8d     linux_amd64/keccak256_avx512_x8d.o sha256 b95593d2927891886fc684ed724f4f8c81c459eb381eb6d1ebaf13b1ade41317
+               program lean/Keccaktree/Kernels/Avx512X8d/Program.lean sha256 387f607e972d9adc4a16c1ad53160b999db9fd7f1eb07429f57fc8a9dc00dae2: exact
+avx512_x9      linux_amd64/keccak256_avx512_x9.o sha256 34b14253b6409b7d63857f303ba126fd32ab8aab95d562930bbf0ae53c8e1dae
+               program lean/Keccaktree/Kernels/Avx512X9/Program.lean sha256 ee9b5d4ac71c9598d1fa835341a4278eb14317535a6f6f0fd33cc2b407643b3f: exact
+avx512_x9d     linux_amd64/keccak256_avx512_x9d.o sha256 ac20b10d10c14c8a6866db582c3cc93accb725e83b6102a9c3f63880bcd3dbec
+               program lean/Keccaktree/Kernels/Avx512X9d/Program.lean sha256 bd6f7f5d52385277859e6545443d52417ed3e68bb977804090694bcabb447a72: exact
+scalar_x1      linux_arm64/keccak256_scalar_x1.o sha256 2d578c5bfc0f41276a2c1ed768058d641170108c8fe3ef700956accbef076d7e
+               program lean/Keccaktree/Kernels/ScalarX1/Program.lean sha256 ca3504cab09b421f9eee9262ff94fa85406fd63a492d23e23f3d974bb5044d78: exact; entry landing pad `bti c` dropped
+sha3_x2        linux_arm64/keccak256_sha3_x2.o sha256 10bc409784237e7e04953e1438bef5d4d2833a9c20673d85128af34f1a4185a4
+               program lean/Keccaktree/Kernels/Sha3X2/Program.lean sha256 ca8a96e78ff21817e628da01b00020300bcc20a8ee1c0553456c5a604f98fba5: exact; entry landing pad `bti c` dropped
+neon_x2        linux_arm64/keccak256_neon_x2.o sha256 98e24f7e83c75f0780d38987b969db15938cbd75d9a08a478181d927bbf30c8b
+               program lean/Keccaktree/Kernels/NeonX2/Program.lean sha256 4935afd9fc300e9be1ec921256f824b5e3b17be624f637a2ddecc78ce155f2d3: exact; entry landing pad `bti c` dropped
+sha3_x3        linux_arm64/keccak256_sha3_x3.o sha256 739d20b074e6e585132d30421301dd9608867a0a08927992749bbc1018f1a212
+               program lean/Keccaktree/Kernels/Sha3X3/Program.lean sha256 4710487e466b286632e047e929f0df97c58db80f4e61cca8ce6a1f6d60d81da1: exact; entry landing pad `bti c` dropped
+sha3_x3r       linux_arm64/keccak256_sha3_x3r.o sha256 e51547a7abfc99478ed5eaedbbe5e876565e4d8535d8131eb0d936f0e9c3b943
+               program lean/Keccaktree/Kernels/Sha3X3r/Program.lean sha256 25311221155dccc3a6f373cd3650f4316063be2aa39feaec638f1786bc67f1bc: exact; entry landing pad `bti c` dropped
+sha3_x3u       linux_arm64/keccak256_sha3_x3u.o sha256 f6f0c08c09014be6eec037189432b19667e95330ca860fcf1d4acc8dd9cfffb7
+               program lean/Keccaktree/Kernels/Sha3X3u/Program.lean sha256 ca6ff59fd97088508c0205dd81bde1c503043d4ec8aae777f85d70b289188d6f: exact; entry landing pad `bti c` dropped
+sha3_x3s       linux_arm64/keccak256_sha3_x3s.o sha256 dcb5021e1550ce9849c1669e59e0f5771642c0f06c5210c6837408f0084576b7
+               program lean/Keccaktree/Kernels/Sha3X3s/Program.lean sha256 cf7256ad1c44c6f88ebb0c4889ad28c9959837d3535f3bf0b35dc8995ed1d653: exact; entry landing pad `bti c` dropped
+neon_x3        linux_arm64/keccak256_neon_x3.o sha256 54a303985ccc4a1a876d7d25d3e4091f4011b957abafcff09a8a62fee80155e3
+               program lean/Keccaktree/Kernels/NeonX3/Program.lean sha256 b02dde45bf00ccc0eda445d3760a838ab07750e38559fad1014878c3243b38da: exact; entry landing pad `bti c` dropped
+rv64_x1        linux_riscv64/keccak256_rv64_x1.o sha256 662011627a40bc7c055a6db18250b2b7d028dfb2188d3ecb1cb114f7739feccd
+               program lean/Keccaktree/Kernels/Rv64X1/Program.lean sha256 cf05f9579c70132216ba491959fc00f3cbea421e7b0f7046230ccba5afc00677: exact
+zbb_x1         linux_riscv64/keccak256_zbb_x1.o sha256 b914369dd83062ff29d76501ce1555d3f991b09af82a4015c3a5dbfb1de5dc28
+               program lean/Keccaktree/Kernels/ZbbX1/Program.lean sha256 b638ac02a51972f7931976689a4bb816e51d914d2f88ccc11ae4cc87578bd4c7: exact
+rvv            linux_riscv64/keccak256_rvv.o sha256 e6a1919d8744b9b544645b127d6d5311cbb9db60006cb704860b15e016a06776
+               program lean/Keccaktree/Kernels/Rvv/Program.lean sha256 5dc58df9d59a1ee7c936fcd1535d61ca4338447bc04a76ec50c3fc74b5971582: exact
+rvv_zvkb       linux_riscv64/keccak256_rvv_zvkb.o sha256 a16a595426633663b9b295caff722cb1e47e067b4ebc8c94c6f5ba326d23151f
+               program lean/Keccaktree/Kernels/RvvZvkb/Program.lean sha256 42236e086f2726a6742c5568b5bdf98a393a5a141f8e7e8aee76d62f8600702c: exact

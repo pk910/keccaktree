@@ -1,0 +1,33 @@
+'Keccaktree.Kernels.Avx2Hybrid.kernel' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Keccaktree.Asm.wordGpr_gprWord._native.bv_decide.ax_1_15,
+ Keccaktree.Asm.wordGpr_gprWord._native.bv_decide.ax_1_20,
+ Keccaktree.Asm.wordGpr_gprWord._native.bv_decide.ax_1_8]
+'Keccaktree.Asm.LibTable.lib_x86_3' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Keccaktree.Dispatch.detectX86_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Keccaktree.Dispatch.hash_x86' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Keccaktree.Dispatch.hash_arm' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Keccaktree.Dispatch.hash_rv' depends on axioms: [propext, Classical.choice, Quot.sound]
+Keccaktree.Dispatch.hash_x86 : ∀
+  (T : Keccaktree.Asm.Library.Table Keccaktree.Asm.X86.isa Keccaktree.Asm.LibX86.EntryX86 Keccaktree.Asm.LibX86.Digest),
+  T.shape = Keccaktree.Asm.LibTable.x86Shape3 →
+    ∀ (c : Keccaktree.Dispatch.X86Cpu),
+      Keccaktree.Dispatch.detectX86 c = Keccaktree.Dispatch.Impl.generic ∨
+        (Keccaktree.Dispatch.detectX86 c = Keccaktree.Dispatch.Impl.hybrid ∧
+            c.rdpid = true ∧
+              c.leaf1a = true ∧
+                (∀ (t : String), t ∈ Keccaktree.Dispatch.hybridTargets → c.needs t = true) ∧
+                  ∃ K,
+                    K ∈ T ∧
+                      K.name = Keccaktree.Asm.LibTable.sym "avx2_hybrid" ∧
+                        ∀ (count : Nat) (input : Int → BitVec 64) (S : Keccaktree.Asm.X86.State (BitVec 64)),
+                          Keccaktree.Asm.LibX86.EntryX86 K.name 0 count input S →
+                            Keccaktree.Asm.Library.LibOk T K 0 count input S) ∨
+          ∃ K,
+            K ∈ T ∧
+              Keccaktree.Dispatch.detectX86 c = Keccaktree.Dispatch.Impl.kernel K.name ∧
+                c.needs K.name = true ∧
+                  ∀ (count : Nat) (input : Int → BitVec 64) (S : Keccaktree.Asm.X86.State (BitVec 64)),
+                    Keccaktree.Asm.LibX86.EntryX86 K.name 0 count input S →
+                      Keccaktree.Asm.Library.LibOk T K 0 count input S

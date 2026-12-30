@@ -1,0 +1,8 @@
+import Keccaktree.Asm.ArmAliasTrace
+import Keccaktree.Kernels.K320.NeonX3.GenSE1.Seg
+import Keccaktree.Kernels.K320.NeonX3.GenSB.Seg
+import Keccaktree.Kernels.K320.NeonX3.GenSX.Seg
+open Keccaktree.Asm Keccaktree.Asm.X86 Keccaktree.Kernels.K320.NeonX3
+#eval IO.println ((repr ([GenSE1.cert0].map fun C => summ (Arm.alIsa.traceCells rodata prog C.idx C.cut))).pretty 100000000)
+#eval IO.println ((repr ([GenSB.cert0, GenSB.cert1, GenSB.cert2, GenSB.cert3, GenSB.cert4, GenSB.cert5, GenSB.cert6, GenSB.cert7, GenSB.cert8, GenSB.cert9, GenSB.cert10, GenSB.cert11, GenSB.cert12, GenSB.cert13, GenSB.cert14, GenSB.cert15, GenSB.cert16, GenSB.cert17, GenSB.cert18, GenSB.cert19, GenSB.cert20, GenSB.cert21, GenSB.cert22, GenSB.cert23].map fun C => summ (Arm.alIsa.traceCells rodata prog C.idx C.cut))).pretty 100000000)
+#eval IO.println ((repr ([GenSX.cert0].map fun C => summ (Arm.alIsa.traceCells rodata prog C.idx C.cut))).pretty 100000000)

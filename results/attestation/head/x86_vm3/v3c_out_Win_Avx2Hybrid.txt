@@ -1,0 +1,9 @@
+Keccaktree.Kernels.Win.Avx2Hybrid.kernel : Keccaktree.Asm.Library.KernelThm Keccaktree.Asm.X86.isa
+  Keccaktree.Asm.LibWin64.EntryWin Keccaktree.Asm.LibWin64.Digest
+'Keccaktree.Kernels.Win.Avx2Hybrid.kernel' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound,
+ Keccaktree.Asm.wordGpr_gprWord._native.bv_decide.ax_1_15,
+ Keccaktree.Asm.wordGpr_gprWord._native.bv_decide.ax_1_20,
+ Keccaktree.Asm.wordGpr_gprWord._native.bv_decide.ax_1_8]
+AX_RC=0
