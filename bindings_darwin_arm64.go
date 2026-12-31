@@ -3,7 +3,7 @@
 package keccaktree
 
 import (
-	"github.com/klauspost/cpuid/v2"
+	"syscall"
 
 	// links the static library
 	_ "github.com/pk910/keccaktree/cgo"
@@ -19,7 +19,14 @@ func KeccaktreeHash(output *byte, input *byte, count uint64)
 func KeccaktreeHash320(output *byte, input *byte, count uint64)
 
 // FEAT_SHA3 (EOR3/RAX1/XAR/BCAX), from the hw.optional sysctls.
-var hasSHA3 = cpuid.CPU.Supports(cpuid.SHA3)
+var hasSHA3 = sysctlFlag("hw.optional.arm.FEAT_SHA3") || sysctlFlag("hw.optional.armv8_2_sha3")
+
+// sysctlFlag reports whether the named integer sysctl exists and is not 0.
+func sysctlFlag(name string) bool {
+	v, err := syscall.SysctlUint32(name)
+
+	return err == nil && v != 0
+}
 
 // The kernels KeccaktreeHash can call: the values are the ones
 // wrapper_arm64.s switches on (its KERNEL_* defines), the names those of

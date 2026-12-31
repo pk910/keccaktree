@@ -1,4 +1,4 @@
-//go:build cgo && (linux || windows) && amd64
+//go:build amd64
 
 #include "textflag.h"
 
@@ -11,4 +11,13 @@ TEXT ·cpuidex(SB), NOSPLIT, $0-24
 	MOVL BX, ebx+12(FP)
 	MOVL CX, ecx+16(FP)
 	MOVL DX, edx+20(FP)
+	RET
+
+// func xgetbv0() uint64
+TEXT ·xgetbv0(SB), NOSPLIT, $0-8
+	XORL CX, CX
+	XGETBV
+	SHLQ $32, DX
+	ORQ  DX, AX
+	MOVQ AX, ret+0(FP)
 	RET

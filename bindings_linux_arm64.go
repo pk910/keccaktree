@@ -3,8 +3,6 @@
 package keccaktree
 
 import (
-	"github.com/klauspost/cpuid/v2"
-
 	// links the static library
 	_ "github.com/pk910/keccaktree/cgo"
 )
@@ -19,7 +17,7 @@ func KeccaktreeHash(output *byte, input *byte, count uint64)
 func KeccaktreeHash320(output *byte, input *byte, count uint64)
 
 // FEAT_SHA3 (EOR3/RAX1/XAR/BCAX), from AT_HWCAP.
-var hasSHA3 = cpuid.CPU.Supports(cpuid.SHA3)
+var hasSHA3 = hostARM.sha3
 
 // The kernels KeccaktreeHash can call: the values are the ones
 // wrapper_arm64.s switches on (its KERNEL_* defines), the names those of
@@ -58,11 +56,11 @@ var kernel uint8
 // into BIC + EOR), one out of four on Neoverse V2 and Cortex-X3 (sha3_x3s,
 // all of them split), sha3_x3 for the others. Without FEAT_SHA3 only
 // Neoverse N1 and its client sibling Cortex-A76 (parts D0CH, D0BH) were
-// measured to gain from neon_x3. cpuid only knows the MIDR when the kernel
+// measured to gain from neon_x3. The MIDR is only known when the kernel
 // exposes it (HWCAP_CPUID).
-var armLtd = cpuid.CPU.VendorID == cpuid.ARM
-var armApple = cpuid.CPU.VendorID == cpuid.Apple
-var armPart = (cpuid.CPU.Model >> 4) & 0xfff
+var armLtd = hostARM.implementer == 0x41
+var armApple = hostARM.implementer == 0x61
+var armPart = hostARM.part
 
 // selectKernel is keccaktree_detect of src/keccaktree.c for Linux/AArch64,
 // where the measurements behind each rule are listed; the two must stay

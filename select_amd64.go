@@ -2,21 +2,16 @@
 
 package keccaktree
 
-import "github.com/klauspost/cpuid/v2"
-
-// cpuidex runs CPUID with EAX = leaf and ECX = sub (select_amd64.s).
-func cpuidex(leaf, sub uint32) (eax, ebx, ecx, edx uint32)
-
 // The AVX-512 path also uses the 256-bit (VL) encodings for short tails,
 // and EVEX vpshufb (BW) for the rotations by 8 and 56.
-var hasAVX512 = cpuid.CPU.Supports(cpuid.AVX512F, cpuid.AVX512VL, cpuid.AVX512BW)
-var hasAVX2 = cpuid.CPU.Supports(cpuid.AVX2)
+var hasAVX512 = hostX86.avx512
+var hasAVX2 = hostX86.avx2
 
 // BMI1 andn and BMI2 rorx: the scalar kernel x86_x1, which every AVX-512
 // and AVX2 kernel hands its last node to and which runs alone without
 // them, and the extra nodes of the hybrid kernels (avx512_x9, avx2_x10,
 // avx2_x9, avx2_x6, avx2_x5).
-var hasBMI = cpuid.CPU.Supports(cpuid.BMI1, cpuid.BMI2)
+var hasBMI = hostX86.bmi
 
 // The kernels KeccaktreeHash can call: the values are the ones
 // wrapper_*_amd64.s switches on (its KERNEL_* defines), the names those of
@@ -75,12 +70,12 @@ func hostX86CPU() x86CPU {
 		bmi:    hasBMI,
 		avx2:   hasAVX2,
 		avx512: hasAVX512,
-		intel:  cpuid.CPU.VendorID == cpuid.Intel,
-		amd:    cpuid.CPU.VendorID == cpuid.AMD || cpuid.CPU.VendorID == cpuid.Hygon,
-		family: cpuid.CPU.Family,
-		model:  cpuid.CPU.Model,
+		intel:  hostX86.intel,
+		amd:    hostX86.amd,
+		family: hostX86.family,
+		model:  hostX86.model,
 	}
-	if maxLeaf, _, _, _ := cpuidex(0, 0); maxLeaf >= 7 {
+	if maxLeaf := hostX86.maxLeaf; maxLeaf >= 7 {
 		_, _, ecx, edx := cpuidex(7, 0)
 		c.rdpid = ecx&(1<<22) != 0
 		// the per-core dispatcher reads leaf 1AH on each core
